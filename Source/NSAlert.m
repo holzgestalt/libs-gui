@@ -505,9 +505,6 @@ setKeyEquivalent(NSButton *button)
   [defButton setKeyEquivalent: @"\r"];
   [defButton setHighlightsBy: NSPushInCellMask | NSChangeGrayCellMask 
                               | NSContentsCellMask];
-  [defButton setImagePosition: NSImageRight];
-  [defButton setImage: [NSImage imageNamed: @"common_ret"]];
-  [defButton setAlternateImage: [NSImage imageNamed: @"common_retH"]];
   
   altButton = [self _makeButtonWithRect: rect tag: NSAlertAlternateReturn];
   othButton = [self _makeButtonWithRect: rect tag: NSAlertOtherReturn];

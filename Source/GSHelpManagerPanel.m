@@ -100,9 +100,6 @@ static GSHelpManagerPanel* _GSsharedGSHelpPanel;
     [button setButtonType: NSMomentaryLight];
     [button setTitle: NSLocalizedString(@"OK", @"")];
     [button setKeyEquivalent: @"\r"];
-    [button setImagePosition: NSImageRight];
-    [button setImage: [NSImage imageNamed: @"common_ret"]];
-    [button setAlternateImage: [NSImage imageNamed: @"common_retH"]];
 	  [button setTarget: self];
 	  [button setAction: @selector(buttonAction:)];		
 
