@@ -402,6 +402,7 @@ COCOA_HEADERS = \
 Cocoa.h
 
 APPKIT_HEADERS = \
+module.modulemap \
 AppKit.h \
 AppKitDefines.h \
 AppKitErrors.h \

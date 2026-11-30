@@ -1,0 +1,6 @@
+module AppKit [system] {
+  requires objc
+  header "AppKit.h"
+  export *
+  link "gnustep-gui"
+}
