@@ -32,6 +32,7 @@
 #define _GNUstep_H_NSFontDescriptor
 #import <AppKit/AppKitDefines.h>
 
+#import <Foundation/NSGeometry.h>
 #import <Foundation/NSObject.h>
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
@@ -42,6 +43,23 @@
 @class NSSet;
 @class NSString;
 @class NSAffineTransform;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
+typedef CGFloat NSFontWeight;
+APPKIT_EXPORT const CGFloat NSFontWeightUltraLight;
+APPKIT_EXPORT const CGFloat NSFontWeightThin;
+APPKIT_EXPORT const CGFloat NSFontWeightLight;
+APPKIT_EXPORT const CGFloat NSFontWeightRegular;
+APPKIT_EXPORT const CGFloat NSFontWeightMedium;
+APPKIT_EXPORT const CGFloat NSFontWeightSemibold;
+APPKIT_EXPORT const CGFloat NSFontWeightBold;
+APPKIT_EXPORT const CGFloat NSFontWeightHeavy;
+APPKIT_EXPORT const CGFloat NSFontWeightBlack;
+#endif
+
+#if OS_API_VERSION(MAC_OS_VERSION_13_0, GS_API_LATEST)
+typedef CGFloat NSFontWidth;
+#endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
 /**
