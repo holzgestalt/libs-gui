@@ -158,7 +158,8 @@ typedef enum _GSWindowInputState
 } GSWindowInputState;
 
 /* Color spaces */
-typedef enum _GSColorSpace
+/* NOTE: renamed from GSColorSpace to GSColorSpaceTag to avoid collision */
+typedef enum _GSColorSpaceTag
 {
   GSDeviceGray,
   GSDeviceRGB,
@@ -167,7 +168,7 @@ typedef enum _GSColorSpace
   GSCalibratedRGB,
   GSCIELab,
   GSICC
-} GSColorSpace;
+} GSColorSpaceTag;
 
 APPKIT_EXPORT_CLASS
 @interface NSGraphicsContext : NSObject
