@@ -717,7 +717,11 @@ APPKIT_EXPORT_CLASS
 //
 #if OS_API_VERSION(GS_API_MACOSX, GS_API_LATEST)
 - (void)setFormatter:(NSFormatter *)newFormatter;
+#if __has_feature(objc_kindof)
+- (__kindof NSFormatter *)formatter;
+#else
 - (id)formatter;
+#endif
 #endif
 - (NSInteger)entryType;
 - (BOOL)isEntryAcceptable:(NSString *)aString;
