@@ -52,11 +52,6 @@
 @end
 
 
-@interface	NSObject (ToolTips)
-- (NSString*) view: (NSView*)v stringForToolTip: (NSToolTipTag)t
- point: (NSPoint)p userData: (void*)d;
-@end
-
 /* A trivial class to hold information about the provider of the tooltip
  * string.  Instance allocation/deallocation is managed by GSToolTip and
  * our instances are stored in the user data field of tracking rectangles.
@@ -382,10 +377,12 @@ GSDetachToolTipParentWindow(NSWindow *toolTipWindow)
       // [NSWindow _checkTrackingRectangles:forEvent:]
       NSPoint p = [theEvent locationInWindow];
 
-      toolTipString = [[provider object] view: view
-			     stringForToolTip: [theEvent trackingNumber]
-					point: p
-				     userData: [provider data]];
+      id<NSViewToolTipOwner> owner = [provider object];
+
+      toolTipString = [owner view: view
+		 stringForToolTip: [theEvent trackingNumber]
+			    point: p
+			 userData: [provider data]];
     }
   else
     {

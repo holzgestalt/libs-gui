@@ -130,6 +130,28 @@ typedef enum _NSFocusRingType {
 extern const CGFloat NSViewNoInstrinsicMetric;
 extern const CGFloat NSViewNoIntrinsicMetric;
 
+#if OS_API_VERSION(GS_API_MACOSX, GS_API_LATEST)
+@class NSView;
+
+/**
+ * Implemented by an object passed as the owner to
+ * -addToolTipRect:owner:userData: of NSView, to provide the tool tip's
+ * text when it is about to be shown.  An owner that doesn't implement it
+ * has its description shown instead.
+ */
+@protocol NSViewToolTipOwner <NSObject>
+/**
+ * Returns the text of the tool tip with the given tag in view.  point is
+ * the mouse location in view's coordinates, and data is the user data
+ * passed when the tool tip rectangle was added.
+ */
+- (NSString *) view: (NSView *)view
+   stringForToolTip: (NSToolTipTag)tag
+              point: (NSPoint)point
+           userData: (void *)data;
+@end
+#endif
+
 APPKIT_EXPORT_CLASS
 @interface NSView : NSResponder <NSAppearanceCustomization, NSUserInterfaceItemIdentification>
 {
