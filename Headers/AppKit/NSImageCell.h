@@ -85,6 +85,8 @@ typedef enum {
  *  <p>The -setImageFrameStyle: method can be used to control if the
  *  cell should display a frame border, and which one.</p>
  */
+@class NSImageSymbolConfiguration;
+
 APPKIT_EXPORT_CLASS
 @interface NSImageCell : NSCell
 {
@@ -92,6 +94,8 @@ APPKIT_EXPORT_CLASS
   NSImageFrameStyle _frameStyle;
   NSImageScaling _imageScaling;
   NSSize _original_image_size;
+@private
+  NSImageSymbolConfiguration *_symbolConfiguration;
 }
 
 /**

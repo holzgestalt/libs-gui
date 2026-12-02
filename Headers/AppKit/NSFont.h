@@ -577,4 +577,19 @@ APPKIT_EXPORT const CGFloat NSFontWeightHeavy;
 APPKIT_EXPORT const CGFloat NSFontWeightBlack;
 #endif
 
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+typedef NSString *NSFontTextStyle;
+APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleBody;
+APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleCallout;
+APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleCaption1;
+APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleCaption2;
+APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleFootnote;
+APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleHeadline;
+APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleSubheadline;
+APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleLargeTitle;
+APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleTitle1;
+APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleTitle2;
+APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleTitle3;
+#endif
+
 #endif // _GNUstep_H_NSFont

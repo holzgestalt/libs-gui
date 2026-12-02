@@ -42,6 +42,11 @@
 static Class usedCellClass;
 static Class imageCellClass;
 
+@interface NSImageCell (GSSymbolConfiguration)
+- (NSImageSymbolConfiguration *) _symbolConfiguration;
+- (void) _setSymbolConfiguration: (NSImageSymbolConfiguration *)configuration;
+@end
+
 @implementation NSImageView
 
 //
@@ -147,6 +152,17 @@ static Class imageCellClass;
 - (NSImage *) image
 {
   return [_cell image];
+}
+
+- (NSImageSymbolConfiguration *) symbolConfiguration
+{
+  return [(NSImageCell *)_cell _symbolConfiguration];
+}
+
+- (void) setSymbolConfiguration: (NSImageSymbolConfiguration *)configuration
+{
+  [(NSImageCell *)_cell _setSymbolConfiguration: configuration];
+  [self updateCell: _cell];
 }
 
 - (NSImageAlignment) imageAlignment

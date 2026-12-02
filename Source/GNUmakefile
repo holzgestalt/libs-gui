@@ -159,6 +159,7 @@ NSHelpManager.m \
 NSImage.m \
 NSImageCell.m \
 NSImageRep.m \
+GSImageSymbolRep.m \
 NSImageView.m \
 NSInputManager.m \
 NSInputServer.m \

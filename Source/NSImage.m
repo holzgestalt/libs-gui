@@ -56,6 +56,7 @@
 #import "AppKit/NSWindow.h"
 #import "AppKit/DPSOperators.h"
 #import "GNUstepGUI/GSDisplayServer.h"
+#import "GSImageSymbolRep.h"
 #import "GSThemePrivate.h"
 
 BOOL NSImageForceCaching = NO; /* use on missmatch */
@@ -99,6 +100,203 @@ NSString *const NSImageNameNetwork                          = @"NSNetwork";
 
 // OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
 NSString *const NSImageNameFolder                           = @"NSFolder";
+
+// Zero denotes a scale left unspecified by a factory method.
+static const NSImageSymbolScale GSImageSymbolScaleUnspecified = 0;
+
+@implementation NSImageSymbolConfiguration
+
++ (instancetype) configurationWithPointSize: (CGFloat)pointSize
+                                     weight: (NSFontWeight)weight
+{
+  return [self configurationWithPointSize: pointSize
+                                  weight: weight
+                                   scale: GSImageSymbolScaleUnspecified];
+}
+
++ (instancetype) configurationWithPointSize: (CGFloat)pointSize
+                                     weight: (NSFontWeight)weight
+                                      scale: (NSImageSymbolScale)scale
+{
+  NSImageSymbolConfiguration *configuration = [[self alloc] init];
+  configuration->_hasPointSize = YES;
+  configuration->_pointSize = pointSize;
+  configuration->_weight = weight;
+  configuration->_scale = scale;
+  return AUTORELEASE(configuration);
+}
+
++ (instancetype) configurationWithTextStyle: (NSFontTextStyle)textStyle
+{
+  return [self configurationWithTextStyle: textStyle
+                                   scale: GSImageSymbolScaleUnspecified];
+}
+
++ (instancetype) configurationWithTextStyle: (NSFontTextStyle)textStyle
+                                      scale: (NSImageSymbolScale)scale
+{
+  NSImageSymbolConfiguration *configuration = [[self alloc] init];
+  configuration->_textStyle = [textStyle copy];
+  configuration->_scale = scale;
+  return AUTORELEASE(configuration);
+}
+
++ (instancetype) configurationWithScale: (NSImageSymbolScale)scale
+{
+  NSImageSymbolConfiguration *configuration = [[self alloc] init];
+  configuration->_scale = scale;
+  return AUTORELEASE(configuration);
+}
+
+- (instancetype) configurationByApplyingConfiguration:
+    (NSImageSymbolConfiguration *)configuration
+{
+  if (configuration == nil)
+    {
+      return self;
+    }
+
+  NSImageSymbolConfiguration *result = [[[self class] alloc] init];
+  NSImageSymbolConfiguration *fontConfiguration = self;
+  if (configuration->_hasPointSize || configuration->_textStyle != nil)
+    {
+      fontConfiguration = configuration;
+    }
+
+  result->_hasPointSize = fontConfiguration->_hasPointSize;
+  result->_pointSize = fontConfiguration->_pointSize;
+  result->_weight = fontConfiguration->_weight;
+  result->_textStyle = [fontConfiguration->_textStyle copy];
+  result->_scale = configuration->_scale == GSImageSymbolScaleUnspecified
+    ? _scale : configuration->_scale;
+  return AUTORELEASE(result);
+}
+
++ (BOOL) accessInstanceVariablesDirectly
+{
+  return NO;
+}
+
+- (id) copyWithZone: (NSZone *)zone
+{
+  return RETAIN(self);
+}
+
++ (BOOL) supportsSecureCoding
+{
+  return YES;
+}
+
+- (void) encodeWithCoder: (NSCoder *)coder
+{
+  if ([coder allowsKeyedCoding])
+    {
+      [coder encodeBool: _hasPointSize forKey: @"NSHasPointSize"];
+      [coder encodeDouble: _pointSize forKey: @"NSPointSize"];
+      [coder encodeDouble: _weight forKey: @"NSWeight"];
+      [coder encodeObject: _textStyle forKey: @"NSTextStyle"];
+      [coder encodeInteger: _scale forKey: @"NSScale"];
+    }
+  else
+    {
+      double pointSize = _pointSize;
+      double weight = _weight;
+      NSInteger scale = _scale;
+      [coder encodeValuesOfObjCTypes: "dd", &pointSize, &weight];
+      [coder encodeValueOfObjCType: @encode(BOOL) at: &_hasPointSize];
+      [coder encodeValueOfObjCType: @encode(NSInteger) at: &scale];
+      [coder encodeObject: _textStyle];
+    }
+}
+
+- (instancetype) initWithCoder: (NSCoder *)coder
+{
+  self = [super init];
+  if (self == nil)
+    {
+      return nil;
+    }
+  if ([coder allowsKeyedCoding])
+    {
+      _hasPointSize = [coder decodeBoolForKey: @"NSHasPointSize"];
+      _pointSize = [coder decodeDoubleForKey: @"NSPointSize"];
+      _weight = [coder decodeDoubleForKey: @"NSWeight"];
+      _textStyle = [[coder decodeObjectOfClass: [NSString class]
+                                       forKey: @"NSTextStyle"] copy];
+      _scale = [coder decodeIntegerForKey: @"NSScale"];
+    }
+  else
+    {
+      double pointSize;
+      double weight;
+      NSInteger scale;
+      [coder decodeValuesOfObjCTypes: "dd", &pointSize, &weight];
+      [coder decodeValueOfObjCType: @encode(BOOL) at: &_hasPointSize];
+      [coder decodeValueOfObjCType: @encode(NSInteger) at: &scale];
+      _pointSize = pointSize;
+      _weight = weight;
+      _scale = scale;
+      _textStyle = [[coder decodeObject] copy];
+    }
+  return self;
+}
+
+- (void) dealloc
+{
+  RELEASE(_textStyle);
+  [super dealloc];
+}
+
+@end
+
+@implementation NSImageSymbolConfiguration (GSImageSymbolRendering)
+
+- (CGFloat) _symbolSize
+{
+  CGFloat size = [NSFont systemFontSize];
+  if (_hasPointSize && isfinite(_pointSize) && _pointSize > 0)
+    {
+      size = _pointSize;
+    }
+  else if (_textStyle != nil)
+    {
+      // Map text styles to the standard system font size and common offsets.
+      if ([_textStyle isEqualToString: NSFontTextStyleLargeTitle])
+        size += 13;
+      else if ([_textStyle isEqualToString: NSFontTextStyleTitle1])
+        size += 9;
+      else if ([_textStyle isEqualToString: NSFontTextStyleTitle2])
+        size += 4;
+      else if ([_textStyle isEqualToString: NSFontTextStyleTitle3])
+        size += 2;
+      else if ([_textStyle isEqualToString: NSFontTextStyleCaption2])
+        size -= 3;
+      else if ([_textStyle isEqualToString: NSFontTextStyleCaption1]
+               || [_textStyle isEqualToString: NSFontTextStyleFootnote])
+        size -= 2;
+      else if ([_textStyle isEqualToString: NSFontTextStyleCallout]
+               || [_textStyle isEqualToString: NSFontTextStyleSubheadline])
+        size -= 1;
+    }
+
+  if (_scale == NSImageSymbolScaleSmall)
+    size *= 0.8;
+  else if (_scale == NSImageSymbolScaleLarge)
+    size *= 1.2;
+  return MAX(1.0, size);
+}
+
+- (CGFloat) _symbolStrokeWidth
+{
+  CGFloat weight = _weight;
+  if ([_textStyle isEqualToString: NSFontTextStyleHeadline])
+    weight = NSFontWeightSemibold;
+  if (!isfinite(weight))
+    weight = NSFontWeightRegular;
+  return 1.7 + 1.25 * MIN(MAX(weight, NSFontWeightUltraLight), NSFontWeightBlack);
+}
+
+@end
 
 @interface NSView (Private)
 - (void) _lockFocusInContext: (NSGraphicsContext *)ctxt inRect: (NSRect)rect;
@@ -451,7 +649,7 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
       [imageLock lock];
 
       // Initial version
-      [self setVersion: 1];
+      [self setVersion: 2];
 
       // initialize the class variables
       nameDict = [[NSMutableDictionary alloc] initWithCapacity: 10];
@@ -522,6 +720,72 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
   if (image == nil)
     image = [NSImage imageNamed: [@"common_" stringByAppendingString: name]];
   return image;
+}
+
++ (instancetype) imageWithSystemSymbolName: (NSString *)name
+                    accessibilityDescription: (NSString *)description
+{
+  GSImageSymbolRep *rep = [[GSImageSymbolRep alloc] initWithSymbolName: name
+                                                       configuration: nil];
+  if (rep == nil)
+    {
+      return nil;
+    }
+
+  NSImage *image = [[self alloc] init];
+  [image addRepresentation: rep];
+  [image setTemplate: YES];
+  [image setAccessibilityDescription: description];
+  RELEASE(rep);
+  return AUTORELEASE(image);
+}
+
+- (GSImageSymbolRep *) _symbolRepresentation
+{
+  for (GSRepData *data in _reps)
+    {
+      if ([data->rep isKindOfClass: [GSImageSymbolRep class]])
+        {
+          return (GSImageSymbolRep *)data->rep;
+        }
+    }
+  return nil;
+}
+
+- (NSImageSymbolConfiguration *) symbolConfiguration
+{
+  return [[self _symbolRepresentation] symbolConfiguration];
+}
+
+- (NSImage *) imageWithSymbolConfiguration: (NSImageSymbolConfiguration *)configuration
+{
+  GSImageSymbolRep *oldRep = [self _symbolRepresentation];
+  if (oldRep == nil)
+    {
+      return nil;
+    }
+
+  NSImageSymbolConfiguration *combined =
+    [[oldRep symbolConfiguration] configurationByApplyingConfiguration: configuration];
+  GSImageSymbolRep *newRep = [[GSImageSymbolRep alloc]
+    initWithSymbolName: [oldRep symbolName] configuration: combined];
+  NSImage *image = [self copy];
+  [image removeRepresentation: oldRep];
+  [image addRepresentation: newRep];
+  image->_size = [newRep size];
+  image->_flags.sizeWasExplicitlySet = NO;
+  RELEASE(newRep);
+  return AUTORELEASE(image);
+}
+
+- (NSString *) accessibilityDescription
+{
+  return _accessibilityDescription;
+}
+
+- (void) setAccessibilityDescription: (NSString *)description
+{
+  ASSIGNCOPY(_accessibilityDescription, description);
 }
 
 - (id) init
@@ -693,6 +957,7 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
       RELEASE(_reps);
       TEST_RELEASE(_fileName);
       RELEASE(_color);
+      RELEASE(_accessibilityDescription);
       [super dealloc];
     }
   else
@@ -714,6 +979,7 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
   copy->_name = nil;
   RETAIN(_fileName);
   RETAIN(_color);
+  RETAIN(_accessibilityDescription);
   copy->_lockedView = nil;
   // FIXME: maybe we should retain if _flags.dataRetained = NO
   copy->_reps = [[NSMutableArray alloc] initWithCapacity: [_reps count]];
@@ -1987,6 +2253,11 @@ static NSSize GSResolutionOfImageRep(NSImageRep *rep)
         {
           [coder encodeObject: _color forKey: @"NSColor"];
         }
+      if (_accessibilityDescription != nil)
+        {
+          [coder encodeObject: _accessibilityDescription
+                       forKey: @"NSAccessibilityDescription"];
+        }
       flags |= [self scalesWhenResized] ? 0x8000000 : 0;
       flags |= _flags.sizeWasExplicitlySet ? 0x2000000 : 0;
       flags |= [self usesEPSOnResolutionMismatch] ? 0x0200000 : 0;
@@ -2057,6 +2328,9 @@ static NSSize GSResolutionOfImageRep(NSImageRep *rep)
                 }
             }
           [coder encodeValueOfObjCType: @encode(id) at: &a];
+          [coder encodeObject: _accessibilityDescription];
+          flag = _flags.isTemplate;
+          [coder encodeValueOfObjCType: @encode(BOOL) at: &flag];
         }
     }
 }
@@ -2087,6 +2361,11 @@ static NSSize GSResolutionOfImageRep(NSImageRep *rep)
       if ([coder containsValueForKey: @"NSColor"])
         {
           [self setBackgroundColor: [coder decodeObjectForKey: @"NSColor"]];
+        }
+      if ([coder containsValueForKey: @"NSAccessibilityDescription"])
+        {
+          [self setAccessibilityDescription:
+            [coder decodeObjectForKey: @"NSAccessibilityDescription"]];
         }
       if ([coder containsValueForKey: @"NSImageFlags"])
         {
@@ -2204,6 +2483,12 @@ static NSSize GSResolutionOfImageRep(NSImageRep *rep)
            */
           a = [coder decodeObject];
           [self addRepresentations: a];
+          if ([coder versionForClassName: @"NSImage"] >= 2)
+            {
+              [self setAccessibilityDescription: [coder decodeObject]];
+              [coder decodeValueOfObjCType: @encode(BOOL) at: &flag];
+              _flags.isTemplate = flag;
+            }
         }
     }
   return self;

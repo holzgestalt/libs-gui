@@ -90,6 +90,11 @@ APPKIT_EXPORT_CLASS
  */
 - (void)setImage:(NSImage *)image;
 
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+/** Overrides symbol attributes when displaying the image. */
+@property (copy) NSImageSymbolConfiguration * _Nullable symbolConfiguration;
+#endif
+
 /**
  * Returns the image alignment within the view frame.
  * Returns: The NSImageAlignment value specifying how the image is positioned

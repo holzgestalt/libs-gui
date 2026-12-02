@@ -53,7 +53,7 @@
 {
   if (self == [NSImageCell class])
     {
-      [self setVersion: 2];
+      [self setVersion: 3];
     }
 }
 
@@ -82,6 +82,35 @@
     _original_image_size = [anImage size];
   else
     _original_image_size = NSMakeSize(1,1);
+}
+
+- (void) dealloc
+{
+  RELEASE(_symbolConfiguration);
+  [super dealloc];
+}
+
+- (id) copyWithZone: (NSZone *)zone
+{
+  NSImageCell *copy = [super copyWithZone: zone];
+  copy->_symbolConfiguration = [_symbolConfiguration copyWithZone: zone];
+  return copy;
+}
+
+- (NSImageSymbolConfiguration *) _symbolConfiguration
+{
+  return _symbolConfiguration;
+}
+
+- (void) _setSymbolConfiguration: (NSImageSymbolConfiguration *)configuration
+{
+  ASSIGNCOPY(_symbolConfiguration, configuration);
+}
+
+- (NSImage *) _configuredSymbolImage
+{
+  return _symbolConfiguration == nil ? nil
+    : [_cell_image imageWithSymbolConfiguration: _symbolConfiguration];
 }
 
 - (void) setObjectValue: (id)object
@@ -195,16 +224,19 @@ yBottomInRect(NSSize innerSize, NSRect outerRect, BOOL flipped)
   BOOL		is_flipped = [controlView isFlipped];
   NSSize  imageSize, realImageSize;
   NSRect rect;
+  NSImage *image = [self _configuredSymbolImage];
 
   NSDebugLLog(@"NSImageCell", @"NSImageCell drawInteriorWithFrame called");
 
-  if (!_cell_image)
+  if (image == nil)
+    image = _cell_image;
+  if (image == nil)
     return;
 
   // leave room for the frame
   cellFrame = [self drawingRectForBounds: cellFrame];
 
-  realImageSize = [_cell_image size];
+  realImageSize = [image size];
   imageSize = [self _scaleImageWithSize: realImageSize
 			    toFitInSize: cellFrame.size
 			    scalingType: _imageScaling];
@@ -266,7 +298,7 @@ yBottomInRect(NSSize innerSize, NSRect outerRect, BOOL flipped)
       fraction = 0.5;
     }
 
-  if ([_cell_image isTemplate])
+  if ([image isTemplate])
     {
       NSColor *tintColor = nil;
 
@@ -289,7 +321,7 @@ yBottomInRect(NSSize innerSize, NSRect outerRect, BOOL flipped)
     }
 
   // draw!
-  [_cell_image drawInRect: rect
+  [image drawInRect: rect
                fromRect: NSMakeRect(0, 0, realImageSize.width,
                                     realImageSize.height)
                operation: NSCompositeSourceOver
@@ -302,12 +334,13 @@ yBottomInRect(NSSize innerSize, NSRect outerRect, BOOL flipped)
 - (NSSize) cellSize
 {
   NSSize borderSize, s;
+  NSImage *image = [self _configuredSymbolImage];
   
   // Get border size
   borderSize = [[GSTheme theme] sizeForImageFrameStyle: _frameStyle];
   
   // Get Content Size
-  s = _original_image_size;
+  s = image != nil ? [image size] : _original_image_size;
   
   // Add in border size
   s.width += 2 * borderSize.width;
@@ -337,6 +370,10 @@ yBottomInRect(NSSize innerSize, NSRect outerRect, BOOL flipped)
       [aCoder encodeInt: _imageScaling forKey: @"NSScale"];
       [aCoder encodeInt: _frameStyle forKey: @"NSStyle"];
       [aCoder encodeBool: NO forKey: @"NSAnimates"];
+      if (_symbolConfiguration != nil)
+        {
+          [aCoder encodeObject: _symbolConfiguration forKey: @"NSSymbolConfiguration"];
+        }
     }
   else
     {
@@ -349,6 +386,7 @@ yBottomInRect(NSSize innerSize, NSRect outerRect, BOOL flipped)
       tmp = _imageScaling;
       encode_NSInteger(aCoder, &tmp);
       [aCoder encodeSize: _original_image_size];
+      [aCoder encodeObject: _symbolConfiguration];
     }
 }
 
@@ -362,6 +400,11 @@ yBottomInRect(NSSize innerSize, NSRect outerRect, BOOL flipped)
 	    {
 	      [self setImageAlignment: [aDecoder decodeIntForKey: @"NSAlign"]];
 	    }
+          if ([aDecoder containsValueForKey: @"NSSymbolConfiguration"])
+            {
+              [self _setSymbolConfiguration:
+                [aDecoder decodeObjectForKey: @"NSSymbolConfiguration"]];
+            }
 	  if ([aDecoder containsValueForKey: @"NSScale"])
 	    {
 	      [self setImageScaling: [aDecoder decodeIntForKey: @"NSScale"]];
@@ -392,6 +435,10 @@ yBottomInRect(NSSize innerSize, NSRect outerRect, BOOL flipped)
           decode_NSInteger(aDecoder, &tmp);
           _imageScaling = tmp;
 	  _original_image_size = [aDecoder decodeSize];
+          if (version >= 3)
+            {
+              [self _setSymbolConfiguration: [aDecoder decodeObject]];
+            }
 	}
     }
   return self;

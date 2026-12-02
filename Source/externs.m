@@ -157,6 +157,18 @@ APPKIT_DECLARE const CGFloat NSFontWeightBold = 0.4;
 APPKIT_DECLARE const CGFloat NSFontWeightHeavy = 0.56;
 APPKIT_DECLARE const CGFloat NSFontWeightBlack = 0.62;
 
+APPKIT_DECLARE NSString *const NSFontTextStyleBody = @"NSCTFontTextStyleBody";
+APPKIT_DECLARE NSString *const NSFontTextStyleCallout = @"NSCTFontTextStyleCallout";
+APPKIT_DECLARE NSString *const NSFontTextStyleCaption1 = @"NSCTFontTextStyleCaption1";
+APPKIT_DECLARE NSString *const NSFontTextStyleCaption2 = @"NSCTFontTextStyleCaption2";
+APPKIT_DECLARE NSString *const NSFontTextStyleFootnote = @"NSCTFontTextStyleFootnote";
+APPKIT_DECLARE NSString *const NSFontTextStyleHeadline = @"NSCTFontTextStyleHeadline";
+APPKIT_DECLARE NSString *const NSFontTextStyleSubheadline = @"NSCTFontTextStyleSubheadline";
+APPKIT_DECLARE NSString *const NSFontTextStyleLargeTitle = @"NSCTFontTextStyleLargeTitle";
+APPKIT_DECLARE NSString *const NSFontTextStyleTitle1 = @"NSCTFontTextStyleTitle1";
+APPKIT_DECLARE NSString *const NSFontTextStyleTitle2 = @"NSCTFontTextStyleTitle2";
+APPKIT_DECLARE NSString *const NSFontTextStyleTitle3 = @"NSCTFontTextStyleTitle3";
+
 // NSColor notification
 APPKIT_DECLARE NSString *NSSystemColorsDidChangeNotification = @"NSSystemColorsDidChangeNotification";
 

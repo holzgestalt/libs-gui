@@ -34,6 +34,9 @@
 #import <AppKit/NSGraphicsContext.h>
 #import <Foundation/NSBundle.h>
 #import <AppKit/NSBitmapImageRep.h>
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+#import <AppKit/NSFont.h>
+#endif
 
 @class NSString;
 @class NSMutableArray;
@@ -44,6 +47,7 @@
 @class NSImageRep;
 @class NSColor;
 @class NSView;
+@class NSImageSymbolConfiguration;
 
 /* Named images */
 
@@ -149,6 +153,7 @@ APPKIT_EXPORT_CLASS
   NSView                *_lockedView;
   id		        _delegate;
   NSImageCacheMode      _cacheMode;
+  NSString              *_accessibilityDescription;
 }
 
 //
@@ -233,6 +238,20 @@ APPKIT_EXPORT_CLASS
  *  first and then in the usual images directories.
  */
 + (id) imageNamed: (NSString*)aName;
+
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+/** Looks up a GNUstep system symbol by name. Unknown names return nil. */
++ (instancetype _Nullable) imageWithSystemSymbolName: (NSString *)name
+                             accessibilityDescription: (NSString * _Nullable)description;
+/** Creates a configured copy of a symbol image. Other images return nil. */
+- (NSImage * _Nullable) imageWithSymbolConfiguration: (NSImageSymbolConfiguration *)configuration
+  NS_SWIFT_NAME(withSymbolConfiguration(_:));
+@property (readonly, copy) NSImageSymbolConfiguration * _Nullable symbolConfiguration;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+@property (copy) NSString * _Nullable accessibilityDescription;
+#endif
 #if OS_API_VERSION(GS_API_MACOSX, GS_API_LATEST)
 #if OS_API_VERSION(GS_API_NONE, GS_API_NONE)
 + (NSImage*) _standardImageWithName: (NSString*)name;
@@ -507,6 +526,46 @@ APPKIT_EXPORT_CLASS
 - (NSString*) pathForImageResource: (NSString*)name;
 
 @end
+
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+typedef NS_ENUM(NSInteger, NSImageSymbolScale)
+{
+  NSImageSymbolScaleSmall = 1,
+  NSImageSymbolScaleMedium = 2,
+  NSImageSymbolScaleLarge = 3
+} NS_SWIFT_NAME(NSImage.SymbolScale);
+
+/** An immutable set of typographic attributes for a symbol image. */
+APPKIT_EXPORT_CLASS
+NS_SWIFT_NAME(NSImage.SymbolConfiguration)
+@interface NSImageSymbolConfiguration : NSObject <NSCopying, NSSecureCoding>
+{
+@private
+  CGFloat _pointSize;
+  NSFontWeight _weight;
+  NSFontTextStyle _textStyle;
+  NSImageSymbolScale _scale;
+  BOOL _hasPointSize;
+}
+
++ (instancetype) configurationWithPointSize: (CGFloat)pointSize
+                                     weight: (NSFontWeight)weight;
++ (instancetype) configurationWithPointSize: (CGFloat)pointSize
+                                     weight: (NSFontWeight)weight
+                                      scale: (NSImageSymbolScale)scale;
++ (instancetype) configurationWithTextStyle: (NSFontTextStyle)textStyle;
++ (instancetype) configurationWithTextStyle: (NSFontTextStyle)textStyle
+                                      scale: (NSImageSymbolScale)scale;
++ (instancetype) configurationWithScale: (NSImageSymbolScale)scale;
+
+/** Returns a configuration with the attributes supplied by the given
+ * configuration taking precedence over the receiver's attributes.
+ */
+- (instancetype) configurationByApplyingConfiguration:
+    (NSImageSymbolConfiguration *)configuration NS_SWIFT_NAME(applying(_:));
+
+@end
+#endif
 
 #if OS_API_VERSION(GS_API_NONE, GS_API_NONE)
 /*
