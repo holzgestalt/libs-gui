@@ -57,6 +57,8 @@
 - (void) _clearSearches: (id)sender;
 - (void) _loadSearches;
 - (void) _saveSearches;
+- (void) _searchStringDidChange: (NSString *)string
+                        inField: (NSView *)field;
 
 @end /* NSSearchFieldCell Private */
 
@@ -118,6 +120,7 @@
   c->_recent_searches = [_recent_searches mutableCopyWithZone: zone];
   c->_recents_autosave_name = [_recents_autosave_name copyWithZone: zone];
   c->_menu_template = [_menu_template copyWithZone: zone];
+  c->_is_searching = NO;
 
   return c;
 }
@@ -478,6 +481,7 @@
   [self setStringValue: @""];
   [_control_view setNeedsDisplay: YES];
   [NSApp sendAction: [self action] to: [self target] from: _control_view];
+  [self _searchStringDidChange: @"" inField: _control_view];
 }
 
 //
@@ -697,6 +701,7 @@
   NSString *searchTerm = [sender title];
 
   [self setStringValue: searchTerm];
+  [self _searchStringDidChange: searchTerm inField: _control_view];
   [self performClick: self];  // do the search
   [(id)_control_view selectText: self];
 }
@@ -733,6 +738,40 @@
     {
       [[NSUserDefaults standardUserDefaults]
           setObject: list forKey: name];
+    }
+}
+
+/* Tells the field's delegate when the user starts a search, by entering
+ * something into the empty field, and when the user ends it by clearing it.
+ */
+- (void) _searchStringDidChange: (NSString *)string
+                        inField: (NSView *)field
+{
+  BOOL searching = [string length] > 0;
+  NSSearchField *searchField;
+  id delegate;
+
+  if (searching == _is_searching
+    || ![field isKindOfClass: [NSSearchField class]])
+    {
+      return;
+    }
+  _is_searching = searching;
+
+  searchField = (NSSearchField *)field;
+  delegate = [searchField delegate];
+  if (searching)
+    {
+      if ([delegate respondsToSelector:
+        @selector(searchFieldDidStartSearching:)])
+        {
+          [delegate searchFieldDidStartSearching: searchField];
+        }
+    }
+  else if ([delegate respondsToSelector:
+    @selector(searchFieldDidEndSearching:)])
+    {
+      [delegate searchFieldDidEndSearching: searchField];
     }
 }
 

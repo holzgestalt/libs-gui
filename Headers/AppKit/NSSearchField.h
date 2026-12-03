@@ -32,9 +32,26 @@
 
 #import <AppKit/NSTextField.h>
 
+@class NSSearchField;
 @class NSString;
 
 typedef NSString *NSSearchFieldRecentsAutosaveName;
+
+@protocol NSSearchFieldDelegate <NSTextFieldDelegate>
+#if GS_PROTOCOLS_HAVE_OPTIONAL
+@optional
+#endif
+
+/**
+ * Sent when the user enters text into an empty search field.
+ */
+- (void) searchFieldDidStartSearching: (NSSearchField *)sender;
+
+/**
+ * Sent when the user clears the search field.
+ */
+- (void) searchFieldDidEndSearching: (NSSearchField *)sender;
+@end
 
 APPKIT_EXPORT_CLASS
 @interface NSSearchField : NSTextField
@@ -43,6 +60,9 @@ APPKIT_EXPORT_CLASS
 - (NSString *) recentsAutosaveName;
 - (void) setRecentSearches: (NSArray *)searches;
 - (void) setRecentsAutosaveName: (NSString *)name;
+
+- (id<NSSearchFieldDelegate>) delegate;
+- (void) setDelegate: (id<NSSearchFieldDelegate>)anObject;
 
 @end
 

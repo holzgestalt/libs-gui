@@ -56,6 +56,7 @@ APPKIT_EXPORT_CLASS
     BOOL _sends_whole_search_string;
     BOOL _sends_search_string_immediatly;
     unsigned char _max_recents;
+    BOOL _is_searching;
 }
 
 // Managing button cells

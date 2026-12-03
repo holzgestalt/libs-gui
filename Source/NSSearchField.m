@@ -29,9 +29,16 @@
 
 #import <Foundation/NSString.h>
 #import <Foundation/NSArray.h>
+#import <Foundation/NSNotification.h>
 
 #import "AppKit/NSSearchField.h"
 #import "AppKit/NSSearchFieldCell.h"
+#import "AppKit/NSText.h"
+
+@interface NSSearchFieldCell (Private)
+- (void) _searchStringDidChange: (NSString *)string
+                        inField: (NSView *)field;
+@end
 
 /*
  * Class variables
@@ -60,6 +67,16 @@ static Class usedCellClass;
 + (void) setCellClass: (Class)factoryId
 { 
   usedCellClass = factoryId ? factoryId : [NSSearchFieldCell class];
+}
+
+- (id<NSSearchFieldDelegate>) delegate
+{
+  return (id<NSSearchFieldDelegate>)[super delegate];
+}
+
+- (void) setDelegate: (id<NSSearchFieldDelegate>)anObject
+{
+  [super setDelegate: anObject];
 }
 
 - (NSArray*) recentSearches
@@ -93,11 +110,19 @@ static Class usedCellClass;
              untilMouseUp: YES];
 }
 
+- (void) textDidChange: (NSNotification*)aNotification
+{
+  [super textDidChange: aNotification];
+  [[self cell] _searchStringDidChange: [[aNotification object] string]
+                              inField: self];
+}
+
 - (void) delete: (id)sender
 {
   // this may need to do more (like send action), but start here...
   [self setStringValue: @""];
   [[self cell] performClick: self];
+  [[self cell] _searchStringDidChange: @"" inField: self];
 }
 
 // Cocoa only defines these methods on the cell, but nib loading targets the field itself
