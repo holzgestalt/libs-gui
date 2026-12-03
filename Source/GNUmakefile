@@ -402,6 +402,10 @@ libgnustep-gui_HEADER_FILES_INSTALL_DIR = /GNUstepGUI
 COCOA_HEADERS = \
 Cocoa.h
 
+# The kVK_ key codes, for code written for macOS.
+CARBON_HEADERS = \
+Carbon.h
+
 APPKIT_HEADERS = \
 module.modulemap \
 AppKit.h \
@@ -717,7 +721,8 @@ libgnustep-gui_HEADER_FILES = ${GUI_HEADERS}
 
 HEADERS_INSTALL = ${APPKIT_HEADERS} \
                   ${GUI_HEADERS} \
-                  ${COCOA_HEADERS}
+                  ${COCOA_HEADERS} \
+                  ${CARBON_HEADERS}
 
 # Resources
 RESOURCE_SET_NAME = libgui-resources

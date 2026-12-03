@@ -60,6 +60,10 @@ after-install::
 	for file in $(COCOA_HEADERS); do \
 	  $(INSTALL_DATA) ../Headers/Cocoa/$$file \
 	    $(GNUSTEP_HEADERS)/Cocoa/$$file ; \
+	done; \
+	for file in $(CARBON_HEADERS); do \
+	  $(INSTALL_DATA) ../Headers/Carbon/$$file \
+	    $(GNUSTEP_HEADERS)/Carbon/$$file ; \
 	done
 
 #
@@ -73,6 +77,9 @@ after-uninstall::
 	done; \
 	for file in $(COCOA_HEADERS); do \
 	  rm -f $(GNUSTEP_HEADERS)/Cocoa/$$file ; \
+	done; \
+	for file in $(CARBON_HEADERS); do \
+	  rm -f $(GNUSTEP_HEADERS)/Carbon/$$file ; \
 	done
 
 # Things to do before cleaning

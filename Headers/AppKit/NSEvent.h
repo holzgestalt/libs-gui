@@ -41,6 +41,12 @@
 @class NSGraphicsContext;
 
 /**
+ * The number of a key on the keyboard, see -[NSEvent keyCode].  CoreGraphics
+ * declares this type on macOS.
+ */
+typedef unsigned short CGKeyCode;
+
+/**
  * Each event type has a corresponding mask that can be used when filtering for
  * multiple types. For example, the NSLeftMouseDown type has NSLeftMouseDownMask
  * for its mask. The special mask NSAnyEventMask matches any event.
