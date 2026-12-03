@@ -142,9 +142,6 @@ a new internal method called from NSLayoutManager when text has changed.
 /*
 Interface for a bunch of internal methods that need to be cleaned up.
 */
-@interface NSTextView () <NSViewToolTipOwner>
-@end
-
 @interface NSTextView (GNUstepPrivate)
 - (NSUInteger) _characterIndexForPoint: (NSPoint)point
                        respectFraction: (BOOL)respectFraction;
