@@ -30,6 +30,8 @@
 #import <Foundation/NSGeometry.h>
 #import <AppKit/NSView.h>
 
+@class GSTitlebarAccessoryArea;
+@class NSArray;
 @class NSWindow;
 
 typedef enum _GSResizeEdgeMode {
@@ -66,6 +68,8 @@ APPKIT_EXPORT_CLASS
   BOOL documentEdited;
   BOOL hasMenu;
   BOOL hasToolbar;
+  GSTitlebarAccessoryArea *titlebarAccessoryArea; /* a subview, or nil */
+  CGFloat titlebarAccessoryHeight;
 }
 
 + (id<GSWindowDecorator>) windowDecorator;
@@ -114,6 +118,15 @@ windowNumber will be 0.
 - (void) setHasToolbar: (BOOL) flag;
 - (BOOL) hasMenu;
 - (BOOL) hasToolbar;
+
+/* The views of NSTitlebarAccessoryViewControllers, between the toolbar and the
+ * content view.
+ */
+- (NSView *) titlebarAccessoryArea;
+- (NSArray *) titlebarAccessoryViewControllers;
+- (void) setTitlebarAccessoryViewControllers: (NSArray *)controllers;
+/* Called when the size or position of one of them changed. */
+- (void) titlebarAccessoriesDidChange;
 @end
 
 

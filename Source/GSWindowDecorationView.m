@@ -25,6 +25,7 @@
 */
 
 #import <Foundation/NSEnumerator.h>
+#import <Foundation/NSArray.h>
 #import <Foundation/NSException.h>
 
 #import <GNUstepGUI/GSWindowDecorationView.h>
@@ -36,6 +37,7 @@
 #import "GNUstepGUI/GSDisplayServer.h"
 #import "GNUstepGUI/GSTheme.h"
 
+#import "GSTitlebarAccessoryArea.h"
 #import "NSToolbarFrameworkPrivate.h"
 
 @interface NSWindow (GSWindowDecorationView)
@@ -201,6 +203,7 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
 
       content.size.height -= [tv _heightFromLayout];
     }
+  content.size.height -= titlebarAccessoryHeight;
 
   return content;
 }
@@ -224,6 +227,7 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
 
       aRect.size.height += [tv _heightFromLayout];
     }
+  aRect.size.height += titlebarAccessoryHeight;
 
   return [object_getClass(self) frameRectForContentRect: aRect
                                               styleMask: aStyle];
@@ -252,6 +256,10 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
   if (aView == [_window contentView])
     {
       [_window _clearContentView];
+    }
+  if (aView == (NSView *)titlebarAccessoryArea)
+    {
+      titlebarAccessoryArea = nil;
     }
 }
 
@@ -340,6 +348,17 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
       contentViewFrame.size.height -= newToolbarViewHeight;
     }
 
+  if (titlebarAccessoryArea != nil)
+    {
+      contentViewFrame.size.height -= titlebarAccessoryHeight;
+      [titlebarAccessoryArea setFrame:
+        NSMakeRect(contentViewFrame.origin.x,
+                   NSMaxY(contentViewFrame),
+                   contentViewFrame.size.width,
+                   titlebarAccessoryHeight)];
+      [titlebarAccessoryArea layoutAccessories];
+    }
+
   if ([windowContentView superview] == self)
     {
       [windowContentView setFrame:contentViewFrame];
@@ -385,6 +404,58 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
   // then resize the window
   [window setFrame: windowFrame display: YES];
   [self layout];
+}
+
+- (NSView *) titlebarAccessoryArea
+{
+  return titlebarAccessoryArea;
+}
+
+- (NSArray *) titlebarAccessoryViewControllers
+{
+  NSArray *controllers = [titlebarAccessoryArea controllers];
+
+  return controllers != nil ? controllers : [NSArray array];
+}
+
+- (void) setTitlebarAccessoryViewControllers: (NSArray *)controllers
+{
+  if ([controllers count] > 0 && titlebarAccessoryArea == nil)
+    {
+      titlebarAccessoryArea = [[GSTitlebarAccessoryArea alloc]
+        initWithFrame: NSMakeRect(0.0, 0.0, contentRect.size.width, 0.0)];
+      [self addSubview: titlebarAccessoryArea];
+      RELEASE(titlebarAccessoryArea);
+    }
+  [titlebarAccessoryArea setControllers: controllers];
+  if ([controllers count] == 0)
+    {
+      // This also clears the instance variable.
+      [titlebarAccessoryArea removeFromSuperviewWithoutNeedingDisplay];
+    }
+  [self titlebarAccessoriesDidChange];
+}
+
+- (void) titlebarAccessoriesDidChange
+{
+  CGFloat height = 0.0;
+  CGFloat difference;
+
+  if (titlebarAccessoryArea != nil)
+    {
+      height = [titlebarAccessoryArea heightFromLayout];
+    }
+  difference = height - titlebarAccessoryHeight;
+  titlebarAccessoryHeight = height;
+  if (difference != 0.0)
+    {
+      [self changeWindowHeight: difference];
+    }
+  else
+    {
+      [self layout];
+    }
+  [self setNeedsDisplay: YES];
 }
 
 /*

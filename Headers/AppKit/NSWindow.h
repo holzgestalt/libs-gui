@@ -916,6 +916,24 @@ PACKAGE_SCOPE
 - (void) setToolbar: (NSToolbar*)toolbar;
 @end
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
+@class NSTitlebarAccessoryViewController;
+
+/**
+ * Views in the title area of the window, below the toolbar.
+ */
+@interface NSWindow (TitlebarAccessory)
+- (NSArray *) titlebarAccessoryViewControllers;
+- (void) setTitlebarAccessoryViewControllers: (NSArray *)controllers;
+- (void) addTitlebarAccessoryViewController:
+  (NSTitlebarAccessoryViewController *)controller;
+- (void) insertTitlebarAccessoryViewController:
+  (NSTitlebarAccessoryViewController *)controller
+                                       atIndex: (NSInteger)index;
+- (void) removeTitlebarAccessoryViewControllerAtIndex: (NSInteger)index;
+@end
+#endif
+
 #if OS_API_VERSION(GS_API_NONE, GS_API_NONE)
 /*
  * GNUstep backend methods

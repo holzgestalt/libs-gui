@@ -6331,6 +6331,47 @@ current key view.<br />
 
 @end
 
+@implementation NSWindow (TitlebarAccessory)
+
+- (NSArray *) titlebarAccessoryViewControllers
+{
+  return [_wv titlebarAccessoryViewControllers];
+}
+
+- (void) setTitlebarAccessoryViewControllers: (NSArray *)controllers
+{
+  [_wv setTitlebarAccessoryViewControllers: controllers];
+}
+
+- (void) addTitlebarAccessoryViewController:
+  (NSTitlebarAccessoryViewController *)controller
+{
+  [self insertTitlebarAccessoryViewController: controller
+    atIndex: [[self titlebarAccessoryViewControllers] count]];
+}
+
+- (void) insertTitlebarAccessoryViewController:
+  (NSTitlebarAccessoryViewController *)controller
+                                       atIndex: (NSInteger)index
+{
+  NSMutableArray *controllers = [NSMutableArray arrayWithArray:
+    [self titlebarAccessoryViewControllers]];
+
+  [controllers insertObject: controller atIndex: index];
+  [self setTitlebarAccessoryViewControllers: controllers];
+}
+
+- (void) removeTitlebarAccessoryViewControllerAtIndex: (NSInteger)index
+{
+  NSMutableArray *controllers = [NSMutableArray arrayWithArray:
+    [self titlebarAccessoryViewControllers]];
+
+  [controllers removeObjectAtIndex: index];
+  [self setTitlebarAccessoryViewControllers: controllers];
+}
+
+@end
+
 @implementation NSWindow (Menu)
 
 - (void) setMenu: (NSMenu *)menu
