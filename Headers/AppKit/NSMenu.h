@@ -200,6 +200,9 @@
  * by delegates of NSMenu objects.
  */
 @protocol NSMenuDelegate <NSObject>
+#if GS_PROTOCOLS_HAVE_OPTIONAL
+@optional
+#endif
 
 /**
  * Allows the delegate to return the target and action for a key-down event.
