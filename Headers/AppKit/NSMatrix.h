@@ -131,7 +131,7 @@ APPKIT_EXPORT_CLASS
  * Setting the Cell Class 
  */
 - (Class) cellClass;
-- (id) prototype;
+- (GS_KINDOF(NSCell)) prototype;
 - (void) setCellClass: (Class)classId;
 - (void) setPrototype: (NSCell *)aCell;
 
@@ -195,7 +195,7 @@ APPKIT_EXPORT_CLASS
 - (void) selectCellAtRow: (NSInteger)row
 		  column: (NSInteger)column;
 - (BOOL) selectCellWithTag: (NSInteger)anInt;
-- (id) selectedCell;
+- (GS_KINDOF(NSCell)) selectedCell;
 - (NSArray *) selectedCells;
 - (NSInteger) selectedColumn;
 - (NSInteger) selectedRow;
@@ -207,9 +207,9 @@ APPKIT_EXPORT_CLASS
 /*
  * Finding Cells 
  */
-- (id) cellAtRow: (NSInteger)row
-	  column: (NSInteger)column;
-- (id) cellWithTag: (NSInteger)anInt;
+- (GS_KINDOF(NSCell)) cellAtRow: (NSInteger)row
+			  column: (NSInteger)column;
+- (GS_KINDOF(NSCell)) cellWithTag: (NSInteger)anInt;
 - (NSArray *) cells;
 
 /*
@@ -239,7 +239,7 @@ APPKIT_EXPORT_CLASS
 /*
  * Setting Tab Key Behavior 
  */
-- (id) keyCell;
+- (GS_KINDOF(NSCell)) keyCell;
 - (void) setKeyCell: (NSCell *)aCell;
 - (id) nextText;
 - (id) previousText;

@@ -90,4 +90,17 @@
 #  define PACKAGE_SCOPE @public
 #endif
 
+/* The type of a method that returns a clz or one of its subclasses.  Unlike
+ * id it allows property syntax, as in control.cell.formatter.  GCC doesn't
+ * have __kindof, and would refuse to assign a plain clz to a subclass.
+ */
+#if defined(__has_feature)
+#  if __has_feature(objc_kindof)
+#    define GS_KINDOF(clz) __kindof clz *
+#  endif
+#endif
+#ifndef GS_KINDOF
+#  define GS_KINDOF(clz) id
+#endif
+
 #endif /* __AppKitDefines_INCLUDE */

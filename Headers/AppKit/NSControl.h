@@ -92,11 +92,7 @@ APPKIT_EXPORT_CLASS
  * Returns the cell object used by this control.
  * Returns: The NSCell object managing the control's content and behavior
  */
-#if __has_feature(objc_kindof)
-- (__kindof NSCell *)cell;
-#else
-- (id)cell;
-#endif
+- (GS_KINDOF(NSCell))cell;
 
 /**
  * Sets the cell object for this control.
@@ -126,7 +122,7 @@ APPKIT_EXPORT_CLASS
  * Returns the currently selected cell.
  * Returns: The NSCell object that is currently selected, or nil if none
  */
-- (id)selectedCell;
+- (GS_KINDOF(NSCell))selectedCell;
 
 /**
  * Returns the tag of the currently selected cell.
@@ -315,11 +311,7 @@ APPKIT_EXPORT_CLASS
  * Returns the formatter used by the control's cell.
  * Returns: The NSFormatter object used for formatting, or nil if none
  */
-#if __has_feature(objc_kindof)
-- (__kindof NSFormatter *)formatter;
-#else
-- (id)formatter;
-#endif
+- (GS_KINDOF(NSFormatter))formatter;
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
