@@ -119,7 +119,8 @@ static NSString *commandKeyString = @"#";
 
 - (void) setHighlighted:(BOOL)flag
 {
-  _cell.is_highlighted = flag;
+  // A section header can't be chosen.
+  _cell.is_highlighted = flag && ![_menuItem isSectionHeader];
   [self setNeedsSizing: YES];
 }
 
@@ -851,6 +852,21 @@ static NSString *commandKeyString = @"#";
                                        isHorizontal: [_menuView isHorizontal]]; 
 }
 
+- (void) _drawSectionHeaderWithFrame: (NSRect)cellFrame
+{
+  CGFloat size = [NSFont smallSystemFontSize];
+  NSDictionary *attributes = [NSDictionary dictionaryWithObjectsAndKeys:
+    [NSFont boldSystemFontOfSize: size], NSFontAttributeName,
+    [NSColor disabledControlTextColor], NSForegroundColorAttributeName,
+    nil];
+  NSAttributedString *title = [[NSAttributedString alloc]
+    initWithString: [_menuItem title] attributes: attributes];
+
+  [self _drawAttributedText: title
+                    inFrame: [self titleRectForBounds: cellFrame]];
+  RELEASE(title);
+}
+
 - (void) drawStateImageWithFrame: (NSRect)cellFrame
                           inView: (NSView*)controlView
 {
@@ -911,6 +927,12 @@ static NSString *commandKeyString = @"#";
     }
 
   cellFrame = [self drawingRectForBounds: cellFrame];
+
+  if ([_menuItem isSectionHeader])
+    {
+      [self _drawSectionHeaderWithFrame: cellFrame];
+      return;
+    }
   
   // FIXME: I think all this code belongs into calcSize.
   if (_cell.is_highlighted)

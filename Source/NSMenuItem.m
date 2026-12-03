@@ -79,6 +79,48 @@ static Class imageClass;
 // FIXME: We need a lot of methods to switch off changes for a separator
 @end
 
+/* A section header labels the items after it.  It is always disabled, so
+ * the menu never chooses or highlights it, and NSMenuItemCell draws its
+ * title as a header.
+ */
+@interface GSMenuSectionHeader : NSMenuItem
+
+@end
+
+@implementation GSMenuSectionHeader
+
+- (Class) classForCoder
+{
+  return [NSMenuItem class];
+}
+
+- (id) initWithTitle: (NSString*)aString
+	      action: (SEL)aSelector
+       keyEquivalent: (NSString*)charCode
+{
+  self = [super initWithTitle: aString
+		       action: NULL
+		keyEquivalent: @""];
+  if (self == nil)
+    return nil;
+
+  _enabled = NO;
+  _changesState = NO;
+  return self;
+}
+
+- (BOOL) isSectionHeader
+{
+  return YES;
+}
+
+- (void) setEnabled: (BOOL)flag
+{
+  [super setEnabled: NO];
+}
+
+@end
+
 
 @implementation NSMenuItem
 
@@ -106,6 +148,13 @@ static Class imageClass;
 + (id <NSMenuItem>) separatorItem
 {
   return AUTORELEASE([GSMenuSeparator new]);
+}
+
++ (instancetype) sectionHeaderWithTitle: (NSString *)title
+{
+  return AUTORELEASE([[GSMenuSectionHeader alloc] initWithTitle: title
+							 action: NULL
+						  keyEquivalent: @""]);
 }
 
 - (id) init
@@ -278,6 +327,11 @@ static Class imageClass;
 }
 
 - (BOOL) isSeparatorItem
+{
+  return NO;
+}
+
+- (BOOL) isSectionHeader
 {
   return NO;
 }
@@ -594,6 +648,10 @@ static Class imageClass;
         {
           [aCoder encodeBool: YES forKey: @"NSIsSeparator"];
         }
+      if ([self isSectionHeader])
+        {
+          [aCoder encodeBool: YES forKey: @"GSIsSectionHeader"];
+        }
       [aCoder encodeObject: _title forKey: @"NSTitle"];
       [aCoder encodeObject: NSStringFromSelector(_action) forKey: @"NSAction"];
       [aCoder encodeObject: _keyEquivalent forKey: @"NSKeyEquiv"];
@@ -670,6 +728,12 @@ static Class imageClass;
 	  // to prevent it from being released automatically.
 	  //
           self = RETAIN([NSMenuItem separatorItem]);
+        }
+      else if ([aDecoder decodeBoolForKey: @"GSIsSectionHeader"]
+	&& ![self isSectionHeader])
+        {
+          RELEASE(self);
+          self = [GSMenuSectionHeader alloc];
         }
 
       //

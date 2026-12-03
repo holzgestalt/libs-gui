@@ -393,6 +393,29 @@ APPKIT_EXPORT_CLASS
   NSString *_toolTip;
 }
 
+#if OS_API_VERSION(MAC_OS_VERSION_14_0, GS_API_LATEST)
+/**
+   <p>
+   Returns a menu item that labels the items after it, up to the next
+   separator or section header.  It shows the title in a smaller, bold
+   font and can't be chosen.
+   </p>
+ */
++ (instancetype) sectionHeaderWithTitle: (NSString *)title;
+
+/**
+   <p>
+   Returns a boolean indicating if the receiver is a section header, made
+   with +sectionHeaderWithTitle:.
+   </p>
+ */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (readonly, getter=isSectionHeader) BOOL sectionHeader;
+#else
+- (BOOL) isSectionHeader;
+#endif
+#endif
+
 @end
 
 #if OS_API_VERSION(GS_API_NONE, GS_API_NONE)
