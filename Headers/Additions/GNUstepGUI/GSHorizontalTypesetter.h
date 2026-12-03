@@ -31,7 +31,7 @@
 #import <GNUstepGUI/GSTypesetter.h>
 
 @class NSLock;
-@class GSLayoutManager, NSTextContainer, NSTextStorage;
+@class GNUstepLayoutManager, NSTextContainer, NSTextStorage;
 @class NSDictionary;
 @class NSParagraphStyle, NSFont;
 
@@ -40,7 +40,7 @@ APPKIT_EXPORT_CLASS
 {
   NSLock *lock;
 
-  GSLayoutManager *currentLayoutManager;
+  GNUstepLayoutManager *currentLayoutManager;
   NSTextContainer *currentTextContainer;
   NSTextStorage *currentTextStorage;
 

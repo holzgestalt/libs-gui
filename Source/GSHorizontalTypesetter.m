@@ -1525,7 +1525,7 @@ static inline BOOL wantNewLineHeight(CGFloat height, CGFloat *lineHeight, CGFloa
 }
 
 
--(int) layoutGlyphsInLayoutManager: (GSLayoutManager *)layoutManager
+-(int) layoutGlyphsInLayoutManager: (GNUstepLayoutManager *)layoutManager
                    inTextContainer: (NSTextContainer *)textContainer
               startingAtGlyphIndex: (unsigned int)glyphIndex
           previousLineFragmentRect: (NSRect)previousLineFragRect

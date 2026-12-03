@@ -54,12 +54,15 @@ enum {
   NSGlyphAttributeInscribe = 5
 };
 
+/* The superclass of NSLayoutManager.  It isn't called GSLayoutManager, so that
+ * applications can have a class with that name.
+ */
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
 APPKIT_EXPORT_CLASS
-@interface GSLayoutManager : NSObject <NSGlyphStorage, NSCoding>
+@interface GNUstepLayoutManager : NSObject <NSGlyphStorage, NSCoding>
 #else
 APPKIT_EXPORT_CLASS
-@interface GSLayoutManager : NSObject
+@interface GNUstepLayoutManager : NSObject
 #endif
 {
 @protected
@@ -182,7 +185,7 @@ forStartingGlyphAtIndex: (NSUInteger)glyph
 @end
 
 
-@interface GSLayoutManager (glyphs)
+@interface GNUstepLayoutManager (glyphs)
 
 /** Glyph handling **/
 
@@ -287,7 +290,7 @@ manager might be substituting screen fonts. */
 @end
 
 
-@interface GSLayoutManager (layout)
+@interface GNUstepLayoutManager (layout)
 
 /** Text containers **/
 
@@ -411,7 +414,7 @@ layout information.
 
 
 @interface NSObject (GSLayoutManagerDelegate)
--(void) layoutManager: (GSLayoutManager *)layoutManager
+-(void) layoutManager: (GNUstepLayoutManager *)layoutManager
 	didCompleteLayoutForTextContainer: (NSTextContainer *)textContainer
 	atEnd: (BOOL)atEnd;
 @end

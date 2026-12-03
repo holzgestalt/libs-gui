@@ -33,7 +33,7 @@
 
 @implementation GSTypesetter
 
-+ (NSSize) printingAdjustmentsInLayoutManager: (GSLayoutManager *)layoutManager
++ (NSSize) printingAdjustmentsInLayoutManager: (GNUstepLayoutManager *)layoutManager
 		 forNominallySpacedGlyphRange: (NSRange)glyphRange
 				 packedGlyphs: (const unsigned char *)glyphs
 					count: (unsigned)packedGlyphCount
@@ -56,7 +56,7 @@
 }
 
 
--(int) layoutGlyphsInLayoutManager: (GSLayoutManager *)layoutManager
+-(int) layoutGlyphsInLayoutManager: (GNUstepLayoutManager *)layoutManager
 		   inTextContainer: (NSTextContainer *)textContainer
 	      startingAtGlyphIndex: (unsigned int)glyphIndex
 	  previousLineFragmentRect: (NSRect)previousLineFragRect

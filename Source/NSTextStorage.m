@@ -89,9 +89,9 @@ static NSNotificationCenter *nc = nil;
 }
 
 /*
- *	Managing GSLayoutManagers
+ *	Managing GNUstepLayoutManagers
  */
-- (void) addLayoutManager: (GSLayoutManager*)obj
+- (void) addLayoutManager: (GNUstepLayoutManager*)obj
 {
   if ([_layoutManagers indexOfObjectIdenticalTo: obj] == NSNotFound)
     {
@@ -100,7 +100,7 @@ static NSNotificationCenter *nc = nil;
     }
 }
 
-- (void) removeLayoutManager: (GSLayoutManager*)obj
+- (void) removeLayoutManager: (GNUstepLayoutManager*)obj
 {
   /* If the receiver belongs to a text network that is owned by its text view
      it could get deallocated by the call to -setTextStorage:. To prevent
@@ -275,7 +275,7 @@ static NSNotificationCenter *nc = nil;
 
   for (i = 0; i < [_layoutManagers count]; i++)
     {
-      GSLayoutManager *lManager = [_layoutManagers objectAtIndex: i];
+      GNUstepLayoutManager *lManager = [_layoutManagers objectAtIndex: i];
 
       [lManager textStorage: self  edited: editedMask  range: r
 		changeInLength: editedDelta  invalidatedRange: editedRange];

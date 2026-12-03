@@ -139,7 +139,7 @@ use bounds rectangle instead of frame? */
 /*
 See [NSTextView -setTextContainer:] for more information about these calls.
 */
-- (void) setLayoutManager: (GSLayoutManager*)aLayoutManager
+- (void) setLayoutManager: (GNUstepLayoutManager*)aLayoutManager
 {
   /* The layout manager owns us - so he retains us and we don't retain 
      him. */
@@ -148,7 +148,7 @@ See [NSTextView -setTextContainer:] for more information about these calls.
   [_textView setTextContainer: self];
 }
 
-- (GSLayoutManager*) layoutManager
+- (GNUstepLayoutManager*) layoutManager
 {
   return _layoutManager;
 }
@@ -157,14 +157,14 @@ See [NSTextView -setTextContainer:] for more information about these calls.
 Replaces the layout manager while maintaining the text object
 framework intact.
 */
-- (void) replaceLayoutManager: (GSLayoutManager*)aLayoutManager
+- (void) replaceLayoutManager: (GNUstepLayoutManager*)aLayoutManager
 {
   if (aLayoutManager != _layoutManager)
     {
       NSTextStorage *textStorage = [_layoutManager textStorage];
       NSArray *textContainers = [_layoutManager textContainers];
       NSUInteger i, count = [textContainers count];
-      GSLayoutManager *oldLayoutManager = _layoutManager;
+      GNUstepLayoutManager *oldLayoutManager = _layoutManager;
 
       RETAIN(oldLayoutManager);
       RETAIN(textStorage);

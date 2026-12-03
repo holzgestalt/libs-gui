@@ -41,7 +41,7 @@
 
 @class NSNotification;
 @class NSString;
-@class GSLayoutManager;
+@class GNUstepLayoutManager;
 @class NSFont;
 @class NSColor;
 
@@ -75,8 +75,8 @@ APPKIT_EXPORT_CLASS
   NSUInteger		_editCount;
 }
 
-- (void) addLayoutManager: (GSLayoutManager*)obj;
-- (void) removeLayoutManager: (GSLayoutManager*)obj;
+- (void) addLayoutManager: (GNUstepLayoutManager*)obj;
+- (void) removeLayoutManager: (GNUstepLayoutManager*)obj;
 - (NSArray*) layoutManagers;
 
 /*

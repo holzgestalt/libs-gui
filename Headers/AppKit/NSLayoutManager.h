@@ -48,7 +48,7 @@ typedef enum {
 
 
 APPKIT_EXPORT_CLASS
-@interface NSLayoutManager : GSLayoutManager
+@interface NSLayoutManager : GNUstepLayoutManager
 {
   /* Public for use only in the associated NSTextViews.  Don't access
      them directly from elsewhere. */

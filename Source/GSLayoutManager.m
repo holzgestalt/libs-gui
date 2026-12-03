@@ -149,7 +149,7 @@ static void run_fix_head(glyph_run_head_t *h)
 }
 
 /*
-Private method used internally by GSLayoutManager for sanity checking.
+Private method used internally by GNUstepLayoutManager for sanity checking.
 */
 @interface NSTextStorage (GSLayoutManagerSanityChecking)
 -(unsigned int) _editCount;
@@ -161,7 +161,7 @@ Private method used internally by GSLayoutManager for sanity checking.
 }
 @end
 
-@interface GSLayoutManager (backend)
+@interface GNUstepLayoutManager (backend)
 -(unsigned int) _findSafeBreakMovingBackwardFrom: (unsigned int)ch;
 -(unsigned int) _findSafeBreakMovingForwardFrom: (unsigned int)ch;
 -(void) _generateGlyphsForRun: (glyph_run_t *)run  at: (unsigned int)cpos;
@@ -169,7 +169,7 @@ Private method used internally by GSLayoutManager for sanity checking.
 
 /***** Glyph handling *****/
 
-@implementation GSLayoutManager (GlyphsHelpers)
+@implementation GNUstepLayoutManager (GlyphsHelpers)
 
 -(void) _run_cache_attributes: (glyph_run_t *)r : (NSDictionary *)attributes
 {
@@ -821,7 +821,7 @@ Fills in all glyph holes up to last. only looking at levels below level
 @end
 
 
-@implementation GSLayoutManager (glyphs)
+@implementation GNUstepLayoutManager (glyphs)
 
 - (unsigned int) numberOfGlyphs
 {
@@ -1789,7 +1789,7 @@ places where we switch.
 
 /***** Layout handling *****/
 
-@implementation GSLayoutManager (LayoutHelpers)
+@implementation GNUstepLayoutManager (LayoutHelpers)
 
 -(void) _invalidateLayoutFromContainer: (int)idx
 {
@@ -2033,7 +2033,7 @@ places where we switch.
 @end
 
 
-@implementation GSLayoutManager (layout)
+@implementation GNUstepLayoutManager (layout)
 
 
 /*
@@ -2956,7 +2956,7 @@ forStartOfGlyphRange: (NSRange)glyphRange
 
 /***** The rest *****/
 
-@implementation GSLayoutManager
+@implementation GNUstepLayoutManager
 
 - init
 {
@@ -3048,13 +3048,13 @@ See [NSTextView -setTextContainer:] for more information about these calls.
 {
   NSArray		*layoutManagers = [_textStorage layoutManagers];
   NSEnumerator		*enumerator = [layoutManagers objectEnumerator];
-  GSLayoutManager	*object;
+  GNUstepLayoutManager	*object;
 
   /* Remove layout managers from old NSTextStorage object and add them to the
-     new one.  NSTextStorage's addLayoutManager invokes GSLayoutManager's
+     new one.  NSTextStorage's addLayoutManager invokes GNUstepLayoutManager's
      setTextStorage method automatically, and that includes self.  */
 
-  while ((object = (GSLayoutManager*)[enumerator nextObject]) != nil)
+  while ((object = (GNUstepLayoutManager*)[enumerator nextObject]) != nil)
     {
       RETAIN(object);
       [_textStorage removeLayoutManager: object];

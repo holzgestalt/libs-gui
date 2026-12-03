@@ -3158,7 +3158,7 @@ no_soft_invalidation:
 }
 
 /**
- * Most of this is implemented in GSLayoutManager
+ * Most of this is implemented in GNUstepLayoutManager
  */
 - (void) setTextStorage: (NSTextStorage *)aTextStorage
 {

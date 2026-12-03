@@ -58,7 +58,7 @@ regions, are:
 </list>
 
 If the region defined by a text container can change dynamically, the text
-container should call [GSLayoutManager-textContainerChangedGeometry:]
+container should call [GNUstepLayoutManager-textContainerChangedGeometry:]
 whenever this happens.
 */
 
@@ -71,7 +71,7 @@ whenever this happens.
 #import <Foundation/NSGeometry.h>
 #import <Foundation/NSObject.h>
 
-@class GSLayoutManager;
+@class GNUstepLayoutManager;
 @class NSTextView;
 
 enum {
@@ -193,18 +193,18 @@ This is done without changing the rest of the text network, so
 aLayoutManager will be connected to the text storage and text containers
 that the current layout manager is connected to.
 */
-- (void) replaceLayoutManager: (GSLayoutManager *)aLayoutManager;
+- (void) replaceLayoutManager: (GNUstepLayoutManager *)aLayoutManager;
 
 /**
 Returns the layout manager of this text container.
 */
-- (GSLayoutManager *) layoutManager;
+- (GNUstepLayoutManager *) layoutManager;
 
 /**
 This method should not be called directly. It is called by the layout manager
 when the layout manager of a text container changes.
 */
-- (void) setLayoutManager: (GSLayoutManager *)aLayoutManager;
+- (void) setLayoutManager: (GNUstepLayoutManager *)aLayoutManager;
 
 
 /**

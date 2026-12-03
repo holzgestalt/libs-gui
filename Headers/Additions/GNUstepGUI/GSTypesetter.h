@@ -32,7 +32,7 @@
 #import <Foundation/NSRange.h>
 #import <Foundation/NSGeometry.h>
 
-@class GSLayoutManager;
+@class GNUstepLayoutManager;
 @class NSTextContainer;
 @class NSFont;
 
@@ -48,7 +48,7 @@ APPKIT_EXPORT_CLASS
 ???
 GSTypesetter's implementation returns NSMakeSize(0,0).
 */
-+ (NSSize) printingAdjustmentsInLayoutManager: (GSLayoutManager *)layoutManager
++ (NSSize) printingAdjustmentsInLayoutManager: (GNUstepLayoutManager *)layoutManager
 		 forNominallySpacedGlyphRange: (NSRange)glyphRange
 				 packedGlyphs: (const unsigned char *)glyphs
 					count: (unsigned)packedGlyphCount;
@@ -119,7 +119,7 @@ Subclasses need to implement this method.
 
 {Too much context?}
 */
--(int) layoutGlyphsInLayoutManager: (GSLayoutManager *)layoutManager
+-(int) layoutGlyphsInLayoutManager: (GNUstepLayoutManager *)layoutManager
 		   inTextContainer: (NSTextContainer *)textContainer
 	      startingAtGlyphIndex: (unsigned int)glyphIndex
 	  previousLineFragmentRect: (NSRect)previousLineFragRect

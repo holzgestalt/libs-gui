@@ -187,7 +187,7 @@ typedef struct GSLayoutManager_textcontainer_s
   indirectly) should call -_didInvalidateLayout at some safe point after
   all invalidation is done.
 
-  In GSLayoutManager, -_didInvalidateLayout only resets the flags. However,
+  In GNUstepLayoutManager, -_didInvalidateLayout only resets the flags. However,
   subclasses might need to actually do something. NSLayoutManager needs to
   tell its NSTextView:s to resize.
   */
@@ -216,7 +216,7 @@ typedef struct GSLayoutManager_textcontainer_s
 
 
 
-@interface GSLayoutManager (GlyphsHelpers)
+@interface GNUstepLayoutManager (GlyphsHelpers)
 
 -(void) _run_cache_attributes: (glyph_run_t *)r : (NSDictionary *)attributes;
 -(void) _run_copy_attributes: (glyph_run_t *)dst : (const glyph_run_t *)src;
@@ -243,7 +243,7 @@ typedef struct GSLayoutManager_textcontainer_s
 
 
 
-@interface GSLayoutManager (LayoutHelpers)
+@interface GNUstepLayoutManager (LayoutHelpers)
 -(void) _freeLayout;
 -(void) _invalidateLayoutFromContainer: (int)idx;
 -(void) _invalidateEverything;
