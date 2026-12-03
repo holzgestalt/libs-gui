@@ -67,10 +67,12 @@
 #import <AppKit/NSCIImageRep.h>
 #import <AppKit/NSClipView.h>
 #import <AppKit/NSCollectionView.h>
+#import <AppKit/NSCollectionViewCompositionalLayout.h>
 #import <AppKit/NSCollectionViewFlowLayout.h>
 #import <AppKit/NSCollectionViewGridLayout.h>
 #import <AppKit/NSCollectionViewItem.h>
 #import <AppKit/NSCollectionViewLayout.h>
+#import <AppKit/NSCollectionViewTransitionLayout.h>
 #import <AppKit/NSColor.h>
 #import <AppKit/NSColorList.h>
 #import <AppKit/NSColorPanel.h>
@@ -133,6 +135,7 @@
 #import <AppKit/NSSelection.h>
 #import <AppKit/NSSharingService.h>
 #import <AppKit/NSSlider.h>
+#import <AppKit/NSSliderAccessory.h>
 #import <AppKit/NSSliderCell.h>
 #import <AppKit/NSSpellChecker.h>
 #import <AppKit/NSSpellProtocol.h>
@@ -269,6 +272,7 @@
 #import <AppKit/NSTextStorage.h>
 #import <AppKit/NSTextTable.h>
 #import <AppKit/NSTextView.h>
+#import <AppKit/NSTitlebarAccessoryViewController.h>
 #import <AppKit/NSTouch.h>
 #import <AppKit/NSTouchBar.h>
 #import <AppKit/NSTouchBarItem.h>
