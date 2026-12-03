@@ -52,6 +52,14 @@
 @class NSTextList;
 @class NSTextTable;
 
+typedef NSString *NSTextEffectStyle;
+typedef NSString *NSTextHighlightStyle;
+typedef NSString *NSTextHighlightColorScheme;
+typedef NSString *NSAttributedStringDocumentType;
+typedef NSString *NSTextLayoutSectionKey;
+typedef NSString *NSAttributedStringDocumentAttributeKey;
+typedef NSString *NSAttributedStringDocumentReadingOptionKey;
+
 /* Global NSString attribute names used in accessing the respective
    property in a text attributes dictionary.  if the key is not in the
    dictionary the default value is assumed.  */

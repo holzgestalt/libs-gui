@@ -51,6 +51,9 @@
 @class NSGradient;
 @class NSShadow;
 
+typedef NSString *NSGraphicsContextAttributeKey;
+typedef NSString *NSGraphicsContextRepresentationFormatName;
+
 typedef struct CGContext *CGContextRef;
 
 /*

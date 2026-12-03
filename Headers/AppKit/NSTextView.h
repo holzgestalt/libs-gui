@@ -45,6 +45,9 @@
 @class NSTextStorage;
 @class NSLayoutManager;
 @class NSRulerView,NSRulerMarker;
+@class NSString;
+
+typedef NSString *NSPasteboardTypeFindPanelSearchOptionKey;
 
 
 enum _NSSelectionGranularity {

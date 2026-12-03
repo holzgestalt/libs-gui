@@ -42,6 +42,8 @@
 
 @class NSPasteboard;
 
+typedef NSString *NSImageHintKey;
+
 enum {
   NSImageRepMatchesDevice
 };

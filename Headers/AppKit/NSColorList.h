@@ -43,6 +43,9 @@
 
 @class NSColor;
 
+typedef NSString *NSColorListName;
+typedef NSString *NSColorName;
+
 APPKIT_EXPORT_CLASS
 @interface NSColorList : NSObject <NSCoding>
 

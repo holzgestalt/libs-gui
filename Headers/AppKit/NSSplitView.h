@@ -33,6 +33,9 @@
 #import <AppKit/NSView.h>
 
 @class NSImage, NSColor, NSNotification;
+@class NSString;
+
+typedef NSString *NSSplitViewAutosaveName;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
 enum {

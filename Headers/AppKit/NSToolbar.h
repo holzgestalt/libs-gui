@@ -47,6 +47,9 @@
 @class GSToolbarView;
 @class NSWindow;
 
+typedef NSString *NSToolbarIdentifier;
+typedef NSString *NSToolbarUserInfoKey;
+
 /*
  * Constants
  */

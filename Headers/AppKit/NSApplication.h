@@ -69,6 +69,9 @@ extern "C" {
 
 @class GSInfoPanel;
 
+typedef NSString *NSAboutPanelOptionKey;
+typedef NSString *NSServiceProviderName;
+
 typedef struct _NSModalSession *NSModalSession;
 
 enum {

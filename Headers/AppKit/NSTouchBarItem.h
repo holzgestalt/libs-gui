@@ -29,6 +29,10 @@
 
 #import <Foundation/NSObject.h>
 
+@class NSString;
+
+typedef NSString *NSTouchBarItemIdentifier;
+
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
 
 #if	defined(__cplusplus)

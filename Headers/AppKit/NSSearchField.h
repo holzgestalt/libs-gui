@@ -32,6 +32,10 @@
 
 #import <AppKit/NSTextField.h>
 
+@class NSString;
+
+typedef NSString *NSSearchFieldRecentsAutosaveName;
+
 APPKIT_EXPORT_CLASS
 @interface NSSearchField : NSTextField
 

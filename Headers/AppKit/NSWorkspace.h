@@ -48,6 +48,10 @@
 @class NSView;
 @class NSURL;
 
+typedef NSString *NSWorkspaceDesktopImageOptionKey;
+typedef NSString *NSWorkspaceFileOperationName;
+typedef NSString *NSWorkspaceLaunchConfigurationKey;
+
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
 enum {

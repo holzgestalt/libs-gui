@@ -41,6 +41,8 @@
 @class NSMutableDictionary;
 @class NSColor;
 
+typedef NSString *NSBitmapImageRepPropertyKey;
+
 /** Describes the type of compression used on an image.  Possible compressions:
   <list>
    <item> NSTIFFCompressionNone; </item>

@@ -31,6 +31,20 @@
 #import <Foundation/NSObject.h>
 #import <AppKit/AppKitDefines.h>
 
+@class NSString;
+
+typedef NSString *NSSpeechSynthesizerVoiceName;
+typedef NSString *NSVoiceAttributeKey;
+typedef NSString *NSSpeechDictionaryKey;
+typedef NSString *NSVoiceGenderName;
+typedef NSString *NSSpeechPropertyKey;
+typedef NSString *NSSpeechMode;
+typedef NSString *NSSpeechStatusKey;
+typedef NSString *NSSpeechErrorKey;
+typedef NSString *NSSpeechSynthesizerInfoKey;
+typedef NSString *NSSpeechPhonemeInfoKey;
+typedef NSString *NSSpeechCommandDelimiterKey;
+
 // NSSpeechBoundary enumerated type...
 typedef enum 
   {

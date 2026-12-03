@@ -45,6 +45,9 @@
 @class NSImage;
 @class NSURL;
 @class NSNib;
+@class NSString;
+
+typedef NSString *NSTableViewAutosaveName;
 
 typedef enum _NSTableViewDropOperation {
   NSTableViewDropOn,

@@ -45,6 +45,8 @@
 @class NSMenu;
 @class NSMenuItem;
 
+typedef NSString *NSStatusItemAutosaveName;
+
 APPKIT_EXPORT_CLASS
 @interface NSStatusItem : NSObject
 {

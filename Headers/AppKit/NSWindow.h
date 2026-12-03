@@ -69,6 +69,10 @@
 @class GSWindowDecorationView;
 @class GSAutoLayoutEngine;
 
+typedef NSString *NSWindowFrameAutosaveName;
+typedef NSString *NSWindowPersistableFrameDescriptor;
+typedef NSString *NSWindowTabbingIdentifier;
+
 /*
  * Window levels are taken from MacOS-X
  * NSDesktopWindowLevel is copied from Window maker and is intended to be

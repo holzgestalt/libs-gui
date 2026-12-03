@@ -41,6 +41,10 @@
 @class NSNumber;
 @class NSRecursiveLock;
 
+typedef NSString *NSViewAnimationKey;
+typedef NSString *NSViewAnimationEffectName;
+typedef NSString *NSAnimatablePropertyKey;
+
 /** These constants describe the curve of an animation,
     that is, the relative speed of an animation from start to finish. */
 enum _NSAnimationCurve

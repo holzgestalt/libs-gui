@@ -44,6 +44,8 @@
 @class NSDictionary;
 @class NSMutableDictionary;
 
+typedef NSString *NSTextCheckingOptionKey;
+
 typedef NSInteger NSCorrectionIndicatorType;
 enum
 {

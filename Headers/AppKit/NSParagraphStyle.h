@@ -36,6 +36,10 @@
 #import <Foundation/NSObject.h>
 #import <AppKit/NSText.h>
 
+@class NSString;
+
+typedef NSString *NSTextTabOptionKey;
+
 typedef enum _NSTextTabType {
   NSLeftTabStopType = 0,
   NSRightTabStopType,

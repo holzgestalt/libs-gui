@@ -33,6 +33,10 @@
 #import <AppKit/NSNibDeclarations.h>
 #import <AppKit/NSResponder.h>
 
+@class NSString;
+
+typedef NSString *NSPopoverCloseReasonValue;
+
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
 /* Keys */
 APPKIT_EXPORT NSString *NSPopoverCloseReasonKey;

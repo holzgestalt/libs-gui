@@ -39,6 +39,10 @@
 @class NSString;
 @class NSMapTable;
 
+typedef NSString *NSHelpBookName;
+typedef NSString *NSHelpAnchorName;
+typedef NSString *NSHelpManagerContextHelpKey;
+
 @interface NSBundle (NSHelpManager)
 - (NSString *)pathForHelpResource:(NSString *)fileName;
 - (NSAttributedString *)contextHelpForKey:(NSString *)key;

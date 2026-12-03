@@ -58,6 +58,10 @@
 @class NSWindow;
 @class NSShadow;
 
+typedef NSString *NSViewFullScreenModeOptionKey;
+typedef NSString *NSDefinitionOptionKey;
+typedef NSString *NSDefinitionPresentationType;
+
 typedef NSInteger NSTrackingRectTag;
 typedef NSInteger NSToolTipTag;
 

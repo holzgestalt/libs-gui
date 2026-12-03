@@ -44,6 +44,10 @@
 
 @class NSPrinter;
 
+typedef NSString *NSPrintInfoAttributeKey;
+typedef NSString *NSPrintJobDispositionValue;
+typedef NSString *NSPrintInfoSettingKey;
+
 typedef enum _NSPrintingOrientation {
   NSPortraitOrientation,
   NSLandscapeOrientation

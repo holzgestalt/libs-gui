@@ -44,6 +44,13 @@
 @class NSString;
 @class NSAffineTransform;
 
+typedef NSString *NSFontDescriptorAttributeName;
+typedef NSString *NSFontDescriptorTraitKey;
+typedef NSString *NSFontDescriptorVariationKey;
+typedef NSString *NSFontDescriptorFeatureKey;
+typedef NSString *NSFontDescriptorSystemDesign;
+typedef NSString *NSFontTextStyleOptionKey;
+
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
 typedef CGFloat NSFontWeight;
 APPKIT_EXPORT const CGFloat NSFontWeightUltraLight;

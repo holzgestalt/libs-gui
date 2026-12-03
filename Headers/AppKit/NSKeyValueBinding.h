@@ -39,6 +39,8 @@
 @class NSArray;
 @class NSDictionary;
 
+typedef NSString *NSBindingInfoKey;
+
 /** Names of bindings and keys in a binding options dictionary. */
 typedef NSString *NSBindingName;
 typedef NSString *NSBindingOption;

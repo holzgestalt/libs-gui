@@ -49,6 +49,8 @@
 @class NSView;
 @class NSImageSymbolConfiguration;
 
+typedef NSString *NSImageName;
+
 /* Named images */
 
 APPKIT_EXPORT NSString *NSImageNameMultipleDocuments;

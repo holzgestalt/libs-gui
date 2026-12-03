@@ -31,6 +31,10 @@
 
 #import <Foundation/NSObject.h>
 
+@class NSString;
+
+typedef NSString *NSSharingServiceName;
+
 APPKIT_EXPORT_CLASS
 @interface NSSharingService : NSObject
 @end

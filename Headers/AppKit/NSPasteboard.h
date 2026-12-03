@@ -44,6 +44,11 @@ extern "C" {
 @class NSData;
 @class NSFileWrapper;
 
+typedef NSString *NSPasteboardName;
+typedef NSString *NSPasteboardDetectionPattern;
+typedef NSString *NSPasteboardMetadataType;
+typedef NSString *NSPasteboardReadingOptionKey;
+
 /**
  * Pasteboard contains string data as written by
  * [NSPasteboard-setString:forType:] or [NSPasteboard-setPropertyList:forType:]

@@ -49,6 +49,8 @@
 @class NSURL;
 @class NSViewController;
 
+typedef NSString *NSBrowserColumnsAutosaveName;
+
 @protocol NSDraggingInfo;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)

@@ -34,6 +34,8 @@
 
 @class NSString;
 
+typedef NSString *NSTextListMarkerFormat;
+
 enum {
 	NSTextListPrependEnclosingMarker = 1
 };

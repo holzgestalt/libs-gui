@@ -43,6 +43,9 @@ extern "C" {
 @class NSColor;
 @class NSGraphicsContext;
 
+typedef NSString *NSColorSpaceName;
+typedef NSString *NSDeviceDescriptionKey;
+
 /*
  * Colorspace Names 
  */

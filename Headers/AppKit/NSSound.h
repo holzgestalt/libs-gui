@@ -48,6 +48,9 @@
 @class NSConditionLock;
 @class NSLock;
 
+typedef NSString *NSSoundName;
+typedef NSString *NSSoundPlaybackDeviceIdentifier;
+
 /** Function used to retrieve all available playback devices.
  *  <p>This function is the only way to retrieve possible playback
  *  device identifiers understood by

@@ -42,6 +42,9 @@
 @class NSDictionary;
 @class NSMutableDictionary;
 
+typedef NSString *NSPrinterTypeName;
+typedef NSString *NSPrinterPaperName;
+
 typedef enum _NSPrinterTableStatus {
   NSPrinterTableOK,
   NSPrinterTableNotFound,

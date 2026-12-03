@@ -32,6 +32,21 @@
 #import <AppKit/AppKitDefines.h>
 #import <Foundation/Foundation.h>
 
+typedef NSString *NSAccessibilityAttributeName;
+typedef NSString *NSAccessibilityParameterizedAttributeName;
+typedef NSString *NSAccessibilityAnnotationAttributeKey;
+typedef NSString *NSAccessibilityFontAttributeKey;
+typedef NSString *NSAccessibilityOrientationValue;
+typedef NSString *NSAccessibilitySortDirectionValue;
+typedef NSString *NSAccessibilityRulerMarkerTypeValue;
+typedef NSString *NSAccessibilityRulerUnitValue;
+typedef NSString *NSAccessibilityActionName;
+typedef NSString *NSAccessibilityNotificationName;
+typedef NSString *NSAccessibilityRole;
+typedef NSString *NSAccessibilitySubrole;
+typedef NSString *NSAccessibilityNotificationUserInfoKey;
+typedef NSString *NSAccessibilitySearchKey;
+
 APPKIT_EXPORT NSString *const NSAccessibilityErrorCodeExceptionInfo;
 
 APPKIT_EXPORT NSString *const NSAccessibilityRoleAttribute;

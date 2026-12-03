@@ -45,6 +45,8 @@
 @class NSCoder;
 @class NSEvent;
 
+typedef NSString *NSRulerViewUnitName;
+
 typedef enum {
   NSHorizontalRuler,
   NSVerticalRuler

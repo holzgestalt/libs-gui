@@ -43,6 +43,9 @@
 @class NSViewController;
 @class NSPrintInfo;
 
+typedef NSString *NSPrintPanelJobStyleHint;
+typedef NSString *NSPrintPanelAccessorySummaryKey;
+
 enum {
   NSPPSaveButton 	= 3,
   NSPPPreviewButton	= 4,
