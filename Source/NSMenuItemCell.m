@@ -119,8 +119,9 @@ static NSString *commandKeyString = @"#";
 
 - (void) setHighlighted:(BOOL)flag
 {
-  // A section header can't be chosen.
-  _cell.is_highlighted = flag && ![_menuItem isSectionHeader];
+  // A section header can't be chosen, and a view draws itself.
+  _cell.is_highlighted = flag && ![_menuItem isSectionHeader]
+    && [_menuItem view] == nil;
   [self setNeedsSizing: YES];
 }
 
@@ -918,6 +919,10 @@ static NSString *commandKeyString = @"#";
 
   // Transparent buttons never draw
   if (_buttoncell_is_transparent)
+    return;
+
+  // The menu shows the item's view instead (a pop up button, the title).
+  if ([_menuItem view] != nil && controlView == _menuView)
     return;
 
   if ([_menuItem isSeparatorItem])

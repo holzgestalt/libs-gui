@@ -435,6 +435,13 @@ APPKIT_EXPORT_CLASS
                  withFont: (NSFont *)font;
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Closes the menu that is being tracked without choosing an item, for
+ * example when a menu item's view was clicked.
+ */
+- (void) cancelTracking;
+#endif
+
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
 // Provided for source compatibility with GNUstep-specific code.
 // This method is just an alternate name for popUpMenuPositioningItem:atLocation:inView:

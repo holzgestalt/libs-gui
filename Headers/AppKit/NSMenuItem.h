@@ -42,6 +42,7 @@
 
 @class NSMenu;
 @class NSImage;
+@class NSView;
 
 /**
  * Specifies the methods that an object must implement if it is to be
@@ -391,7 +392,29 @@ APPKIT_EXPORT_CLASS
   BOOL _isAlternate;
   char _indentation; // 0..15
   NSString *_toolTip;
+  NSView *_view;
 }
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/**
+   <p>
+   Sets a view that the menu shows in place of the item's title, image and
+   key equivalent.  The menu makes room for the view's frame, and stretches
+   the view to the menu's width if its autoresizing mask has
+   NSViewWidthSizable.  The view handles its own mouse events: clicking it
+   neither performs the item's action nor closes the menu, see
+   -[NSMenu cancelTracking].
+   </p>
+ */
+- (void) setView: (NSView *)view;
+
+/**
+   <p>
+   Returns the view set with -setView:, or nil.
+   </p>
+ */
+- (NSView *) view;
+#endif
 
 #if OS_API_VERSION(MAC_OS_VERSION_14_0, GS_API_LATEST)
 /**

@@ -72,6 +72,12 @@ typedef struct _GSCellRect {
 
 static NSMapTable *viewInfo = 0;
 
+/* Set by -[NSMenu cancelTracking] to end the running menu tracking.  */
+static BOOL trackingCancelled = NO;
+
+/* The menu view that is passing a mouse down to a menu item's view.  */
+static NSMenuView *itemEventSender = nil;
+
 #define cellRects ((GSIArray)NSMapGet(viewInfo, self))
 
 #define HORIZONTAL_MENU_LEFT_PADDING 8
@@ -81,6 +87,7 @@ static NSMapTable *viewInfo = 0;
 
   a) Title, if needed, this is a subview
   b) menu items
+  c) The views of menu items that have one, as subviews
 */
 
 /* A menu's title is an instance of this class */
@@ -593,6 +600,13 @@ static float menuBarHeight = 0.0;
     {
       [self setHighlightedItemIndex: -1];
     }
+  {
+    NSView *itemView
+      = [[[self menuItemCellForItemAtIndex: index] menuItem] view];
+
+    if (itemView != nil && [itemView superview] == self)
+      [itemView removeFromSuperview];
+  }
   [_itemCells removeObjectAtIndex: index];
 
   if (wasHighlighted > index)
@@ -767,6 +781,10 @@ static float menuBarHeight = 0.0;
 	{
 	  return [[GSTheme theme] menuSeparatorHeight];
 	}
+      if ([item view] != nil && _horizontal == NO)
+	{
+	  return NSHeight([[item view] frame]);
+	}
     }
   return _cellSize.height;
 }
@@ -797,6 +815,42 @@ static float menuBarHeight = 0.0;
       total += [self heightForItem: i];
     }
   return total;
+}
+
+/* Puts the views of the menu items in their items' places.  */
+- (void) _layoutItemViews
+{
+  NSUInteger i;
+  NSUInteger count = [_itemCells count];
+
+  for (i = 0; i < count; i++)
+    {
+      NSView *itemView
+        = [[[self menuItemCellForItemAtIndex: i] menuItem] view];
+      NSRect rect;
+      NSRect frame;
+
+      if (itemView == nil)
+        continue;
+
+      rect = [self rectOfItemAtIndex: i];
+      if (NSIsEmptyRect(rect))
+        continue;
+
+      frame = [itemView frame];
+      frame.origin = rect.origin;
+      if ([itemView autoresizingMask] & NSViewWidthSizable)
+        frame.size.width = rect.size.width;
+
+      if ([itemView superview] != self)
+        {
+          /* This method is what sizes them: autoresizing as well would
+           * grow a view, and with it the menu, each time.  */
+          [self setAutoresizesSubviews: NO];
+          [self addSubview: itemView];
+        }
+      [itemView setFrame: frame];
+    }
 }
 
 - (void) sizeToFit
@@ -864,6 +918,7 @@ static float menuBarHeight = 0.0;
       float    accumulatedOffset = 0.0;
       float    popupImageWidth = 0.0;
       float    menuBarHeight = 0.0;
+      CGFloat  neededViewWidth = 0.0;
 
       if (_titleView)
         {
@@ -899,6 +954,14 @@ static float menuBarHeight = 0.0;
           float anImageAndTitleWidth;
           float aKeyEquivalentWidth;
           NSMenuItemCell *aCell = [self menuItemCellForItemAtIndex: i];
+          NSView *itemView = [[aCell menuItem] view];
+
+          if (itemView != nil)
+            {
+              neededViewWidth = MAX(neededViewWidth,
+                                    NSWidth([itemView frame]));
+              continue;
+            }
           
           // State image area.
           aStateImageWidth = [aCell stateImageWidth];
@@ -1008,6 +1071,12 @@ static float menuBarHeight = 0.0;
           // Add the border width: 1 for left, 2 for right sides
           _cellSize.width = accumulatedOffset + 3;
         }
+      if (neededViewWidth > _cellSize.width)
+        {
+          // Keep the key equivalents at the right edge.
+          _keyEqOffset += neededViewWidth - _cellSize.width;
+          _cellSize.width = neededViewWidth;
+        }
 
       if ([_attachedMenu _ownedByPopUp])
         {
@@ -1026,6 +1095,9 @@ static float menuBarHeight = 0.0;
                                         NSWidth (_bounds), menuBarHeight)];
     }
   _needsSizing = NO;
+
+  if (_horizontal == NO)
+    [self _layoutItemViews];
 }
 
 - (float) stateImageOffset
@@ -1596,9 +1668,101 @@ static float menuBarHeight = 0.0;
   return YES;
 }
 
++ (void) _cancelTracking
+{
+  trackingCancelled = YES;
+}
+
+/* While a menu is tracked, its loop gets all the mouse events.  This passes
+ * those for a menu item's view on to it, and returns YES if the event was
+ * for one, so the menu stays open.  pressedView is the view that got the last
+ * mouse down, and gets the drags and the mouse up that follow.  */
+- (BOOL) _sendEventToItemView: (NSEvent*)event
+                  pressedView: (NSView**)pressedView
+{
+  NSEventType type = [event type];
+  NSPoint location;
+  NSInteger index;
+  NSView *target = nil;
+
+  if (_horizontal == YES)
+    return NO;
+
+  if (type == NSLeftMouseDown)
+    *pressedView = nil;
+  else if (type != NSLeftMouseDragged && type != NSLeftMouseUp
+    && type != NSRightMouseUp && type != NSOtherMouseUp)
+    return NO;
+
+  // The event may be relative to the window that captured the mouse.
+  location = [_window mouseLocationOutsideOfEventStream];
+
+  if (*pressedView != nil)
+    {
+      target = *pressedView;
+    }
+  else
+    {
+      index = [self indexOfItemAtPoint: [self convertPoint: location
+                                                  fromView: nil]];
+      if (index < 0 || [[_items_link objectAtIndex: index] view] == nil)
+        return NO;
+
+      target = [self hitTest: [[self superview] convertPoint: location
+                                                    fromView: nil]];
+      if (target == self)
+        target = nil;
+    }
+
+  if (target == nil || type == NSRightMouseUp || type == NSOtherMouseUp)
+    return YES;
+
+  event = [NSEvent mouseEventWithType: type
+                             location: location
+                        modifierFlags: [event modifierFlags]
+                            timestamp: [event timestamp]
+                         windowNumber: [_window windowNumber]
+                              context: [event context]
+                          eventNumber: [event eventNumber]
+                           clickCount: [event clickCount]
+                             pressure: [event pressure]];
+
+  if (type == NSLeftMouseDown)
+    {
+      NSMenuView *outerSender = itemEventSender;
+
+      *pressedView = AUTORELEASE(RETAIN(target));
+      /* A control tracks the mouse itself until it is released, and may
+       * start periodic events, which must not be running then.  */
+      [NSEvent stopPeriodicEvents];
+      [_window _captureMouse: self];
+      itemEventSender = self;
+      NS_DURING
+        [target mouseDown: event];
+      NS_HANDLER
+        itemEventSender = outerSender;
+        [localException raise];
+      NS_ENDHANDLER
+      itemEventSender = outerSender;
+      [NSEvent stopPeriodicEvents];
+      [NSEvent startPeriodicEventsAfterDelay: 0.1 withPeriod: 0.01];
+    }
+  else if (type == NSLeftMouseDragged)
+    {
+      [target mouseDragged: event];
+    }
+  else
+    {
+      *pressedView = nil;
+      [target mouseUp: event];
+    }
+  return YES;
+}
+
 - (BOOL) _trackWithEvent: (NSEvent*)event
         startingMenuView: (NSMenuView*)mainWindowMenuView
 {
+  NSView *pressedView = nil;
   NSUInteger eventMask = NSPeriodicMask;
   NSDate *theDistantFuture = [NSDate distantFuture];
   NSPoint lastLocation = {0,0};
@@ -1972,6 +2136,17 @@ static float menuBarHeight = 0.0;
 	    }
 	}
       while (type == NSAppKitDefined);
+
+      if ([self _sendEventToItemView: event pressedView: &pressedView])
+        {
+          // Go on tracking, even if the mouse was released.
+          type = NSPeriodic;
+        }
+      if (trackingCancelled)
+        {
+          [self setHighlightedItemIndex: -1];
+          break;
+        }
     }
   while ((type != NSLeftMouseUp &&
 	  type != NSRightMouseUp &&
@@ -2104,6 +2279,8 @@ static float menuBarHeight = 0.0;
       mainWindowMenuView = self;
     }
 
+  trackingCancelled = NO;
+
   // Let a platform tracker own the input grab before AppKit captures it.
   if ([[GSTheme theme] trackMenuView: self withEvent: event])
     {
@@ -2141,6 +2318,12 @@ static float menuBarHeight = 0.0;
 {
   NSPoint originalTopLeft = NSZeroPoint; /* Silence compiler.  */
   BOOL restorePosition;
+
+  /* A menu item's view that doesn't handle the event passes it on to its
+   * superview: the menu is already being tracked.  */
+  if (itemEventSender == self)
+    return;
+
   /*
    * Only for non transient menus do we want
    * to remember the position.

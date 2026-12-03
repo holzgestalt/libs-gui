@@ -125,6 +125,7 @@
 @end
 
 @interface NSMenuView (GNUstepPrivate)
++ (void) _cancelTracking;
 - (NSArray *)_itemCells;
 @end
 
@@ -1444,6 +1445,11 @@ static BOOL menuBarVisible = YES;
                  withFont: (NSFont *)font
 {
   [menu _rightMouseDisplay: event];
+}
+
+- (void) cancelTracking
+{
+  [NSMenuView _cancelTracking];
 }
 
 - (void) popUpMenuPositioningItem: (NSMenuItem *)item

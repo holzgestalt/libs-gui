@@ -33,6 +33,7 @@
 #import <Foundation/NSDebug.h>
 #import <Foundation/NSDictionary.h>
 #import <Foundation/NSException.h>
+#import <Foundation/NSKeyedArchiver.h>
 #import <Foundation/NSUserDefaults.h>
 
 #import "AppKit/NSCell.h"
@@ -41,6 +42,7 @@
 #import "AppKit/NSKeyValueBinding.h"
 #import "AppKit/NSMenuItem.h"
 #import "AppKit/NSMenu.h"
+#import "AppKit/NSMenuView.h"
 #import "GSBindingHelpers.h"
 #import "GNUstepGUI/GSTheme.h"
 
@@ -178,6 +180,7 @@ static Class imageClass;
   TEST_RELEASE(_submenu);
   TEST_RELEASE(_representedObject);
   TEST_RELEASE(_toolTip);
+  TEST_RELEASE(_view);
   [super dealloc];
 }
 
@@ -614,6 +617,25 @@ static Class imageClass;
   return _toolTip;
 }
 
+- (void) setView: (NSView *)view
+{
+  if (view == _view)
+    return;
+
+  // The menu view adds the new view when it lays out its items.
+  if ([[_view superview] isKindOfClass: [NSMenuView class]])
+    {
+      [_view removeFromSuperview];
+    }
+  ASSIGN(_view, view);
+  [_menu itemChanged: self];
+}
+
+- (NSView *) view
+{
+  return _view;
+}
+
 /*
  * NSCopying protocol
  */
@@ -633,6 +655,14 @@ static Class imageClass;
   copy->_submenu = [_submenu copy];
   copy->_toolTip = RETAIN(_toolTip);
   copy->_target = _target;
+  // A view can only be in one menu: as on OS X, the copy gets its own.
+  copy->_view = nil;
+  if (_view != nil)
+    {
+      NSData *data = [NSKeyedArchiver archivedDataWithRootObject: _view];
+
+      copy->_view = RETAIN([NSKeyedUnarchiver unarchiveObjectWithData: data]);
+    }
 
   return copy;
 }
@@ -676,6 +706,10 @@ static Class imageClass;
       if (_tag)
         {
           [aCoder encodeInt: _tag forKey: @"NSTag"];
+        }
+      if (_view != nil)
+        {
+          [aCoder encodeObject: _view forKey: @"NSView"];
         }
     }
   else
@@ -801,6 +835,10 @@ static Class imageClass;
         {
           int tag = [aDecoder decodeIntForKey: @"NSTag"];
           [self setTag: tag];
+        }
+      if ([aDecoder containsValueForKey: @"NSView"])
+        {
+          [self setView: [aDecoder decodeObjectForKey: @"NSView"]];
         }
     }
   else
