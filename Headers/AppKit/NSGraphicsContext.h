@@ -84,6 +84,8 @@ typedef NSUInteger NSBackingStoreType;
  *  <item> NSCompositePlusDarker</item>
  *  <item> NSCompositeHighlight</item>
  *  <item> NSCompositePlusLighter</item>
+ *  <item> NSCompositeMultiply to NSCompositeLuminosity: The blend modes of
+ *  PDF. Backends that can't blend draw them as NSCompositeSourceOver</item>
  * </list>
  */
 enum _NSCompositingOperation
@@ -103,6 +105,56 @@ enum _NSCompositingOperation
   NSCompositePlusDarker,
   NSCompositeHighlight,
   NSCompositePlusLighter
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
+  , NSCompositeMultiply,
+  NSCompositeScreen,
+  NSCompositeOverlay,
+  NSCompositeDarken,
+  NSCompositeLighten,
+  NSCompositeColorDodge,
+  NSCompositeColorBurn,
+  NSCompositeSoftLight,
+  NSCompositeHardLight,
+  NSCompositeDifference,
+  NSCompositeExclusion,
+  NSCompositeHue,
+  NSCompositeSaturation,
+  NSCompositeColor,
+  NSCompositeLuminosity
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
+  , NSCompositingOperationClear = NSCompositeClear,
+  NSCompositingOperationCopy = NSCompositeCopy,
+  NSCompositingOperationSourceOver = NSCompositeSourceOver,
+  NSCompositingOperationSourceIn = NSCompositeSourceIn,
+  NSCompositingOperationSourceOut = NSCompositeSourceOut,
+  NSCompositingOperationSourceAtop = NSCompositeSourceAtop,
+  NSCompositingOperationDestinationOver = NSCompositeDestinationOver,
+  NSCompositingOperationDestinationIn = NSCompositeDestinationIn,
+  NSCompositingOperationDestinationOut = NSCompositeDestinationOut,
+  NSCompositingOperationDestinationAtop = NSCompositeDestinationAtop,
+  NSCompositingOperationXOR = NSCompositeXOR,
+  NSCompositingOperationPlusDarker = NSCompositePlusDarker,
+  NSCompositingOperationHighlight = NSCompositeHighlight,
+  NSCompositingOperationPlusLighter = NSCompositePlusLighter,
+  NSCompositingOperationMultiply = NSCompositeMultiply,
+  NSCompositingOperationScreen = NSCompositeScreen,
+  NSCompositingOperationOverlay = NSCompositeOverlay,
+  NSCompositingOperationDarken = NSCompositeDarken,
+  NSCompositingOperationLighten = NSCompositeLighten,
+  NSCompositingOperationColorDodge = NSCompositeColorDodge,
+  NSCompositingOperationColorBurn = NSCompositeColorBurn,
+  NSCompositingOperationSoftLight = NSCompositeSoftLight,
+  NSCompositingOperationHardLight = NSCompositeHardLight,
+  NSCompositingOperationDifference = NSCompositeDifference,
+  NSCompositingOperationExclusion = NSCompositeExclusion,
+  NSCompositingOperationHue = NSCompositeHue,
+  NSCompositingOperationSaturation = NSCompositeSaturation,
+  NSCompositingOperationColor = NSCompositeColor,
+  NSCompositingOperationLuminosity = NSCompositeLuminosity
+#endif
 
 #if OS_API_VERSION(GS_API_NONE, GS_API_NONE)
   , GSCompositeHighlight = 100
