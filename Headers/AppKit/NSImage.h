@@ -512,6 +512,16 @@ APPKIT_EXPORT_CLASS
 + (BOOL) canInitWithPasteboard: (NSPasteboard*)pasteboard;
 + (NSArray*) imageFileTypes;
 + (NSArray*) imagePasteboardTypes;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Returns the identifiers of the uniform types (see UTType) of the image
+ * files that can be read, with or without the help of filter services.
+ */
++ (NSArray*) imageTypes;
+/** Returns the identifiers of the uniform types (see UTType) of the image
+ * files that can be read directly.
+ */
++ (NSArray*) imageUnfilteredTypes;
+#endif
 
 @end
 

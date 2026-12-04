@@ -104,6 +104,16 @@ APPKIT_EXPORT_CLASS
  */ 
 + (NSArray *)imageUnfilteredFileTypes;
 + (NSArray *)imageUnfilteredPasteboardTypes;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Returns the identifiers of the uniform types (see UTType) of the image
+ * files that can be read, with or without the help of filter services.
+ */
++ (NSArray *)imageTypes;
+/** Returns the identifiers of the uniform types (see UTType) of the image
+ * files that can be read directly.
+ */
++ (NSArray *)imageUnfilteredTypes;
+#endif
 
 //
 // Setting the Size of the Image 

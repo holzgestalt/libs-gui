@@ -595,6 +595,8 @@ static NSArray *imageUnfilteredFileTypes = nil;
 static NSArray *imageFileTypes = nil;
 static NSArray *imageUnfilteredPasteboardTypes = nil;
 static NSArray *imagePasteboardTypes = nil;
+static NSArray *imageTypeIdentifiers = nil;
+static NSArray *imageUnfilteredTypeIdentifiers = nil;
 
 static NSArray *iterate_reps_for_types(NSArray *imageReps, SEL method);
 
@@ -2551,6 +2553,28 @@ static NSSize GSResolutionOfImageRep(NSImageRep *rep)
   return imagePasteboardTypes;
 }
 
++ (NSArray *) imageTypes
+{
+  if (nil == imageTypeIdentifiers)
+    {
+      ASSIGN(imageTypeIdentifiers,
+             iterate_reps_for_types([NSImageRep registeredImageRepClasses],
+                                    @selector(imageTypes)));
+    }
+  return imageTypeIdentifiers;
+}
+
++ (NSArray *) imageUnfilteredTypes
+{
+  if (nil == imageUnfilteredTypeIdentifiers)
+    {
+      ASSIGN(imageUnfilteredTypeIdentifiers,
+             iterate_reps_for_types([NSImageRep registeredImageRepClasses],
+                                    @selector(imageUnfilteredTypes)));
+    }
+  return imageUnfilteredTypeIdentifiers;
+}
+
 @end
 
 /* For every image rep, call the specified method to obtain an
@@ -2603,6 +2627,8 @@ iterate_reps_for_types(NSArray* imageReps, SEL method)
   DESTROY(imageFileTypes);
   DESTROY(imageUnfilteredPasteboardTypes);
   DESTROY(imagePasteboardTypes);
+  DESTROY(imageTypeIdentifiers);
+  DESTROY(imageUnfilteredTypeIdentifiers);
 }
 
 /**

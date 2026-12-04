@@ -52,10 +52,33 @@
 #import "AppKit/NSScreen.h"
 #import "AppKit/DPSOperators.h"
 #import "AppKit/PSOperators.h"
+#import "UniformTypeIdentifiers/UniformTypeIdentifiers.h"
 #import "GNUstepGUI/GSImageMagickImageRep.h"
 
 static NSMutableArray *imageReps = nil;
 static Class NSImageRep_class = NULL;
+
+/* The identifiers of the types that files with these extensions have. */
+static NSArray *
+type_identifiers(NSArray *extensions)
+{
+  NSMutableArray *identifiers = [NSMutableArray array];
+  NSEnumerator *enumerator = [extensions objectEnumerator];
+  NSString *extension;
+
+  while ((extension = [enumerator nextObject]) != nil)
+    {
+      NSString *identifier;
+
+      identifier = [[UTType typeWithFilenameExtension:
+        [extension lowercaseString]] identifier];
+      if (identifier != nil && [identifiers containsObject: identifier] == NO)
+        {
+          [identifiers addObject: identifier];
+        }
+    }
+  return identifiers;
+}
 
 @implementation NSImageRep
 
@@ -422,6 +445,16 @@ implement, so we can't do that. */
 {
   /* Subclass responsibility */
   return nil;
+}
+
++ (NSArray *) imageTypes
+{
+  return type_identifiers([self imageFileTypes]);
+}
+
++ (NSArray *) imageUnfilteredTypes
+{
+  return type_identifiers([self imageUnfilteredFileTypes]);
 }
 
 

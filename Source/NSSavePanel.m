@@ -72,6 +72,42 @@
 static NSSavePanel *_gs_gui_save_panel = nil;
 static NSFileManager *_fm = nil;
 
+/* The file types with the identifiers of uniform types replaced by the
+   extensions of their files, or nil if one of them allows all files. */
+static NSArray *
+extensions_of_file_types(NSArray *fileTypes)
+{
+  NSMutableArray *extensions = [NSMutableArray array];
+  NSMutableArray *types = [NSMutableArray array];
+  NSEnumerator *enumerator = [fileTypes objectEnumerator];
+  NSString *fileType;
+
+  while ((fileType = [enumerator nextObject]) != nil)
+    {
+      UTType *type = nil;
+
+      if ([fileType rangeOfString: @"."].length > 0)
+        {
+          type = [UTType typeWithIdentifier: fileType];
+        }
+      if (type != nil)
+        {
+          [types addObject: type];
+        }
+      else
+        {
+          [extensions addObject: fileType];
+        }
+    }
+  if ([types count] == 0)
+    {
+      return fileTypes;
+    }
+  fileTypes = [UTType _filenameExtensionsForTypes: types];
+  return fileTypes != nil
+    ? [extensions arrayByAddingObjectsFromArray: fileTypes] : nil;
+}
+
 static BOOL _gs_display_reading_progress = NO;
 
 static NSString	*
@@ -1021,7 +1057,9 @@ selectCellWithString: (NSString*)title
 /**<p> Specifies the allowed types, i.e., file name extensions to
    be appended to any selected files that don't already have one
    of those extensions.  The elements of the array should be strings
-   that do not include the period that begins the extension.  Invoke
+   that do not include the period that begins the extension, or
+   identifiers of uniform types, such as public.png, which stand for the
+   extensions of their files.  Invoke
    this method each time the Save panel is used for another file type
    within the application.  If you do not invoke it, or set it to an
    empty array or nil, no extension will be appended, indicated by nil
@@ -1029,6 +1067,7 @@ selectCellWithString: (NSString*)title
  */
 - (void) setAllowedFileTypes: (NSArray *)types
 {
+  types = extensions_of_file_types(types);
   if (types != _allowedFileTypes)
     {
       BOOL hasAllowedExtension = NO;

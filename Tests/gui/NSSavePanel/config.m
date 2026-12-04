@@ -76,6 +76,11 @@ main(int argc, const char **argv)
       PASS_EQUAL([p allowedContentTypes],
         [NSArray arrayWithObject: UTTypePlainText],
         "the content types follow setAllowedFileTypes:");
+      [p setAllowedFileTypes:
+        [NSArray arrayWithObjects: @"txt", @"public.png", nil]];
+      PASS_EQUAL([p allowedFileTypes],
+        ([NSArray arrayWithObjects: @"txt", @"png", @"PNG", nil]),
+        "a type identifier allows the files of the type");
     }
   NS_HANDLER
     if ([[localException name] isEqualToString: NSInternalInconsistencyException]
