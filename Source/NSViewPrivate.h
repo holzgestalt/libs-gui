@@ -35,6 +35,10 @@
 - (void) _recursiveSetUpKeyViewLoopWithNextKeyView: (NSView *)nextKeyView;
 @end
 
+@interface NSView (GSAppearancePrivate)
+- (void) _effectiveAppearanceDidChange;
+@end
+
 @interface NSView (__NSViewPrivateMethods__)
 - (void) _insertSubview: (NSView *)sv atIndex: (NSUInteger)idx;
 @end

@@ -6190,7 +6190,7 @@ current key view.<br />
 - (void) setAppearance: (NSAppearance *)appearance
 {
   ASSIGN(_appearance, appearance);
-  [_contentView setNeedsDisplay: YES];
+  [_wv _effectiveAppearanceDidChange];
 }
 
 - (NSAppearance *) effectiveAppearance

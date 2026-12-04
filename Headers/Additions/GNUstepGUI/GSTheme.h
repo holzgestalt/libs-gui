@@ -245,6 +245,7 @@
 @class NSDictionary;
 @class NSButton;
 @class NSColor;
+@class NSAppearance;
 @class NSColorList;
 @class NSColorWell;
 @class NSSplitView;
@@ -608,6 +609,14 @@ APPKIT_EXPORT_CLASS
  * theme bundle (if any) or the default system color list.
  */
 - (NSColorList*) colors;
+
+/**
+ * Returns system colors for an appearance that -colors isn't made for: the
+ * dark ones of a light theme, or the light ones of a dark theme.  Colors that
+ * are missing are made from GNUstep's defaults.<br />
+ * The default implementation returns nil.
+ */
+- (NSColorList*) colorsForAppearance: (NSAppearance*)appearance;
 
 /**
  * <p>This method is called automatically when the receiver is stopped from

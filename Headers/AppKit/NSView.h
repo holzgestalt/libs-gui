@@ -267,6 +267,14 @@ PACKAGE_SCOPE
 - (void) didAddSubview: (NSView *)subview;
 - (void) viewDidMoveToSuperview;
 - (void) viewDidMoveToWindow;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_14, GS_API_LATEST)
+/**
+ * Called after -setAppearance: of the view, a view around it, its window or the
+ * application gave the view another effective appearance.  The default
+ * implementation does nothing.
+ */
+- (void) viewDidChangeEffectiveAppearance;
+#endif
 - (void) willRemoveSubview: (NSView *)subview;
 #endif
 

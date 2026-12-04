@@ -24,10 +24,18 @@
 
 #import <Foundation/NSArchiver.h>
 #import <Foundation/NSArray.h>
+#import <Foundation/NSDictionary.h>
+#import <Foundation/NSException.h>
+#import <Foundation/NSThread.h>
 
 #import "AppKit/NSAppearance.h"
+#import "NSAppearancePrivate.h"
 
 NSAppearance *__currentAppearance = nil;
+
+/* The thread dictionary's key for the appearance that a view or
+   -performAsCurrentDrawingAppearance: draws with. */
+static NSString * const GSDrawingAppearanceKey = @"GSDrawingAppearance";
 
 @implementation NSAppearance
 
@@ -141,18 +149,45 @@ NSAppearance *__currentAppearance = nil;
 // Getting and setting the appearance
 + (void) setCurrentAppearance: (NSAppearance *)appearance
 {
+  if (appearance != nil
+    && [[[NSThread currentThread] threadDictionary]
+      objectForKey: GSDrawingAppearanceKey] != nil)
+    {
+      /* Until the view or block that is drawing is done */
+      [self _setDrawingAppearance: appearance];
+      return;
+    }
   ASSIGN(__currentAppearance, appearance);
 }
 
 + (NSAppearance *) currentAppearance
 {
-  if (__currentAppearance == nil)
+  NSAppearance *drawing = [[[NSThread currentThread] threadDictionary]
+    objectForKey: GSDrawingAppearanceKey];
+
+  return drawing != nil ? drawing : [self _defaultAppearance];
+}
+
++ (NSAppearance *) currentDrawingAppearance
+{
+  return [self currentAppearance];
+}
+
+- (void) performAsCurrentDrawingAppearance: (GSAppearanceDrawingBlock)block
+{
+  NSAppearance *previous = [NSAppearance _setDrawingAppearance: self];
+
+  NS_DURING
     {
-      __currentAppearance = [[NSAppearance alloc]
-        initWithAppearanceNamed: NSAppearanceNameAqua
-                         bundle: nil];
+      CALL_BLOCK_NO_ARGS(block);
     }
-  return __currentAppearance;
+  NS_HANDLER
+    {
+      [NSAppearance _setDrawingAppearance: previous];
+      [localException raise];
+    }
+  NS_ENDHANDLER
+  [NSAppearance _setDrawingAppearance: previous];
 }
 
 // Managing vibrancy
@@ -163,3 +198,61 @@ NSAppearance *__currentAppearance = nil;
 
 @end
 
+@implementation NSAppearance (GNUstepPrivate)
+
++ (NSAppearance *) _defaultAppearance
+{
+  static NSAppearance *light = nil;
+  static NSAppearance *dark = nil;
+
+  if (__currentAppearance != nil)
+    {
+      return __currentAppearance;
+    }
+  if ([NSColor _systemColorsAreDark])
+    {
+      if (dark == nil)
+        {
+          dark = [[NSAppearance alloc]
+            initWithAppearanceNamed: NSAppearanceNameDarkAqua
+                             bundle: nil];
+        }
+      return dark;
+    }
+  if (light == nil)
+    {
+      light = [[NSAppearance alloc]
+        initWithAppearanceNamed: NSAppearanceNameAqua
+                         bundle: nil];
+    }
+  return light;
+}
+
++ (NSAppearance *) _setDrawingAppearance: (NSAppearance *)appearance
+{
+  NSMutableDictionary *threadDict = [[NSThread currentThread] threadDictionary];
+  NSAppearance *previous
+    = AUTORELEASE(RETAIN([threadDict objectForKey: GSDrawingAppearanceKey]));
+
+  if (appearance != nil)
+    {
+      [threadDict setObject: appearance forKey: GSDrawingAppearanceKey];
+    }
+  else
+    {
+      [threadDict removeObjectForKey: GSDrawingAppearanceKey];
+    }
+  return previous;
+}
+
+- (BOOL) _isDark
+{
+  return [_name isEqualToString: NSAppearanceNameDarkAqua]
+    || [_name isEqualToString: NSAppearanceNameVibrantDark]
+    || [_name isEqualToString:
+         NSAppearanceNameAccessibilityHighContrastDarkAqua]
+    || [_name isEqualToString:
+         NSAppearanceNameAccessibilityHighContrastVibrantDark];
+}
+
+@end

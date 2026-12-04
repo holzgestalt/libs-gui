@@ -62,6 +62,8 @@ extern "C" {
 
 typedef NSString* NSAppearanceName;
 
+DEFINE_BLOCK_TYPE_NO_ARGS(GSAppearanceDrawingBlock, void);
+
 APPKIT_EXPORT_CLASS
 @interface NSAppearance : NSObject <NSCoding>
 {
@@ -105,6 +107,22 @@ APPKIT_EXPORT_CLASS
  * Getting the current appearance
  */
 + (NSAppearance *) currentAppearance;
+
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+/**
+ * Returns the appearance to draw with.  While a view draws, that is its
+ * effective appearance, and inside -performAsCurrentDrawingAppearance: the
+ * receiver of that message.
+ */
++ (NSAppearance *) currentDrawingAppearance;
+
+/**
+ * Calls the block with the receiver as the current appearance of this thread,
+ * and then restores the one before.  The system colors are the light or dark
+ * ones that go with it.
+ */
+- (void) performAsCurrentDrawingAppearance: (GSAppearanceDrawingBlock)block;
+#endif
 
 /**
  * Returns YES if the appearance allows vibrancy

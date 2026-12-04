@@ -711,6 +711,11 @@ typedef	struct {
   return _colors;
 }
 
+- (NSColorList*) colorsForAppearance: (NSAppearance*)appearance
+{
+  return nil;
+}
+
 - (void) deactivate
 {
   NSDebugMLLog(@"GSTheme", @"%@ %p", [self name], self);

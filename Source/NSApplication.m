@@ -64,6 +64,8 @@
 #import "AppKit/AppKitExceptions.h"
 #import "AppKit/NSAlert.h"
 #import "AppKit/NSAppearance.h"
+#import "NSAppearancePrivate.h"
+#import "NSViewPrivate.h"
 #import "AppKit/NSApplication.h"
 #import "AppKit/NSCell.h"
 #import "AppKit/NSCursor.h"
@@ -4002,7 +4004,17 @@ struct _DelegateWrapper
 }
 
 - (void) setAppearance: (NSAppearance*) appearance {
+  NSEnumerator *enumerator = [[self windows] objectEnumerator];
+  NSWindow *window;
+
   ASSIGN(_appearance, appearance);
+  while ((window = [enumerator nextObject]) != nil)
+    {
+      if ([window appearance] == nil)
+        {
+          [[[window contentView] superview] _effectiveAppearanceDidChange];
+        }
+    }
 }
 
 - (NSAppearance*) effectiveAppearance {
@@ -4012,7 +4024,7 @@ struct _DelegateWrapper
   }
   else
   {
-    return [NSAppearance currentAppearance];
+    return [NSAppearance _defaultAppearance];
   }
 }
 

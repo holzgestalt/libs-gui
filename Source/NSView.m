@@ -34,6 +34,7 @@
 #import "config.h"
 #import <Foundation/NSMapTable.h>
 #import "../Headers/Additions/GNUstepGUI/GSNativeView.h"
+#import "NSAppearancePrivate.h"
 
 static id<GSNativeEventSource> nativeEventSource;
 id<GSNativeEventSource> GSSetNativeEventSource(id<GSNativeEventSource> source)
@@ -43,12 +44,27 @@ NSEvent *GSNextNativeEvent(NSUInteger mask, BOOL dequeue)
 static NSMapTable *nativeViewPeers;
 static NSView *nativeDrawingView;
 static NSRect nativeDrawingRect;
+/* Has the view draw with the system colors for its effective appearance. */
+static void drawWithAppearance(NSView *view, NSRect rect)
+{
+  NSAppearance *appearance = [view effectiveAppearance];
+  NSAppearance *previous;
+
+  if (appearance == nil || appearance == [NSAppearance currentAppearance])
+    {
+      [view drawRect: rect];
+      return;
+    }
+  previous = [NSAppearance _setDrawingAppearance: appearance];
+  @try { [view drawRect: rect]; }
+  @finally { [NSAppearance _setDrawingAppearance: previous]; }
+}
 void GSDrawNativeView(NSView *view, NSRect rect)
 {
   NSView *previous = nativeDrawingView;
   NSRect previousRect = nativeDrawingRect;
   nativeDrawingView = view; nativeDrawingRect = rect;
-  @try { [view drawRect:rect]; }
+  @try { drawWithAppearance(view, rect); }
   @finally { nativeDrawingView = previous; nativeDrawingRect = previousRect; }
 }
 void GSSetNativeViewPeer(NSView *view, id<GSNativeViewPeer> peer)
@@ -2858,7 +2874,7 @@ static void autoresize(CGFloat oldContainerSize,
        * Now we draw this view.
        */
       [self _lockFocusInContext: context inRect: aRect];
-      [self drawRect: aRect];
+      drawWithAppearance(self, aRect);
       [self unlockFocusNeedsFlush: flush];
     }
 
@@ -5666,7 +5682,29 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 
 - (void) setAppearance: (NSAppearance*) appearance {
   ASSIGN(_appearance, appearance);
+  [self _effectiveAppearanceDidChange];
+}
+
+- (void) viewDidChangeEffectiveAppearance
+{
+}
+
+/* Subviews can have a native peer that keeps what they drew, so each one is
+   told. */
+- (void) _effectiveAppearanceDidChange
+{
+  NSEnumerator *enumerator = [[self subviews] objectEnumerator];
+  NSView *subview;
+
   [self setNeedsDisplay: YES];
+  [self viewDidChangeEffectiveAppearance];
+  while ((subview = [enumerator nextObject]) != nil)
+    {
+      if ([subview appearance] == nil)
+        {
+          [subview _effectiveAppearanceDidChange];
+        }
+    }
 }
 
 - (NSAppearance*) effectiveAppearance {

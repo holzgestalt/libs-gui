@@ -50,6 +50,7 @@
 #import "AppKit/NSGraphics.h"
 #import "AppKit/PSOperators.h"
 #import "GNUstepGUI/GSTheme.h"
+#import "NSAppearancePrivate.h"
 #import "GSGuiPrivate.h"
 
 static Class	NSColorClass;
@@ -67,8 +68,9 @@ static Class	NSColorClass;
 {
   NSString *_catalog_name;
   NSString *_color_name;
-  NSString *_cached_name_space;
-  NSColor *_cached_color;
+  /* For the theme's own appearance, and for the other one */
+  NSString *_cached_name_space[2];
+  NSColor *_cached_color[2];
 }
 
 - (NSColor*) initWithCatalogName: (NSString *)listName
@@ -176,6 +178,12 @@ static Class	NSColorClass;
 static BOOL gnustep_gui_ignores_alpha = YES;
 static NSColorList		*systemColors = nil;
 static NSColorList		*defaultSystemColors = nil;
+
+/* Whether systemColors are for a dark appearance, and the system colors for
+ * the other appearance, by name.
+ */
+static BOOL			systemColorsAreDark = NO;
+static NSDictionary		*otherSystemColors = nil;
 static NSMutableDictionary	*colorStrings = nil;
 static NSMutableDictionary	*systemDict = nil;
 
@@ -294,6 +302,77 @@ void initSystemColors(void)
   systemDict = [NSMutableDictionary new];
 }
 
+static BOOL
+colorsAreDark(NSColorList *list)
+{
+  NSColor	*ground = [[list colorWithKey: @"windowBackgroundColor"]
+    colorUsingColorSpaceName: NSCalibratedRGBColorSpace];
+  NSColor	*text = [[list colorWithKey: @"textColor"]
+    colorUsingColorSpaceName: NSCalibratedRGBColorSpace];
+
+  return ground != nil && text != nil
+    && [ground brightnessComponent] < [text brightnessComponent];
+}
+
+/* The default system color for a light or dark appearance.  For the appearance
+ * that the defaults aren't made for, light becomes dark and the other way
+ * round, with the same hue.  Shadows and highlights stay as they are.
+ */
+static NSColor*
+defaultSystemColor(NSString *key, BOOL dark)
+{
+  NSColor	*color = [defaultSystemColors colorWithKey: key];
+  NSColor	*rgb;
+  CGFloat	r, g, b, a, shift;
+
+  if (colorsAreDark(defaultSystemColors) == dark
+    || [key hasSuffix: @"hadowColor"] || [key hasSuffix: @"ighlightColor"])
+    {
+      return color;
+    }
+  rgb = [color colorUsingColorSpaceName: NSCalibratedRGBColorSpace];
+  if (rgb == nil)
+    {
+      return color;
+    }
+  [rgb getRed: &r green: &g blue: &b alpha: &a];
+  shift = 1.0 - MAX(r, MAX(g, b)) - MIN(r, MIN(g, b));
+  return [NSColor colorWithCalibratedRed: r + shift
+				   green: g + shift
+				    blue: b + shift
+				   alpha: a];
+}
+
+/* Finds out which appearance the system colors are for, and collects those for
+ * the other one.  The theme has the first say.
+ */
+static void
+updateOtherSystemColors(GSTheme *theme)
+{
+  NSMutableDictionary	*others = [NSMutableDictionary dictionary];
+  NSColorList		*list;
+  NSEnumerator		*enumerator;
+  NSString		*key;
+  BOOL			dark;
+
+  systemColorsAreDark = colorsAreDark(systemColors);
+  dark = !systemColorsAreDark;
+
+  enumerator = [colorStrings keyEnumerator];
+  while ((key = [enumerator nextObject]) != nil)
+    {
+      [others setObject: defaultSystemColor(key, dark) forKey: key];
+    }
+  list = [theme colorsForAppearance: [NSAppearance appearanceNamed:
+    dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua]];
+  enumerator = [[list allKeys] objectEnumerator];
+  while ((key = [enumerator nextObject]) != nil)
+    {
+      [others setObject: [list colorWithKey: key] forKey: key];
+    }
+  ASSIGN(otherSystemColors, others);
+}
+
 static NSColor*
 systemColorWithName(NSString *name)
 {
@@ -334,6 +413,7 @@ systemColorWithName(NSString *name)
 
       // ensure user defaults are loaded, then use them and watch for changes.
       [self defaultsDidChange: nil];
+      updateOtherSystemColors(nil);
       [[NSNotificationCenter defaultCenter]
 	addObserver: self
 	selector: @selector(defaultsDidChange:)
@@ -2183,11 +2263,7 @@ systemColorWithName(NSString *name)
    */
   list = [NSColorList colorListNamed: @"System"];
   ASSIGN(systemColors, list);
-  enumerator = [systemDict keyEnumerator];
-  while ((name = [enumerator nextObject]) != nil)
-    {
-      [[systemDict objectForKey: name] recache];
-    }
+  updateOtherSystemColors(theme);
 
   if (list != defaultSystemColors)
     {
@@ -2198,14 +2274,29 @@ systemColorWithName(NSString *name)
           if ([list colorWithKey: key] == nil)
             {
               // Add missing colours from the default system colour list
-              NSColor *color = [defaultSystemColors colorWithKey: key];
-              [list setColor: color forKey: key];
+              [list setColor: defaultSystemColor(key, systemColorsAreDark)
+                      forKey: key];
             }
         }
     }
 
+  enumerator = [systemDict keyEnumerator];
+  while ((name = [enumerator nextObject]) != nil)
+    {
+      [[systemDict objectForKey: name] recache];
+    }
+
   [[NSNotificationCenter defaultCenter]
     postNotificationName: NSSystemColorsDidChangeNotification object: nil];
+}
+
+@end
+
+@implementation NSColor (GNUstepAppearance)
+
++ (BOOL) _systemColorsAreDark
+{
+  return systemColorsAreDark;
 }
 
 @end
@@ -2257,8 +2348,10 @@ static	NSRecursiveLock		*namedColorLock = nil;
 {
   RELEASE(_catalog_name);
   RELEASE(_color_name);
-  RELEASE(_cached_name_space);
-  RELEASE(_cached_color);
+  RELEASE(_cached_name_space[0]);
+  RELEASE(_cached_name_space[1]);
+  RELEASE(_cached_color[0]);
+  RELEASE(_cached_color[1]);
   [super dealloc];
 }
 
@@ -2338,6 +2431,7 @@ static	NSRecursiveLock		*namedColorLock = nil;
 {
   NSColorList	*list;
   NSColor	*real;
+  int		other;
 
   if (colorSpace == nil)
     {
@@ -2353,23 +2447,31 @@ static	NSRecursiveLock		*namedColorLock = nil;
       return self;
     }
 
+  // Is it a system color for the appearance that the theme isn't made for?
+  other = [_catalog_name isEqualToString: @"System"]
+    && [[NSAppearance currentAppearance] _isDark] != systemColorsAreDark;
+
   // Is there a cache hit?
   // FIXME How would we detect that the cache has become invalid by a
   // change to the colour list?
   [namedColorLock lock];
-  if (NO == [colorSpace isEqualToString: _cached_name_space])
+  if (NO == [colorSpace isEqualToString: _cached_name_space[other]])
     {
-      list = [NSColorList colorListNamed: _catalog_name];
-      real = [list colorWithKey: _color_name];
+      real = other ? [otherSystemColors objectForKey: _color_name] : nil;
+      if (real == nil)
+        {
+          list = [NSColorList colorListNamed: _catalog_name];
+          real = [list colorWithKey: _color_name];
+        }
       if (real == nil)
         {
           NSLog(@"Missing colour '%@' in colour list '%@'", _color_name, _catalog_name);
         }
-      ASSIGN(_cached_color, [real colorUsingColorSpaceName: colorSpace
+      ASSIGN(_cached_color[other], [real colorUsingColorSpaceName: colorSpace
 	device: deviceDescription]);
-      ASSIGN(_cached_name_space, colorSpace);
+      ASSIGN(_cached_name_space[other], colorSpace);
     }
-  real = [[_cached_color retain] autorelease];
+  real = [[_cached_color[other] retain] autorelease];
   [namedColorLock unlock];
 
   return real;
@@ -2394,8 +2496,10 @@ static	NSRecursiveLock		*namedColorLock = nil;
 - (void) recache
 {
   [namedColorLock lock];
-  DESTROY(_cached_name_space);
-  DESTROY(_cached_color);
+  DESTROY(_cached_name_space[0]);
+  DESTROY(_cached_name_space[1]);
+  DESTROY(_cached_color[0]);
+  DESTROY(_cached_color[1]);
   [namedColorLock unlock];
 }
 
