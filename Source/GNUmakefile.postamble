@@ -64,6 +64,10 @@ after-install::
 	for file in $(CARBON_HEADERS); do \
 	  $(INSTALL_DATA) ../Headers/Carbon/$$file \
 	    $(GNUSTEP_HEADERS)/Carbon/$$file ; \
+	done; \
+	for file in $(QUARTZCORE_HEADERS); do \
+	  $(INSTALL_DATA) ../Headers/QuartzCore/$$file \
+	    $(GNUSTEP_HEADERS)/QuartzCore/$$file ; \
 	done
 
 #
@@ -80,6 +84,9 @@ after-uninstall::
 	done; \
 	for file in $(CARBON_HEADERS); do \
 	  rm -f $(GNUSTEP_HEADERS)/Carbon/$$file ; \
+	done; \
+	for file in $(QUARTZCORE_HEADERS); do \
+	  rm -f $(GNUSTEP_HEADERS)/QuartzCore/$$file ; \
 	done
 
 # Things to do before cleaning

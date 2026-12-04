@@ -406,6 +406,9 @@ Cocoa.h
 CARBON_HEADERS = \
 Carbon.h
 
+QUARTZCORE_HEADERS = \
+QuartzCore.h
+
 APPKIT_HEADERS = \
 module.modulemap \
 AppKit.h \
