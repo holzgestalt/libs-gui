@@ -2,6 +2,7 @@
 #import <Foundation/NSArray.h>
 #import <Foundation/NSAutoreleasePool.h>
 #import <Foundation/NSString.h>
+#include <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <AppKit/NSApplication.h>
 #import <AppKit/NSSavePanel.h>
 
@@ -60,6 +61,21 @@ main(int argc, const char **argv)
       [p setAllowedFileTypes: [NSArray arrayWithObject: @"txt"]];
       PASS([[p allowedFileTypes] isEqual: [NSArray arrayWithObject: @"txt"]],
         "setAllowedFileTypes: round-trips");
+
+      [p setAllowedContentTypes: [NSArray arrayWithObject: UTTypeImage]];
+      PASS_EQUAL([p allowedContentTypes],
+        [NSArray arrayWithObject: UTTypeImage],
+        "setAllowedContentTypes: round-trips");
+      PASS([[p allowedFileTypes] containsObject: @"png"]
+        && [[p allowedFileTypes] containsObject: @"JPG"]
+        && ![[p allowedFileTypes] containsObject: @"txt"],
+        "an image type allows the files of all images and no others");
+      [p setAllowedContentTypes: [NSArray array]];
+      PASS([p allowedFileTypes] == nil, "no content types allow all files");
+      [p setAllowedFileTypes: [NSArray arrayWithObject: @"txt"]];
+      PASS_EQUAL([p allowedContentTypes],
+        [NSArray arrayWithObject: UTTypePlainText],
+        "the content types follow setAllowedFileTypes:");
     }
   NS_HANDLER
     if ([[localException name] isEqualToString: NSInternalInconsistencyException]

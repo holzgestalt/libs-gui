@@ -60,6 +60,11 @@
 
 #import "GSGuiPrivate.h"
 #import "GNUstepGUI/GSTheme.h"
+#import "UniformTypeIdentifiers/UniformTypeIdentifiers.h"
+
+@interface UTType (GNUstepPrivate)
++ (NSArray *) _filenameExtensionsForTypes: (NSArray *)types;
+@end
 
 #define _SAVE_PANEL_X_PAD	5
 #define _SAVE_PANEL_Y_PAD	4
@@ -441,7 +446,7 @@ setPath(NSBrowser *browser, NSString *path)
   [self setPrompt: _(@"Name:")];
   [self setTitle: _(@"Save")];
   [self setMessage: @""];
-  [self setAllowedFileTypes: nil];
+  [self setAllowedContentTypes: nil];
   [self setAllowsOtherFileTypes: NO];
   [self setTreatsFilePackagesAsDirectories: NO];
   [self setCanCreateDirectories: YES];
@@ -721,6 +726,7 @@ selectCellWithString: (NSString*)title
   TEST_RELEASE (_fullFileName);
   TEST_RELEASE (_directory);
   TEST_RELEASE (_allowedFileTypes);
+  TEST_RELEASE (_allowedContentTypes);
   TEST_RELEASE (_message);
 
   [super dealloc];
@@ -1038,6 +1044,7 @@ selectCellWithString: (NSString*)title
    	DESTROY(_allowedFileTypes);
       else
 	ASSIGN(_allowedFileTypes, types);
+      DESTROY(_allowedContentTypes);
       [self _reloadBrowser];
 
       if (hasAllowedExtension && [types count] &&
@@ -1058,6 +1065,36 @@ selectCellWithString: (NSString*)title
 - (NSArray *) allowedFileTypes
 {
   return _allowedFileTypes;
+}
+
+- (void) setAllowedContentTypes: (NSArray *)types
+{
+  [self setAllowedFileTypes: [UTType _filenameExtensionsForTypes: types]];
+  ASSIGNCOPY(_allowedContentTypes, types);
+}
+
+- (NSArray *) allowedContentTypes
+{
+  NSMutableArray *types;
+  NSEnumerator *enumerator;
+  NSString *extension;
+
+  if (_allowedContentTypes != nil)
+    {
+      return _allowedContentTypes;
+    }
+  types = [NSMutableArray array];
+  enumerator = [_allowedFileTypes objectEnumerator];
+  while ((extension = [enumerator nextObject]) != nil)
+    {
+      UTType *type = [UTType typeWithFilenameExtension: extension];
+
+      if (type != nil && [types containsObject: type] == NO)
+        {
+          [types addObject: type];
+        }
+    }
+  return types;
 }
 
 - (void) setAllowsOtherFileTypes: (BOOL)flag

@@ -124,6 +124,7 @@ APPKIT_EXPORT_CLASS
 
   NSString *_message;
   NSTextField *_messageField;
+  NSArray *_allowedContentTypes;
 }
 
 /*
@@ -183,6 +184,17 @@ APPKIT_EXPORT_CLASS
 - (void) setAllowsOtherFileTypes: (BOOL)flag;
 - (NSArray *) allowedFileTypes;
 - (BOOL) allowsOtherFileTypes;
+#endif
+
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+/**
+ * Sets the types of files that can be chosen, as an array of UTType objects,
+ * see UniformTypeIdentifiers/UniformTypeIdentifiers.h.  Types that conform to
+ * one of them are allowed too.  An empty array allows all files.  This sets
+ * -allowedFileTypes to the filename extensions of the types.
+ */
+- (void) setAllowedContentTypes: (NSArray *)types;
+- (NSArray *) allowedContentTypes;
 #endif
 
 - (void) setTreatsFilePackagesAsDirectories: (BOOL)flag;

@@ -68,6 +68,10 @@ after-install::
 	for file in $(QUARTZCORE_HEADERS); do \
 	  $(INSTALL_DATA) ../Headers/QuartzCore/$$file \
 	    $(GNUSTEP_HEADERS)/QuartzCore/$$file ; \
+	done; \
+	for file in $(UNIFORMTYPEIDENTIFIERS_HEADERS); do \
+	  $(INSTALL_DATA) ../Headers/UniformTypeIdentifiers/$$file \
+	    $(GNUSTEP_HEADERS)/UniformTypeIdentifiers/$$file ; \
 	done
 
 #
@@ -87,6 +91,9 @@ after-uninstall::
 	done; \
 	for file in $(QUARTZCORE_HEADERS); do \
 	  rm -f $(GNUSTEP_HEADERS)/QuartzCore/$$file ; \
+	done; \
+	for file in $(UNIFORMTYPEIDENTIFIERS_HEADERS); do \
+	  rm -f $(GNUSTEP_HEADERS)/UniformTypeIdentifiers/$$file ; \
 	done
 
 # Things to do before cleaning

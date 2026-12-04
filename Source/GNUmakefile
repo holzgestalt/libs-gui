@@ -300,6 +300,7 @@ NSTokenFieldCell.m \
 NSTrackingArea.m \
 NSTreeController.m \
 NSTreeNode.m \
+UTType.m \
 NSUserDefaultsController.m \
 NSUserInterfaceCompression.m \
 NSUserInterfaceItemSearching.m \
@@ -408,6 +409,11 @@ Carbon.h
 
 QUARTZCORE_HEADERS = \
 QuartzCore.h
+
+UNIFORMTYPEIDENTIFIERS_HEADERS = \
+UniformTypeIdentifiers.h \
+UTCoreTypes.h \
+UTType.h
 
 APPKIT_HEADERS = \
 module.modulemap \
