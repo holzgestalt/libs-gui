@@ -563,7 +563,7 @@ static NSImage *_pbc_image[5];
 /**
  * Return the item at index.
  */ 
-- (id <NSMenuItem>) itemAtIndex: (NSInteger)index
+- (NSMenuItem *) itemAtIndex: (NSInteger)index
 {
   if ((index >= 0) && (index < [_menu numberOfItems]))
     {
@@ -578,7 +578,7 @@ static NSImage *_pbc_image[5];
 /**
  * Return the item with title.
  */
-- (id <NSMenuItem>) itemWithTitle: (NSString *)title
+- (NSMenuItem *) itemWithTitle: (NSString *)title
 {
   return [_menu itemWithTitle: title];
 }
@@ -586,7 +586,7 @@ static NSImage *_pbc_image[5];
 /**
  * Return the item listed last in the reciever.
  */
-- (id <NSMenuItem>) lastItem
+- (NSMenuItem *) lastItem
 {
   NSInteger end = [_menu numberOfItems] - 1;
 
@@ -704,7 +704,7 @@ static NSImage *_pbc_image[5];
         }
     }
 
-  _selectedItem = item;
+  _selectedItem = (NSMenuItem *)item;
 
   /* Set the item in the menu */
   /* Note: Must do this before changing the state of the selected item, since
@@ -812,7 +812,7 @@ static NSImage *_pbc_image[5];
   return [self titleOfSelectedItem];
 }
 
-- (id <NSMenuItem>) selectedItem
+- (NSMenuItem *) selectedItem
 {
   return _selectedItem;
 }

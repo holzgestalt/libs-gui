@@ -478,7 +478,7 @@ APPKIT_EXPORT_CLASS
  *  </deflist>
  *  <p>See Also: -insertItemWithTitle:-action:-keyEquivalent:-atIndex</p>
  */
-- (id <NSMenuItem>) addItemWithTitle: (NSString *)aString
+- (NSMenuItem *) addItemWithTitle: (NSString *)aString
                               action: (SEL)aSelector
                        keyEquivalent: (NSString *)keyEquiv;
 
@@ -554,7 +554,7 @@ APPKIT_EXPORT_CLASS
  *   <item>-addItemWithTitle:-action:-keyEquivalent-atIndex:</item>
  *  </list>
  */
-- (id <NSMenuItem>) insertItemWithTitle: (NSString *)aString
+- (NSMenuItem *) insertItemWithTitle: (NSString *)aString
                                  action: (SEL)aSelector
                           keyEquivalent: (NSString *)charCode
                                 atIndex: (NSInteger)index;
@@ -594,11 +594,11 @@ APPKIT_EXPORT_CLASS
  *   <item>[(NSMenuItem)-tag]</item>
  *  </list>
  */
-- (id <NSMenuItem>) itemWithTag: (NSInteger)aTag;
+- (NSMenuItem *) itemWithTag: (NSInteger)aTag;
 
 /** Returns an item with aString as its title.
  */
-- (id <NSMenuItem>) itemWithTitle: (NSString*)aString;
+- (NSMenuItem *) itemWithTitle: (NSString*)aString;
 
 /** Returns the position where submenu will be displayed
  *  when it will be displayed as an attached menu of this menu.

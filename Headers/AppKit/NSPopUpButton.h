@@ -64,7 +64,7 @@ APPKIT_EXPORT_CLASS
 - (void)removeAllItems;
 - (void)removeItemWithTitle:(NSString *)title;
 - (void)removeItemAtIndex:(NSInteger)index;
-- (id <NSMenuItem>)selectedItem;
+- (NSMenuItem *)selectedItem;
 - (NSString *)titleOfSelectedItem;
 - (NSInteger)indexOfSelectedItem;
 - (void)selectItem:(id <NSMenuItem>)anObject;
@@ -75,11 +75,11 @@ APPKIT_EXPORT_CLASS
 #endif
 - (NSInteger)numberOfItems;
 - (NSArray *)itemArray;
-- (id <NSMenuItem>)itemAtIndex:(NSInteger)index;
+- (NSMenuItem *)itemAtIndex:(NSInteger)index;
 - (NSString *)itemTitleAtIndex:(NSInteger)index;
 - (NSArray *)itemTitles;
-- (id <NSMenuItem>)itemWithTitle:(NSString *)title;
-- (id <NSMenuItem>)lastItem;
+- (NSMenuItem *)itemWithTitle:(NSString *)title;
+- (NSMenuItem *)lastItem;
 - (NSInteger)indexOfItem:(id <NSMenuItem>)anObject;
 - (NSInteger)indexOfItemWithTag:(NSInteger)tag;
 - (NSInteger)indexOfItemWithTitle:(NSString *)title;

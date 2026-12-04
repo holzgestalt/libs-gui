@@ -41,6 +41,7 @@
 @class NSString;
 
 @class NSMenu;
+@class NSMenuItem;
 @class NSImage;
 @class NSView;
 
@@ -56,7 +57,7 @@
    to divide the menu into seperate parts.
    </p>
  */
-+ (id<NSMenuItem>) separatorItem;
++ (NSMenuItem *) separatorItem;
 
 /**
    <p> 

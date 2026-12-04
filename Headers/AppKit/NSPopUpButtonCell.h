@@ -49,7 +49,7 @@ typedef enum {
 APPKIT_EXPORT_CLASS
 @interface NSPopUpButtonCell : NSMenuItemCell
 {
-  id <NSMenuItem> _selectedItem;
+  NSMenuItem *_selectedItem;
   struct __pbcFlags {
       unsigned int pullsDown: 1;
       unsigned int preferredEdge: 3;
@@ -70,7 +70,7 @@ APPKIT_EXPORT_CLASS
 /**
  * The currently selected item in the reciever.
  */
-- (id <NSMenuItem>) selectedItem;
+- (NSMenuItem *) selectedItem;
 
 /** 
  * Index of the currently selected item in the reciever.
@@ -253,17 +253,17 @@ APPKIT_EXPORT_CLASS
 /**
  * Return the item at index.
  */ 
-- (id <NSMenuItem>) itemAtIndex: (NSInteger)index;
+- (NSMenuItem *) itemAtIndex: (NSInteger)index;
 
 /**
  * Return the item with title.
  */
-- (id <NSMenuItem>) itemWithTitle: (NSString*)title;
+- (NSMenuItem *) itemWithTitle: (NSString*)title;
 
 /**
  * Return the item listed last in the reciever.
  */
-- (id <NSMenuItem>) lastItem;
+- (NSMenuItem *) lastItem;
 
 
 // Title management

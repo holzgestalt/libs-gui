@@ -584,7 +584,7 @@ static BOOL menuBarVisible = YES;
   [newItem setMenu: self];
 }
 
-- (id <NSMenuItem>) insertItemWithTitle: (NSString*)aString
+- (NSMenuItem *) insertItemWithTitle: (NSString*)aString
 			         action: (SEL)aSelector
 			  keyEquivalent: (NSString*)charCode 
 			        atIndex: (NSInteger)index
@@ -605,7 +605,7 @@ static BOOL menuBarVisible = YES;
   [self insertItem: newItem atIndex: [_items count]];
 }
 
-- (id <NSMenuItem>) addItemWithTitle: (NSString*)aString
+- (NSMenuItem *) addItemWithTitle: (NSString*)aString
 			      action: (SEL)aSelector 
 		       keyEquivalent: (NSString*)keyEquiv
 {
@@ -697,7 +697,7 @@ static BOOL menuBarVisible = YES;
 /*
  * Finding Menu Items
  */
-- (id <NSMenuItem>) itemWithTag: (NSInteger)aTag
+- (NSMenuItem *) itemWithTag: (NSInteger)aTag
 {
   NSUInteger i;
   NSUInteger count = [_items count];
@@ -712,7 +712,7 @@ static BOOL menuBarVisible = YES;
   return nil;
 }
 
-- (id <NSMenuItem>) itemWithTitle: (NSString*)aString
+- (NSMenuItem *) itemWithTitle: (NSString*)aString
 {
   NSUInteger i;
   NSUInteger count = [_items count];

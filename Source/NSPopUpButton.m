@@ -237,7 +237,7 @@ this to return nil to indicate that we have no context menu.
 /** <p>Returns the selected item</p>
     <p>See Also: [NSPopUpButtonCell-selectedItem]</p>    
  */
-- (id <NSMenuItem>) selectedItem
+- (NSMenuItem *) selectedItem
 {
   return [_cell selectedItem];
 }
@@ -325,7 +325,7 @@ this to return nil to indicate that we have no context menu.
 /**<p>Returns the NSMenuItem at index index or nil if index is out of
    range</p><p>See Also: [NSPopUpButtonCell-itemAtIndex:] </p>
  */
-- (id <NSMenuItem>) itemAtIndex: (NSInteger)index
+- (NSMenuItem *) itemAtIndex: (NSInteger)index
 {
   return [_cell itemAtIndex: index];
 }
@@ -346,14 +346,14 @@ this to return nil to indicate that we have no context menu.
 
 /**<p>Returns the NSMenuItem with title as its title</p>
  */
-- (id <NSMenuItem>) itemWithTitle: (NSString*)title
+- (NSMenuItem *) itemWithTitle: (NSString*)title
 {
   return [_cell itemWithTitle: title];
 }
 
 /**<p> Returns the last NSMenuItem of the list</p>
  */
-- (id <NSMenuItem>) lastItem
+- (NSMenuItem *) lastItem
 {
   return [_cell lastItem];
 }

@@ -147,7 +147,7 @@ static Class imageClass;
   return usesUserKeyEquivalents;
 }
 
-+ (id <NSMenuItem>) separatorItem
++ (NSMenuItem *) separatorItem
 {
   return AUTORELEASE([GSMenuSeparator new]);
 }
