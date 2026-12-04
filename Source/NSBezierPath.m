@@ -72,6 +72,17 @@ typedef struct _PathElement
 
 static void flatten(NSPoint coeff[], CGFloat flatness, NSBezierPath *path);
 
+/* Turns the points of a quadratic curve from p, its control point and its end
+   point, into those of the same curve as a cubic one. */
+static void quadratic_to_cubic(NSPoint p, NSPoint pts[3])
+{
+  NSPoint c = pts[0];
+
+  pts[2] = pts[1];
+  pts[0] = NSMakePoint((p.x + 2 * c.x) / 3, (p.y + 2 * c.y) / 3);
+  pts[1] = NSMakePoint((pts[2].x + 2 * c.x) / 3, (pts[2].y + 2 * c.y) / 3);
+}
+
 static NSWindingRule default_winding_rule = NSNonZeroWindingRule;
 static CGFloat default_line_width = 1.0;
 static CGFloat default_flatness = 0.6;
@@ -82,6 +93,7 @@ static CGFloat default_miter_limit = 10.0;
 @interface NSBezierPath (PrivateMethods)
 - (void)_invalidateCache;
 - (void)_recalculateBounds;
+- (NSBezierPath *)_pathForDrawing;
 @end
 
 
@@ -349,6 +361,21 @@ static CGFloat default_miter_limit = 10.0;
   INVALIDATE_CACHE();
 }
 
+- (void)curveToPoint:(NSPoint)aPoint
+        controlPoint:(NSPoint)controlPoint
+{
+  PathElement elem;
+
+  elem.type = NSBezierPathElementQuadraticCurveTo;
+  elem.points[0] = controlPoint;
+  elem.points[1] = aPoint;
+  elem.points[2] = NSZeroPoint;
+  GSIArrayAddItem(_pathElements, (GSIArrayItem)elem);
+  _flat = NO;
+
+  INVALIDATE_CACHE();
+}
+
 - (void)closePath
 {
   PathElement elem;
@@ -404,6 +431,18 @@ static CGFloat default_miter_limit = 10.0;
   [self curveToPoint: aPoint
 	controlPoint1: controlPoint1
 	controlPoint2: controlPoint2];
+}
+
+- (void)relativeCurveToPoint:(NSPoint)aPoint
+                controlPoint:(NSPoint)controlPoint
+{
+  NSPoint p = [self currentPoint];
+
+  aPoint.x = p.x + aPoint.x;
+  aPoint.y = p.y + aPoint.y;
+  controlPoint.x = p.x + controlPoint.x;
+  controlPoint.y = p.y + controlPoint.y;
+  [self curveToPoint: aPoint controlPoint: controlPoint];
 }
 
 //
@@ -533,7 +572,7 @@ static CGFloat default_miter_limit = 10.0;
 	  _cacheImage = [[NSImage alloc] initWithSize: bounds.size];
 	  [_cacheImage lockFocus];
 	  DPStranslate(ctxt, -origin.x, -origin.y);
-	  [ctxt GSSendBezierPath: self];
+	  [ctxt GSSendBezierPath: [self _pathForDrawing]];
 	  DPSstroke(ctxt);
 	  [_cacheImage unlockFocus];
 	}
@@ -541,7 +580,7 @@ static CGFloat default_miter_limit = 10.0;
     } 
   else 
     {
-      [ctxt GSSendBezierPath: self];
+      [ctxt GSSendBezierPath: [self _pathForDrawing]];
       DPSstroke(ctxt);
     }
 }
@@ -561,7 +600,7 @@ static CGFloat default_miter_limit = 10.0;
 	  _cacheImage = [[NSImage alloc] initWithSize: bounds.size];
 	  [_cacheImage lockFocus];
 	  DPStranslate(ctxt, -origin.x, -origin.y);
-	  [ctxt GSSendBezierPath: self];
+	  [ctxt GSSendBezierPath: [self _pathForDrawing]];
 	  if ([self windingRule] == NSNonZeroWindingRule)
 	    DPSfill(ctxt);
 	  else
@@ -572,7 +611,7 @@ static CGFloat default_miter_limit = 10.0;
     } 
   else 
     {
-      [ctxt GSSendBezierPath: self];
+      [ctxt GSSendBezierPath: [self _pathForDrawing]];
       if ([self windingRule] == NSNonZeroWindingRule)
 	DPSfill(ctxt);
       else
@@ -584,7 +623,7 @@ static CGFloat default_miter_limit = 10.0;
 {
   NSGraphicsContext *ctxt = GSCurrentContext();
   
-  [ctxt GSSendBezierPath: self];
+  [ctxt GSSendBezierPath: [self _pathForDrawing]];
   if ([self windingRule] == NSNonZeroWindingRule)
     DPSclip(ctxt);
   else
@@ -596,7 +635,7 @@ static CGFloat default_miter_limit = 10.0;
   NSGraphicsContext *ctxt = GSCurrentContext();
   
   DPSinitclip(ctxt);
-  [ctxt GSSendBezierPath: self];
+  [ctxt GSSendBezierPath: [self _pathForDrawing]];
   if ([self windingRule] == NSNonZeroWindingRule)
     DPSclip(ctxt);
   else
@@ -644,6 +683,9 @@ static CGFloat default_miter_limit = 10.0;
 		  first = NO;
 		}
 	      break;
+	  case NSBezierPathElementQuadraticCurveTo:
+	      quadratic_to_cubic(p, pts);
+	      /* Fall through */
 	  case NSCurveToBezierPathElement:
 	      coeff[0] = p;
 	      coeff[1] = pts[0];
@@ -675,17 +717,20 @@ static CGFloat default_miter_limit = 10.0;
   NSBezierPathElement type, last_type;
   NSPoint pts[3];
   NSPoint p, cp1, cp2;
+  NSPoint last_cp1, last_cp2; /* Of the element after this one. */
   NSInteger i, count;
   BOOL closed = NO;
 
   /* Silence compiler warnings.  */
-  p = NSZeroPoint;
+  p = cp1 = cp2 = NSZeroPoint;
 
   last_type = NSMoveToBezierPathElement;
   count = [self elementCount];
   for (i = count - 1; i >= 0; i--) 
     {
       type = [self elementAtIndex: i associatedPoints: pts];
+      last_cp1 = cp1;
+      last_cp2 = cp2;
       switch(type) 
         {
 	  case NSMoveToBezierPathElement:
@@ -698,6 +743,10 @@ static CGFloat default_miter_limit = 10.0;
 	      cp1 = pts[0];
 	      cp2 = pts[1];
 	      p = pts[2];      
+	      break;
+	  case NSBezierPathElementQuadraticCurveTo:
+	      cp1 = pts[0];
+	      p = pts[1];
 	      break;
 	  case NSClosePathBezierPathElement:
 	      p = pts[0];
@@ -721,8 +770,11 @@ static CGFloat default_miter_limit = 10.0;
 	      break;
 	  case NSCurveToBezierPathElement:
 	      [path curveToPoint: p 
-		    controlPoint1: cp2 
-		    controlPoint2: cp1];	      
+		    controlPoint1: last_cp2
+		    controlPoint2: last_cp1];
+	      break;
+	  case NSBezierPathElementQuadraticCurveTo:
+	      [path curveToPoint: p controlPoint: last_cp1];
 	      break;
 	  case NSClosePathBezierPathElement:
 	      closed = YES;
@@ -762,6 +814,13 @@ static CGFloat default_miter_limit = 10.0;
 	  case NSLineToBezierPathElement:
 	      pts[0] = (*transformPointImp)(transform,
                                             transformPointSel, pts[0]);
+	      [self setAssociatedPoints: pts atIndex: i];
+	      break;
+	  case NSBezierPathElementQuadraticCurveTo:
+	      pts[0] = (*transformPointImp)(transform,
+                                            transformPointSel, pts[0]);
+	      pts[1] = (*transformPointImp)(transform,
+                                            transformPointSel, pts[1]);
 	      [self setAssociatedPoints: pts atIndex: i];
 	      break;
 	  case NSCurveToBezierPathElement:
@@ -811,6 +870,9 @@ static CGFloat default_miter_limit = 10.0;
       case NSCurveToBezierPathElement:
 	  return points[2];
 	  break;
+      case NSBezierPathElementQuadraticCurveTo:
+	  return points[1];
+	  break;
       case NSClosePathBezierPathElement:
 	  return points[0];
 	  break;
@@ -858,6 +920,10 @@ static CGFloat default_miter_limit = 10.0;
         case NSLineToBezierPathElement:
 	  points[0] = elm.points[0];
           break;
+        case NSBezierPathElementQuadraticCurveTo:
+	  points[0] = elm.points[0];
+	  points[1] = elm.points[1];
+          break;
         case NSCurveToBezierPathElement:
 	  points[0] = elm.points[0];
 	  points[1] = elm.points[1];
@@ -900,6 +966,10 @@ static CGFloat default_miter_limit = 10.0;
       case NSLineToBezierPathElement:
 	  elm.points[0] = points[0];
 	  break;
+      case NSBezierPathElementQuadraticCurveTo:
+	  elm.points[0] = points[0];
+	  elm.points[1] = points[1];
+	  break;
       case NSCurveToBezierPathElement:
 	  elm.points[0] = points[0];
 	  elm.points[1] = points[1];
@@ -940,6 +1010,9 @@ static CGFloat default_miter_limit = 10.0;
 	      [self curveToPoint: points[2] 
 		    controlPoint1: points[0]
 		    controlPoint2: points[1]];
+	      break;
+	  case NSBezierPathElementQuadraticCurveTo:
+	      [self curveToPoint: points[1] controlPoint: points[0]];
 	      break;
 	  case NSClosePathBezierPathElement:
 	      [self closePath];
@@ -1606,6 +1679,9 @@ static int winding_curve(double_point from, double_point to, double_point c1,
 	    total += winding_line(D(last_p), D(pts[0]), D(point));
 	    last_p = pts[0];
 	    break;
+	  case NSBezierPathElementQuadraticCurveTo:
+	    quadratic_to_cubic(last_p, pts);
+	    /* Fall through */
 	  case NSCurveToBezierPathElement:
 	    if (first)
 	      {
@@ -1734,6 +1810,27 @@ static int winding_curve(double_point from, double_point to, double_point c1,
                       ofObjCType: "f"
                          context: nil];
               break;
+            case NSBezierPathElementQuadraticCurveTo:
+              x = pts[0].x;
+              y = pts[0].y;
+              [d serializeDataAt: &x
+                      ofObjCType: "f"
+                         context: nil];
+              [d serializeDataAt: &y
+                      ofObjCType: "f"
+                         context: nil];
+              [d serializeDataAt: &ctype
+                      ofObjCType: "c"
+                         context: nil];
+              x = pts[1].x;
+              y = pts[1].y;
+              [d serializeDataAt: &x
+                      ofObjCType: "f"
+                         context: nil];
+              [d serializeDataAt: &y
+                      ofObjCType: "f"
+                         context: nil];
+              break;
             case NSCurveToBezierPathElement:
               x = pts[0].x;
               y = pts[0].y;
@@ -1829,6 +1926,10 @@ static int winding_curve(double_point from, double_point to, double_point c1,
             case NSMoveToBezierPathElement:
             case NSLineToBezierPathElement:
 	      [aCoder encodePoint: pts[0]];
+	      break;
+            case NSBezierPathElementQuadraticCurveTo:
+	      [aCoder encodePoint: pts[0]];
+	      [aCoder encodePoint: pts[1]];
 	      break;
             case NSCurveToBezierPathElement:
 	      [aCoder encodePoint: pts[0]];
@@ -1936,6 +2037,31 @@ static int winding_curve(double_point from, double_point to, double_point c1,
                   p = NSMakePoint(f, g);
                   [self lineToPoint: p];
                   //NSLog(@"Decoded line %@", NSStringFromPoint(p));
+                  break;
+                case NSBezierPathElementQuadraticCurveTo:
+                  [d deserializeDataAt: &f
+                            ofObjCType: "f"
+                              atCursor: &cursor
+                               context: nil];
+                  [d deserializeDataAt: &g
+                            ofObjCType: "f"
+                              atCursor: &cursor
+                               context: nil];
+                  cp1 = NSMakePoint(f, g);
+                  [d deserializeDataAt: &c
+                            ofObjCType: "c"
+                              atCursor: &cursor
+                               context: nil];
+                  [d deserializeDataAt: &f
+                            ofObjCType: "f"
+                              atCursor: &cursor
+                               context: nil];
+                  [d deserializeDataAt: &g
+                            ofObjCType: "f"
+                              atCursor: &cursor
+                               context: nil];
+                  p = NSMakePoint(f, g);
+                  [self curveToPoint: p controlPoint: cp1];
                   break;
                 case NSCurveToBezierPathElement:
                   [d deserializeDataAt: &f
@@ -2052,6 +2178,11 @@ static int winding_curve(double_point from, double_point to, double_point c1,
 	      pts[0] = [aCoder decodePoint];
 	      [self lineToPoint: pts[0]];
 	      break;
+            case NSBezierPathElementQuadraticCurveTo:
+	      pts[0] = [aCoder decodePoint];
+	      pts[1] = [aCoder decodePoint];
+	      [self curveToPoint: pts[1] controlPoint: pts[0]];
+	      break;
             case NSCurveToBezierPathElement:
 	      pts[0] = [aCoder decodePoint];
 	      pts[1] = [aCoder decodePoint];
@@ -2119,6 +2250,48 @@ static int winding_curve(double_point from, double_point to, double_point c1,
 }
 
 
+/* The graphics contexts only know cubic curves.  Returns the receiver, or a
+   copy with its quadratic curves as cubic ones. */
+- (NSBezierPath *)_pathForDrawing
+{
+  NSBezierPath *path = nil;
+  NSPoint p = NSZeroPoint; /* Current point. */
+  NSPoint pts[3];
+  NSInteger i, count = [self elementCount];
+
+  for (i = 0; i < count; i++)
+    {
+      switch ([self elementAtIndex: i associatedPoints: pts])
+	{
+	  case NSBezierPathElementQuadraticCurveTo:
+	    {
+	      PathElement elem;
+
+	      if (path == nil)
+		{
+		  path = AUTORELEASE([self copy]);
+		}
+	      quadratic_to_cubic(p, pts);
+	      elem.type = NSCurveToBezierPathElement;
+	      elem.points[0] = pts[0];
+	      elem.points[1] = pts[1];
+	      elem.points[2] = pts[2];
+	      GSIArraySetItemAtIndex(path->_pathElements, (GSIArrayItem)elem, i);
+	      p = pts[2];
+	      break;
+	    }
+	  case NSCurveToBezierPathElement:
+	    p = pts[2];
+	    break;
+	  default:
+	    p = pts[0];
+	    break;
+	}
+    }
+
+  return path != nil ? path : self;
+}
+
 /* Helper for -_recalculateBounds. */
 static NSPoint point_on_curve(double t, NSPoint a, NSPoint b, NSPoint c,
 			      NSPoint d)
@@ -2179,6 +2352,39 @@ static NSPoint point_on_curve(double t, NSPoint a, NSPoint b, NSPoint c,
 	    CHECK_MIN(min, pts[0])
 	    p = pts[0];
 	    break;
+
+	  case NSBezierPathElementQuadraticCurveTo:
+	    {
+	      double d, t;
+	      NSPoint cubic[3] = { pts[0], pts[1] };
+	      NSPoint q;
+
+	      num_curves++;
+	      CHECK_MAX(cmax, pts[0])
+	      CHECK_MIN(cmin, pts[0])
+
+	      CHECK_MAX(max, pts[1])
+	      CHECK_MIN(min, pts[1])
+
+	      quadratic_to_cubic(p, cubic);
+#define CHECK_CURVE_EXTREME(x) \
+	      d = p.x - 2 * pts[0].x + pts[1].x; \
+	      t = d != 0.0 ? (p.x - pts[0].x) / d : 0.0; \
+	      if (t > 0.0 && t < 1.0) \
+		{ \
+		  q = point_on_curve(t, p, cubic[0], cubic[1], cubic[2]); \
+		  CHECK_MAX(max, q) \
+		  CHECK_MIN(min, q) \
+		}
+
+	      CHECK_CURVE_EXTREME(x)
+	      CHECK_CURVE_EXTREME(y)
+
+#undef CHECK_CURVE_EXTREME
+
+	      p = pts[1];
+	      break;
+	    }
 
 	  case NSCurveToBezierPathElement:
 	    {

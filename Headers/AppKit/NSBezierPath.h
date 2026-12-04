@@ -117,7 +117,11 @@ typedef enum {
   NSBezierPathElementMoveTo = 0,
   NSBezierPathElementLineTo = 1,
   NSBezierPathElementCurveTo = 2,
-  NSBezierPathElementClosePath = 3
+  NSBezierPathElementClosePath = 3,
+  #endif
+  #if OS_API_VERSION(MAC_OS_VERSION_14_0, GS_API_LATEST)
+  NSBezierPathElementCubicCurveTo = 2,
+  NSBezierPathElementQuadraticCurveTo = 4
   #endif
 } NSBezierPathElement;
 
@@ -318,6 +322,16 @@ APPKIT_EXPORT_CLASS
        controlPoint1:(NSPoint)controlPoint1
        controlPoint2:(NSPoint)controlPoint2;
 
+#if OS_API_VERSION(MAC_OS_VERSION_14_0, GS_API_LATEST)
+/**
+ * Appends a quadratic Bézier curve from the current point to the specified endpoint.
+ * aPoint: The endpoint of the curve
+ * controlPoint: The control point
+ */
+- (void)curveToPoint:(NSPoint)aPoint
+        controlPoint:(NSPoint)controlPoint;
+#endif
+
 /**
  * Closes the current subpath by drawing a straight line to the starting point.
  */
@@ -353,6 +367,16 @@ APPKIT_EXPORT_CLASS
 - (void)relativeCurveToPoint:(NSPoint)aPoint
 	       controlPoint1:(NSPoint)controlPoint1
 	       controlPoint2:(NSPoint)controlPoint2;
+
+#if OS_API_VERSION(MAC_OS_VERSION_14_0, GS_API_LATEST)
+/**
+ * Appends a quadratic Bézier curve using relative coordinates.
+ * aPoint: The relative endpoint offset
+ * controlPoint: The control point offset
+ */
+- (void)relativeCurveToPoint:(NSPoint)aPoint
+                controlPoint:(NSPoint)controlPoint;
+#endif
 
 //
 // Path rendering parameters
