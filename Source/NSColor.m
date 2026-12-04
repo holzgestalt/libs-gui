@@ -218,6 +218,9 @@ void initSystemColors(void)
 		     gray, @"gridColor",
                      @"0.0 0.478 1.0", @"controlAccentColor",
                      gray, @"separatorColor",
+		     @"1.0 1.0 0.0", @"findHighlightColor",
+		     @"0.0 0.408 0.855", @"linkColor",
+		     gray, @"underPageBackgroundColor",
 		     lightGray, @"headerColor",
 		     black, @"headerTextColor",
 		     white, @"highlightColor",
@@ -1063,14 +1066,121 @@ systemColorWithName(NSString *name)
 		  systemColorWithName(@"alternateRowBackgroundColor"), nil];
 }
 
++ (NSColor*) selectedContentBackgroundColor
+{
+  return [self alternateSelectedControlColor];
+}
+
++ (NSColor*) unemphasizedSelectedContentBackgroundColor
+{
+  return [self secondarySelectedControlColor];
+}
+
++ (NSArray*) alternatingContentBackgroundColors
+{
+  return [self controlAlternatingRowBackgroundColors];
+}
+
++ (NSColor*) unemphasizedSelectedTextBackgroundColor
+{
+  return [self secondarySelectedControlColor];
+}
+
++ (NSColor*) unemphasizedSelectedTextColor
+{
+  return [self textColor];
+}
+
++ (NSColor*) linkColor
+{
+  return systemColorWithName(@"linkColor");
+}
+
++ (NSColor*) placeholderTextColor
+{
+  return [self disabledControlTextColor];
+}
+
++ (NSColor*) underPageBackgroundColor
+{
+  return systemColorWithName(@"underPageBackgroundColor");
+}
+
++ (NSColor*) scrubberTexturedBackgroundColor
+{
+  return [self underPageBackgroundColor];
+}
+
++ (NSColor*) findHighlightColor
+{
+  return systemColorWithName(@"findHighlightColor");
+}
+
++ (NSColor*) textInsertionPointColor
+{
+  return [self textColor];
+}
+
++ (NSColor*) quinaryLabelColor
+{
+  return [[self labelColor] colorWithAlphaComponent: 0.05];
+}
+
++ (NSColor*) systemFillColor
+{
+  return [[self labelColor] colorWithAlphaComponent: 0.1];
+}
+
++ (NSColor*) secondarySystemFillColor
+{
+  return [[self labelColor] colorWithAlphaComponent: 0.08];
+}
+
++ (NSColor*) tertiarySystemFillColor
+{
+  return [[self labelColor] colorWithAlphaComponent: 0.05];
+}
+
++ (NSColor*) quaternarySystemFillColor
+{
+  return [[self labelColor] colorWithAlphaComponent: 0.03];
+}
+
++ (NSColor*) quinarySystemFillColor
+{
+  return [[self labelColor] colorWithAlphaComponent: 0.02];
+}
+
 + (NSColor *)systemIndigoColor
 {
-  return nil;
+  return [self colorWithCalibratedRed: 0.345
+			        green: 0.337
+				 blue: 0.839
+			        alpha: 1.0];
 }
 
 + (NSColor *)systemTealColor
 {
-  return nil;
+  return [self colorWithCalibratedRed: 0.188
+			        green: 0.690
+				 blue: 0.780
+			        alpha: 1.0];
+}
+
++ (NSColor *)systemMintColor
+{
+  return [self colorWithCalibratedRed: 0.0
+			        green: 0.780
+				 blue: 0.745
+			        alpha: 1.0];
+}
+
++ (NSColor *)systemCyanColor
+{
+  return [self colorWithCalibratedRed: 0.196
+			        green: 0.678
+				 blue: 0.902
+			        alpha: 1.0];
 }
 
 ////////////////////////////////////////////////////////////
@@ -2263,6 +2373,22 @@ static	NSRecursiveLock		*namedColorLock = nil;
   [namedColorLock unlock];
 
   return real;
+}
+
+/* The name can't carry an alpha, so this is the color it stands for now, and
+   it doesn't follow the theme any more. */
+- (NSColor*) colorWithAlphaComponent: (CGFloat)alpha
+{
+  NSColor	*real;
+
+  real = [self colorUsingColorSpaceName: NSCalibratedRGBColorSpace
+				 device: nil];
+  if (real == nil)
+    {
+      // A pattern, for example
+      return self;
+    }
+  return [real colorWithAlphaComponent: alpha];
 }
 
 - (void) recache

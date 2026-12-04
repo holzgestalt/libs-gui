@@ -834,10 +834,66 @@ APPKIT_EXPORT_CLASS
 + (NSColor*) secondaryLabelColor;
 + (NSColor*) tertiaryLabelColor;
 + (NSColor*) quaternaryLabelColor;
+
+/** The color of links. */
++ (NSColor*) linkColor;
+
+/** The color of the placeholder in text fields and text views. */
++ (NSColor*) placeholderTextColor;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_8, GS_API_LATEST)
+/** The color of the area around a document's pages. */
++ (NSColor*) underPageBackgroundColor;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
++ (NSColor*) scrubberTexturedBackgroundColor;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_13, GS_API_LATEST)
+/** The background color of found text. */
++ (NSColor*) findHighlightColor;
+#endif
+
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
++ (NSColor*) quinaryLabelColor;
+#endif
+
+#if OS_API_VERSION(MAC_OS_VERSION_14_0, GS_API_LATEST)
++ (NSColor*) textInsertionPointColor;
+
+/** Transparent colors to fill shapes with, from the strongest to the
+ * faintest. */
++ (NSColor*) systemFillColor;
++ (NSColor*) secondarySystemFillColor;
++ (NSColor*) tertiarySystemFillColor;
++ (NSColor*) quaternarySystemFillColor;
++ (NSColor*) quinarySystemFillColor;
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
 + (NSArray*) controlAlternatingRowBackgroundColors;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_14, GS_API_LATEST)
+/** The background color of selected content in the focused view, the same as
+ * +alternateSelectedControlColor. */
++ (NSColor*) selectedContentBackgroundColor;
+
+/** The background color of selected content in a view without the focus, the
+ * same as +secondarySelectedControlColor. */
++ (NSColor*) unemphasizedSelectedContentBackgroundColor;
+
+/** The background colors of alternating rows or items, the same as
+ * +controlAlternatingRowBackgroundColors. */
++ (NSArray*) alternatingContentBackgroundColors;
+
+/** The background color of selected text in a view without the focus. */
++ (NSColor*) unemphasizedSelectedTextBackgroundColor;
+
+/** The color of selected text in a view without the focus. */
++ (NSColor*) unemphasizedSelectedTextColor;
 #endif
 
 // Pattern colour
@@ -905,6 +961,11 @@ APPKIT_EXPORT_CLASS
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_15, GS_API_LATEST)
 + (NSColor *)systemIndigoColor;
 + (NSColor *)systemTealColor;
++ (NSColor *)systemMintColor;
+#endif
+
+#if OS_API_VERSION(MAC_OS_VERSION_12_0, GS_API_LATEST)
++ (NSColor *)systemCyanColor;
 #endif
 
 #endif

@@ -118,6 +118,12 @@ int main(int argc, char **argv)
     PASS(EQ([faded redComponent], 0.3), "the colour is otherwise unchanged");
     PASS(EQ([[c colorWithAlphaComponent: 5.0] alphaComponent], 1.0),
       "an alpha above 1 clamps to 1");
+
+    faded = [[NSColor textColor] colorWithAlphaComponent: 0.25];
+    PASS(EQ([faded alphaComponent], 0.25),
+      "colorWithAlphaComponent: works on a system colour");
+    PASS(EQ([[NSColor textColor] alphaComponent], 1.0),
+      "and leaves the system colour as it was");
   END_SET("colorWithAlphaComponent")
 
   START_SET("blendedColorWithFraction")
