@@ -201,6 +201,7 @@ APPKIT_EXPORT NSString *const NSPasteboardTypeTextFinderOptions;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_13, GS_API_LATEST)
 typedef NSString *NSPasteboardType;
+APPKIT_EXPORT NSString *const NSPasteboardTypeFileURL;
 #endif
 #endif
 

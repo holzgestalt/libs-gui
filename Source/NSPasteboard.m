@@ -1725,11 +1725,22 @@ static  NSMapTable              *mimeMap = NULL;
 
 /**
  * Returns the first type listed in types which the receiver has been
- * declared (see -declareTypes:owner:) to support.
+ * declared (see -declareTypes:owner:) to support.<br />
+ * A pasteboard with NSFilenamesPboardType also supports
+ * NSPasteboardTypeFileURL.
  */
 - (NSString*) availableTypeFromArray: (NSArray*)types
 {
-  NSString *type = nil;
+  NSString	*type = nil;
+  NSUInteger	fileURL = [types indexOfObject: NSPasteboardTypeFileURL];
+
+  if (types != nil && fileURL != NSNotFound)
+    {
+      NSMutableArray	*expanded = AUTORELEASE([types mutableCopy]);
+
+      [expanded insertObject: NSFilenamesPboardType atIndex: fileURL + 1];
+      types = expanded;
+    }
 
   NS_DURING
     {
@@ -1746,12 +1757,22 @@ static  NSMapTable              *mimeMap = NULL;
 		  format: @"%@", [localException reason]];
     }
   NS_ENDHANDLER
+  /* Found through the file names added after NSPasteboardTypeFileURL,
+   * unless the caller asked for those first.
+   */
+  if (types != nil && fileURL != NSNotFound
+    && [type isEqualToString: NSFilenamesPboardType]
+    && [types indexOfObject: NSFilenamesPboardType] == fileURL + 1)
+    {
+      type = NSPasteboardTypeFileURL;
+    }
   return type;
 }
 
 /**
  * Returns all the types that the receiver has been declared to support.<br />
- * See -declareTypes:owner: for details.
+ * See -declareTypes:owner: for details.<br />
+ * NSPasteboardTypeFileURL is added to NSFilenamesPboardType.
  */
 - (NSArray*) types
 {
@@ -1771,6 +1792,11 @@ static  NSMapTable              *mimeMap = NULL;
 		  format: @"%@", [localException reason]];
     }
   NS_ENDHANDLER
+  if ([result containsObject: NSFilenamesPboardType]
+    && [result containsObject: NSPasteboardTypeFileURL] == NO)
+    {
+      result = [result arrayByAddingObject: NSPasteboardTypeFileURL];
+    }
   return result;
 }
 
@@ -1799,6 +1825,8 @@ static  NSMapTable              *mimeMap = NULL;
 /**
  * Returns data from the pasteboard of the specified dataType, or nil
  * if no such data is available.<br />
+ * NSPasteboardTypeFileURL gives the URL of the first file in
+ * NSFilenamesPboardType if the pasteboard has no data of its own for it.<br />
  * May raise an exception if communication with the pasteboard server fails.
  */
 - (NSData*) dataForType: (NSString*)dataType
@@ -1818,6 +1846,20 @@ static  NSMapTable              *mimeMap = NULL;
 		  format: @"%@", [localException reason]];
     }
   NS_ENDHANDLER
+  if (d == nil && [dataType isEqualToString: NSPasteboardTypeFileURL])
+    {
+      id	file = [self propertyListForType: NSFilenamesPboardType];
+
+      if ([file isKindOfClass: [NSArray class]])
+	{
+	  file = [file count] > 0 ? [file objectAtIndex: 0] : nil;
+	}
+      if ([file isKindOfClass: [NSString class]] && [file length] > 0)
+	{
+	  d = [NSSerializer serializePropertyList:
+	    [[NSURL fileURLWithPath: file] absoluteString]];
+	}
+    }
   return d;
 }
 
