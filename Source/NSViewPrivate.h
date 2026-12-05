@@ -27,6 +27,7 @@
 #ifndef _GNUstep_H_NSViewPrivate
 #define _GNUstep_H_NSViewPrivate
 
+#import "AppKit/NSTrackingArea.h"
 #import "AppKit/NSView.h"
 #import "GSAutoLayoutEngine.h"
 
@@ -57,6 +58,13 @@
 - (void) _installConstraints;
 - (void) _decodeLayoutPriorities: (NSCoder *)coder;
 
+@end
+
+@interface NSTrackingArea (GSPrivate)
+/* Notes whether the mouse is inside when the area is added to a view. */
+- (void) _startInView: (NSView *)view;
+/* Tells the owner what a mouse event of the view's window means for it. */
+- (void) _trackEvent: (NSEvent *)event inView: (NSView *)view;
 @end
 
 #endif // _GNUstep_H_NSViewPrivate

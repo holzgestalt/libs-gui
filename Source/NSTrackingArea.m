@@ -30,6 +30,10 @@
 #import <Foundation/NSDictionary.h>
 #import "AppKit/NSTrackingArea.h"
 #import "GNUstepGUI/GSTrackingRect.h"
+#import "AppKit/NSApplication.h"
+#import "AppKit/NSEvent.h"
+#import "AppKit/NSWindow.h"
+#import "NSViewPrivate.h"
 
 @implementation NSTrackingArea 
 
@@ -104,6 +108,128 @@
 				      userInfo: info];
 
   return newArea;
+}
+
+@end
+
+@implementation NSTrackingArea (GSPrivate)
+
+- (BOOL) _isActiveInView: (NSView *)view
+{
+  NSWindow *window = [view window];
+
+  if (_options & NSTrackingActiveAlways)
+    {
+      return YES;
+    }
+  if (_options & NSTrackingActiveInActiveApp)
+    {
+      return [NSApp isActive];
+    }
+  if (_options & NSTrackingActiveInKeyWindow)
+    {
+      return [window isKeyWindow];
+    }
+  if (_options & NSTrackingActiveWhenFirstResponder)
+    {
+      return [window isKeyWindow] && [window firstResponder] == view;
+    }
+  return NO;
+}
+
+- (BOOL) _containsPoint: (NSPoint)windowPoint inView: (NSView *)view
+{
+  NSRect rect = [view visibleRect];
+
+  if (!(_options & NSTrackingInVisibleRect))
+    {
+      rect = NSIntersectionRect(rect, [self rect]);
+    }
+  return NSMouseInRect([view convertPoint: windowPoint fromView: nil], rect,
+		       [view isFlipped]);
+}
+
+- (void) _startInView: (NSView *)view
+{
+  NSWindow *window = [view window];
+
+  /* The first event is an exit if the mouse is already inside.  That is
+   * where it was at the last event: the area may be added for the current
+   * one, which can still enter it. */
+  _trackingRect->flags.inside = (_options & NSTrackingAssumeInside)
+    || (window != nil && [self _isActiveInView: view]
+      && [self _containsPoint: window->_lastPoint inView: view]);
+}
+
+- (void) _sendType: (NSEventType)type forEvent: (NSEvent *)event
+	  selector: (SEL)selector
+{
+  id owner = [self owner];
+
+  if ([owner respondsToSelector: selector])
+    {
+      [owner performSelector: selector withObject:
+	[NSEvent enterExitEventWithType: type
+			       location: [event locationInWindow]
+			  modifierFlags: [event modifierFlags]
+			      timestamp: [event timestamp]
+			   windowNumber: [event windowNumber]
+				context: NULL
+			    eventNumber: 0
+			 trackingNumber: 0
+			       userData: (void *)_userInfo]];
+    }
+}
+
+- (void) _trackEvent: (NSEvent *)event inView: (NSView *)view
+{
+  NSEventType type = [event type];
+  BOOL	      inside;
+
+  if ((type == NSLeftMouseDragged || type == NSRightMouseDragged
+    || type == NSOtherMouseDragged)
+    && !(_options & NSTrackingEnabledDuringMouseDrag))
+    {
+      return;
+    }
+
+  /* The other events say that the mouse left the window. */
+  inside = type != NSAppKitDefined && [self _isActiveInView: view]
+    && [self _containsPoint: [event locationInWindow] inView: view];
+
+  if (inside != _trackingRect->flags.inside)
+    {
+      _trackingRect->flags.inside = inside;
+      if (_options & NSTrackingMouseEnteredAndExited)
+	{
+	  [self _sendType: inside ? NSMouseEntered : NSMouseExited
+		 forEvent: event
+		 selector: inside ? @selector(mouseEntered:)
+		   : @selector(mouseExited:)];
+	}
+      if (inside && (_options & NSTrackingCursorUpdate))
+	{
+	  [self _sendType: NSCursorUpdate
+		 forEvent: event
+		 selector: @selector(cursorUpdate:)];
+	}
+    }
+
+  if (inside && type == NSMouseMoved && (_options & NSTrackingMouseMoved))
+    {
+      id       owner = [self owner];
+      NSWindow *window = [view window];
+
+      /* A window that accepts these events already sent it to the view under
+       * the mouse. */
+      if ([owner respondsToSelector: @selector(mouseMoved:)]
+	&& !([window acceptsMouseMovedEvents]
+	  && [[[window contentView] superview]
+	       hitTest: [event locationInWindow]] == owner))
+	{
+	  [owner mouseMoved: event];
+	}
+    }
 }
 
 @end

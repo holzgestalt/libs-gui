@@ -344,6 +344,7 @@ GSSetDragTypes(NSView* obj, NSArray *types)
       NSUInteger count;
 
       _coordinates_valid = NO;
+      _rFlags.old_trkareas = 1;
       if (_rFlags.valid_rects != 0)
         {
           [_window invalidateCursorRectsForView: self];
@@ -489,6 +490,7 @@ GSSetDragTypes(NSView* obj, NSArray *types)
 {
   NSViewController *vc = [NSViewController _viewControllerForView: self];
 
+  _rFlags.old_trkareas = 1;
   [self viewDidMoveToWindow];
   if (vc != nil)
     {
@@ -920,6 +922,7 @@ GSSetDragTypes(NSView* obj, NSArray *types)
     }
   TEST_RELEASE(_cursor_rects);
   TEST_RELEASE(_tracking_rects);
+  TEST_RELEASE(_tracking_areas);
   TEST_RELEASE(_shadow);
   TEST_RELEASE(_appearance);
   TEST_RELEASE(_layoutGuides);
@@ -3923,6 +3926,36 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
   RELEASE(m);
   _rFlags.has_trkrects = 1;
   return t;
+}
+
+- (void) addTrackingArea: (NSTrackingArea *)trackingArea
+{
+  if (_tracking_areas == nil)
+    {
+      _tracking_areas = [NSMutableArray new];
+    }
+  if (trackingArea == nil
+    || [_tracking_areas indexOfObjectIdenticalTo: trackingArea] != NSNotFound)
+    {
+      return;
+    }
+  [_tracking_areas addObject: trackingArea];
+  [trackingArea _startInView: self];
+}
+
+- (void) removeTrackingArea: (NSTrackingArea *)trackingArea
+{
+  [_tracking_areas removeObjectIdenticalTo: trackingArea];
+}
+
+- (NSArray *) trackingAreas
+{
+  return _tracking_areas == nil ? [NSArray array]
+    : AUTORELEASE([_tracking_areas copy]);
+}
+
+- (void) updateTrackingAreas
+{
 }
 
 -(BOOL) needsPanelToBecomeKey

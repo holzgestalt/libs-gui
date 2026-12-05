@@ -55,6 +55,7 @@
 @class NSPasteboard;
 @class NSScrollView;
 @class NSView;
+@class NSTrackingArea;
 @class NSWindow;
 @class NSShadow;
 
@@ -174,6 +175,7 @@ PACKAGE_SCOPE
   NSWindow *_window;
 PACKAGE_SCOPE
   NSMutableArray *_tracking_rects;
+  NSMutableArray *_tracking_areas;
   NSMutableArray *_cursor_rects;
 @protected
   NSRect _invalidRect;
@@ -200,6 +202,7 @@ PACKAGE_SCOPE
     unsigned	has_tooltips:1;		/* The view has tooltips set.	*/
     unsigned	ignores_backing:1;      /* The view does not trigger    */
                                         /* backing flush when drawn     */
+    unsigned	old_trkareas:1;		/* Call updateTrackingAreas.	*/
   } _rFlags;
 
 @protected
@@ -567,6 +570,31 @@ PACKAGE_SCOPE
                                 owner: (id)anObject
                              userData: (void*)data
                          assumeInside: (BOOL)flag;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/**
+ * Adds an area in which the mouse is tracked, as its options say.  The
+ * receiver retains the area, but the area doesn't retain its owner.
+ */
+- (void) addTrackingArea: (NSTrackingArea *)trackingArea;
+
+/**
+ * Removes an area added with -addTrackingArea:.
+ */
+- (void) removeTrackingArea: (NSTrackingArea *)trackingArea;
+
+/**
+ * Returns the areas added with -addTrackingArea:.
+ */
+- (NSArray *) trackingAreas;
+
+/**
+ * Called before the mouse is tracked when the receiver's geometry changed or
+ * it moved to a window.  Override it to replace the tracking areas that
+ * depend on these, and call the superclass's implementation.
+ */
+- (void) updateTrackingAreas;
+#endif
 
 /*
  * Scrolling

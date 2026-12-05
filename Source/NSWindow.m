@@ -4024,6 +4024,24 @@ checkCursorRectanglesExited(NSView *theView,  NSEvent *theEvent, NSPoint lastPoi
     {
       return;
     }
+  if (theView->_rFlags.old_trkareas)
+    {
+      theView->_rFlags.old_trkareas = 0;
+      [theView updateTrackingAreas];
+      // Only a view with valid coordinates notices that they change.
+      [theView visibleRect];
+    }
+  if (theView->_tracking_areas != nil)
+    {
+      // The owners may change the view's areas.
+      NSEnumerator *e = [[theView trackingAreas] objectEnumerator];
+      NSTrackingArea *area;
+
+      while ((area = [e nextObject]) != nil)
+        {
+          [area _trackEvent: theEvent inView: theView];
+        }
+    }
   if (theView->_rFlags.has_trkrects)
     {
       BOOL isFlipped = [theView isFlipped];
