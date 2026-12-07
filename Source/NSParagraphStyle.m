@@ -440,6 +440,11 @@ static NSParagraphStyle	*defaultStyle = nil;
   return _tighteningFactorForTruncation;
 }
 
+- (BOOL) allowsDefaultTighteningForTruncation
+{
+  return _allowsDefaultTighteningForTruncation;
+}
+
 - (id) copyWithZone: (NSZone*)aZone
 {
   if (NSShouldRetainWithZone (self, aZone) == YES)
@@ -653,6 +658,7 @@ static NSParagraphStyle	*defaultStyle = nil;
   C(_tighteningFactorForTruncation);
   C(_headerLevel);
   C(_baseDirection);
+  C(_allowsDefaultTighteningForTruncation);
 #undef C
 
 /* _textBlocks is nil rather than an empty array in a style that has none,
@@ -793,6 +799,11 @@ static NSParagraphStyle	*defaultStyle = nil;
   _tighteningFactorForTruncation = factor;
 }
 
+- (void) setAllowsDefaultTighteningForTruncation: (BOOL)flag
+{
+  _allowsDefaultTighteningForTruncation = flag;
+}
+
 - (void) addTabStop: (NSTextTab*)anObject
 {
   NSUInteger count = [_tabStops count];
@@ -867,6 +878,8 @@ static NSParagraphStyle	*defaultStyle = nil;
   _lineHeightMultiple = p->_lineHeightMultiple;
   _tighteningFactorForTruncation = p->_tighteningFactorForTruncation;
   _headerLevel = p->_headerLevel;
+  _allowsDefaultTighteningForTruncation
+    = p->_allowsDefaultTighteningForTruncation;
 }
 
 - (id) copyWithZone: (NSZone*)aZone

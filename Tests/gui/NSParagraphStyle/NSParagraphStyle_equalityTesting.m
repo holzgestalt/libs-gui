@@ -67,6 +67,16 @@ int main(int argc, char **argv)
 
   PASS(![style3 isEqual: style4], "NSParagraphStyle isEqual: works for different writing directions");
 
+  style3 = AUTORELEASE([[NSMutableParagraphStyle alloc] init]);
+  style4 = AUTORELEASE([[NSMutableParagraphStyle alloc] init]);
+  PASS(![style3 allowsDefaultTighteningForTruncation],
+    "allowsDefaultTighteningForTruncation is NO by default");
+  [style3 setAllowsDefaultTighteningForTruncation: YES];
+
+  PASS(![style3 isEqual: style4], "NSParagraphStyle isEqual: works for different allowsDefaultTighteningForTruncation");
+  PASS([AUTORELEASE([style3 copy]) allowsDefaultTighteningForTruncation],
+    "a copy keeps allowsDefaultTighteningForTruncation");
+
   END_SET("NSParagraphStyle equality tests");
   
   

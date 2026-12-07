@@ -116,6 +116,7 @@ APPKIT_EXPORT_CLASS
   NSLineBreakMode _lineBreakMode;
   NSWritingDirection _baseDirection;
   int _headerLevel;
+  BOOL _allowsDefaultTighteningForTruncation;
 }
 
 + (NSParagraphStyle*) defaultParagraphStyle;
@@ -195,6 +196,13 @@ APPKIT_EXPORT_CLASS
 - (NSArray *) textLists;
 - (float) tighteningFactorForTruncation;
 #endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
+/**
+ * Whether text may be drawn tighter before it is truncated.  NO by
+ * default.  GNUstep keeps the value but doesn't tighten text.
+ */
+- (BOOL) allowsDefaultTighteningForTruncation;
+#endif
 
 @end
 
@@ -231,6 +239,9 @@ APPKIT_EXPORT_CLASS
 - (void) setTextBlocks: (NSArray *)blocks;
 - (void) setTextLists: (NSArray *)lists;
 - (void) setTighteningFactorForTruncation: (float)factor;
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
+- (void) setAllowsDefaultTighteningForTruncation: (BOOL)flag;
 #endif
 
 @end
