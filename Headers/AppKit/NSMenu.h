@@ -611,6 +611,13 @@ APPKIT_EXPORT_CLASS
 - (float)menuBarHeight;
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** Returns the size of the menu's view, laying out its items first where
+ * they have changed.  It doesn't include the window's border.
+ */
+- (NSSize) size;
+#endif
+
 - (BOOL) menuChangedMessagesEnabled;
 
 /** Return the NSView that is used for drawing

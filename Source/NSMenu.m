@@ -1259,6 +1259,15 @@ static BOOL menuBarVisible = YES;
   return [NSMenuView menuBarHeight];
 }
 
+- (NSSize) size
+{
+  if (_menu.needsSizing)
+    {
+      [self sizeToFit];
+    }
+  return [[self menuRepresentation] frame].size;
+}
+
 //
 // Setting the Representing Object
 //
