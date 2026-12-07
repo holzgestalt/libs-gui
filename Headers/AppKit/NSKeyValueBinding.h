@@ -167,6 +167,42 @@ APPKIT_EXPORT NSString *NSValueTransformerNameBindingOption;
 APPKIT_EXPORT NSString *NSValueTransformerBindingOption;
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_14, GS_API_LATEST)
+@class NSBindingSelectionMarker;
+
+/**
+ * The markers a controller gives a binding in place of a value.  The three
+ * markers are the same objects as NSMultipleValuesMarker,
+ * NSNoSelectionMarker and NSNotApplicableMarker.
+ */
+APPKIT_EXPORT_CLASS
+@interface NSBindingSelectionMarker : NSObject <NSCopying>
+
++ (NSBindingSelectionMarker *) multipleValuesSelectionMarker;
++ (NSBindingSelectionMarker *) noSelectionMarker;
++ (NSBindingSelectionMarker *) notApplicableSelectionMarker;
+
+/**
+ * Sets the placeholder for marker on binding of objects of class
+ * objectClass, where the binding's options give none.  A nil marker stands
+ * for a nil value.
+ */
++ (void) setDefaultPlaceholder: (id)placeholder
+                     forMarker: (NSBindingSelectionMarker *)marker
+                       onClass: (Class)objectClass
+                   withBinding: (NSString *)binding;
+
+/**
+ * Returns the placeholder set for marker on binding of objectClass or the
+ * nearest of its superclasses, or nil.
+ */
++ (id) defaultPlaceholderForMarker: (NSBindingSelectionMarker *)marker
+                           onClass: (Class)objectClass
+                       withBinding: (NSString *)binding;
+
+@end
+#endif
+
 #endif // OS_API_VERSION
 
 #endif // _GNUstep_H_NSKeyValueBinding

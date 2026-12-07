@@ -677,3 +677,110 @@ void GSBindingInvokeAction(NSString *targetKey, NSString *argumentKey,
     }
   [invocation invoke];
 }
+
+
+/* The markers are the constant strings in externs.m, so that existing
+ * comparisons with NSMultipleValuesMarker and the others still hold.
+ */
+@implementation NSBindingSelectionMarker
+
+static NSMutableDictionary *defaultPlaceholders = nil;
+static NSLock *defaultPlaceholdersLock = nil;
+
++ (void) initialize
+{
+  if (self == [NSBindingSelectionMarker class])
+    {
+      defaultPlaceholders = [[NSMutableDictionary alloc] init];
+      defaultPlaceholdersLock = [[NSLock alloc] init];
+    }
+}
+
++ (NSBindingSelectionMarker *) multipleValuesSelectionMarker
+{
+  return NSMultipleValuesMarker;
+}
+
++ (NSBindingSelectionMarker *) noSelectionMarker
+{
+  return NSNoSelectionMarker;
+}
+
++ (NSBindingSelectionMarker *) notApplicableSelectionMarker
+{
+  return NSNotApplicableMarker;
+}
+
+- (id) copyWithZone: (NSZone *)zone
+{
+  return RETAIN(self);
+}
+
+static NSString *
+placeholderKey(id marker, Class objectClass, NSString *binding)
+{
+  return [NSString stringWithFormat: @"%@ %@ %@",
+    NSStringFromClass(objectClass), binding,
+    marker == nil ? (id)@"<NIL>" : marker];
+}
+
++ (void) setDefaultPlaceholder: (id)placeholder
+                     forMarker: (NSBindingSelectionMarker *)marker
+                       onClass: (Class)objectClass
+                   withBinding: (NSString *)binding
+{
+  NSString *key = placeholderKey(marker, objectClass, binding);
+
+  [defaultPlaceholdersLock lock];
+  if (placeholder == nil)
+    {
+      [defaultPlaceholders removeObjectForKey: key];
+    }
+  else
+    {
+      [defaultPlaceholders setObject: placeholder forKey: key];
+    }
+  [defaultPlaceholdersLock unlock];
+}
+
++ (id) defaultPlaceholderForMarker: (NSBindingSelectionMarker *)marker
+                           onClass: (Class)objectClass
+                       withBinding: (NSString *)binding
+{
+  id placeholder = nil;
+
+  [defaultPlaceholdersLock lock];
+  while (objectClass != Nil && placeholder == nil)
+    {
+      placeholder = [defaultPlaceholders objectForKey:
+        placeholderKey(marker, objectClass, binding)];
+      objectClass = [objectClass superclass];
+    }
+  RETAIN(placeholder);
+  [defaultPlaceholdersLock unlock];
+  return AUTORELEASE(placeholder);
+}
+
+@end
+
+@implementation NSObject (NSPlaceholder)
+
++ (id) defaultPlaceholderForMarker: (id)marker
+                       withBinding: (NSString *)binding
+{
+  return [NSBindingSelectionMarker defaultPlaceholderForMarker: marker
+                                                       onClass: self
+                                                   withBinding: binding];
+}
+
++ (void) setDefaultPlaceholder: (id)placeholder
+                     forMarker: (id)marker
+                   withBinding: (NSString *)binding
+{
+  [NSBindingSelectionMarker setDefaultPlaceholder: placeholder
+                                        forMarker: marker
+                                          onClass: self
+                                      withBinding: binding];
+}
+
+@end
