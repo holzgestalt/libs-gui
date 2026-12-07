@@ -60,6 +60,9 @@
   RELEASE(_sublayers);
   RELEASE(_contents);
   RELEASE(_name);
+  RELEASE(_filters);
+  RELEASE(_backgroundFilters);
+  RELEASE(_compositingFilter);
   [super dealloc];
 }
 
@@ -277,6 +280,36 @@
 - (void) setContentsScale: (CGFloat)scale
 {
   _contentsScale = scale;
+}
+
+- (NSArray *) filters
+{
+  return _filters;
+}
+
+- (void) setFilters: (NSArray *)filters
+{
+  ASSIGNCOPY(_filters, filters);
+}
+
+- (NSArray *) backgroundFilters
+{
+  return _backgroundFilters;
+}
+
+- (void) setBackgroundFilters: (NSArray *)filters
+{
+  ASSIGNCOPY(_backgroundFilters, filters);
+}
+
+- (id) compositingFilter
+{
+  return _compositingFilter;
+}
+
+- (void) setCompositingFilter: (id)filter
+{
+  ASSIGN(_compositingFilter, filter);
 }
 
 - (NSString *) name

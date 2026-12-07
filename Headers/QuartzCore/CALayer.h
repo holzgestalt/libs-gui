@@ -72,6 +72,9 @@ typedef struct CGColor *CGColorRef;
   id _delegate;
   CALayer *_superlayer;
   NSMutableArray *_sublayers;
+  NSArray *_filters;
+  NSArray *_backgroundFilters;
+  id _compositingFilter;
 }
 
 /** Returns a new autoreleased layer. */
@@ -101,6 +104,11 @@ typedef struct CGColor *CGColorRef;
 @property CGFloat shadowRadius;
 @property (retain) id contents;
 @property CGFloat contentsScale;
+
+/* Filters, usually CIFilter objects.  They are kept, not applied. */
+@property (copy) NSArray *filters;
+@property (copy) NSArray *backgroundFilters;
+@property (retain) id compositingFilter;
 
 @property (copy) NSString *name;
 /** Not retained, as in Core Animation. */
