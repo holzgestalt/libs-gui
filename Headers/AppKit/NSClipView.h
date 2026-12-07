@@ -104,6 +104,17 @@ APPKIT_EXPORT_CLASS
  * Returns the constrained point that should be used for scrolling.
  */
 - (NSPoint)constrainScrollPoint:(NSPoint)proposedNewOrigin;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_9, GS_API_LATEST)
+/**
+ * Returns proposedBounds with its origin moved so that the clip view stays
+ * within the document and its content insets.  The clip view calls it
+ * whenever it scrolls or changes size, so a subclass can override it to
+ * change where scrolling may go, as in AppKit.  The size is returned as
+ * it is.  It replaces -constrainScrollPoint:, which it calls when the size
+ * is the clip view's own, so overriding either works.
+ */
+- (NSRect)constrainBoundsRect:(NSRect)proposedBounds;
+#endif
 
 /* Determining scrolling efficiency */
 /**

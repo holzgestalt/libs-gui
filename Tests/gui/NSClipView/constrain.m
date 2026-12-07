@@ -5,6 +5,21 @@
 #import <AppKit/NSClipView.h>
 #import <AppKit/NSView.h>
 
+/* Lets the document scroll only up to x = 200, through the newer method. */
+@interface LimitedClipView : NSClipView
+@end
+
+@implementation LimitedClipView
+- (NSRect) constrainBoundsRect: (NSRect)proposedBounds
+{
+  NSRect rect = [super constrainBoundsRect: proposedBounds];
+
+  if (rect.origin.x > 200)
+    rect.origin.x = 200;
+  return rect;
+}
+@end
+
 int
 main(int argc, const char **argv)
 {
@@ -40,6 +55,34 @@ main(int argc, const char **argv)
       PASS(NSEqualPoints([clip constrainScrollPoint: NSMakePoint(-50, -50)],
                          NSMakePoint(0, 0)),
         "constrainScrollPoint: clamps a negative point to zero");
+
+      PASS(NSEqualRects([clip constrainBoundsRect: NSMakeRect(600, -50, 100, 100)],
+                        NSMakeRect(400, 0, 100, 100)),
+        "constrainBoundsRect: clamps the origin like constrainScrollPoint:");
+      PASS(NSEqualRects([clip constrainBoundsRect: NSMakeRect(600, 600, 200, 250)],
+                        NSMakeRect(300, 250, 200, 250)),
+        "constrainBoundsRect: clamps for the proposed size and keeps it");
+
+      [clip setContentInsets: NSEdgeInsetsMake(10, 20, 30, 40)];
+      PASS(NSEqualPoints([clip constrainScrollPoint: NSMakePoint(-50, -50)],
+                         NSMakePoint(-20, -30)),
+        "content insets let the document scroll past its start");
+      PASS(NSEqualPoints([clip constrainScrollPoint: NSMakePoint(600, 600)],
+                         NSMakePoint(440, 410)),
+        "content insets let the document scroll past its end");
+      [clip setContentInsets: NSEdgeInsetsZero];
+
+      {
+        LimitedClipView *limited = AUTORELEASE([[LimitedClipView alloc]
+          initWithFrame: NSMakeRect(0, 0, 100, 100)]);
+        NSView *other = AUTORELEASE([[NSView alloc]
+          initWithFrame: NSMakeRect(0, 0, 500, 500)]);
+
+        [limited setDocumentView: other];
+        [limited scrollToPoint: NSMakePoint(350, 350)];
+        PASS(NSEqualPoints([limited bounds].origin, NSMakePoint(200, 350)),
+          "scrollToPoint: goes through a subclass's constrainBoundsRect:");
+      }
     }
   NS_HANDLER
     if ([[localException name] isEqualToString: NSInternalInconsistencyException]

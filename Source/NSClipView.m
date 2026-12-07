@@ -48,6 +48,9 @@
 @interface NSClipView (Private)
 - (void) _scrollToPoint: (NSPoint)aPoint;
 - (NSRect) _scrollableRect;
+- (NSPoint) _constrainOrigin: (NSPoint)proposedNewOrigin
+                     forSize: (NSSize)size;
+- (NSPoint) _constrainedOrigin: (NSPoint)proposedNewOrigin;
 @end
 
 /*
@@ -226,7 +229,7 @@ static inline NSRect integralRect (NSRect rect, NSView *view)
 
 - (void) scrollToPoint: (NSPoint)aPoint
 {
-  [self setBoundsOrigin: [self constrainScrollPoint: aPoint]];
+  [self setBoundsOrigin: [self _constrainedOrigin: aPoint]];
   [self resetCursorRects];
 }
 
@@ -389,52 +392,27 @@ static inline NSRect integralRect (NSRect rect, NSView *view)
  */
 - (NSPoint) constrainScrollPoint: (NSPoint)proposedNewOrigin
 {
-  NSRect	documentFrame;
-  NSPoint	new = proposedNewOrigin;
+  return [self _constrainOrigin: proposedNewOrigin forSize: _bounds.size];
+}
 
-  if (_documentView == nil)
+/**<p>Returns <var>proposedBounds</var> with its origin moved so that the
+ * clip view stays within the document and its content insets.  The size
+ * is returned unchanged.</p>
+ * <p>See Also: -constrainScrollPoint:</p>
+ */
+- (NSRect) constrainBoundsRect: (NSRect)proposedBounds
+{
+  if (NSEqualSizes(proposedBounds.size, _bounds.size))
     {
-      return _bounds.origin;
+      /* For subclasses that override the older method. */
+      proposedBounds.origin = [self constrainScrollPoint: proposedBounds.origin];
     }
-  
-  documentFrame = [self _scrollableRect];
-  if (documentFrame.size.width <= _bounds.size.width)
+  else
     {
-      new.x = documentFrame.origin.x;
+      proposedBounds.origin = [self _constrainOrigin: proposedBounds.origin
+                                             forSize: proposedBounds.size];
     }
-  else if (proposedNewOrigin.x <= documentFrame.origin.x)
-    {
-      new.x = documentFrame.origin.x;
-    }
-  else if (proposedNewOrigin.x + _bounds.size.width >= NSMaxX(documentFrame))
-    {
-      new.x = NSMaxX(documentFrame) - _bounds.size.width;
-    }
-
-  if (documentFrame.size.height <= _bounds.size.height)
-    {
-      new.y = documentFrame.origin.y;
-    }
-  else if (proposedNewOrigin.y <= documentFrame.origin.y)
-    {
-      new.y = documentFrame.origin.y;
-    }
-  else if (proposedNewOrigin.y + _bounds.size.height >= NSMaxY(documentFrame))
-    {
-      new.y = NSMaxY(documentFrame) - _bounds.size.height;
-    }
-
-  /* Make it an integer coordinate in device space - this is to make
-     sure that when the coordinates are changed and we need to copy to
-     do the scrolling, the difference is an integer and so we can copy
-     the image translating it by an integer in device space - and not
-     by a float. */
-  
-  new = [self convertPoint: new  toView: nil];
-  new.x = GSRoundTowardsInfinity(new.x);
-  new.y = GSRoundTowardsInfinity(new.y);
-  new = [self convertPoint: new  fromView: nil];
-  return new;
+  return proposedBounds;
 }
 
 /**<p>Returns the document rectangle.</p>
@@ -517,7 +495,7 @@ static inline NSRect integralRect (NSRect rect, NSView *view)
   new.x = _bounds.origin.x + delta.x;
   new.y = _bounds.origin.y + delta.y;
 
-  new = [self constrainScrollPoint: new];
+  new = [self _constrainedOrigin: new];
   if (NSEqualPoints(new, _bounds.origin))
     return NO;
 
@@ -558,14 +536,14 @@ static inline NSRect integralRect (NSRect rect, NSView *view)
 - (void) setFrameSize: (NSSize)aSize
 {
   [super setFrameSize: aSize];
-  [self setBoundsOrigin: [self constrainScrollPoint: _bounds.origin]];
+  [self setBoundsOrigin: [self _constrainedOrigin: _bounds.origin]];
   [_super_view reflectScrolledClipView: self];
 }
 
 - (void) setFrameOrigin: (NSPoint)aPoint
 {
   [super setFrameOrigin: aPoint];
-  [self setBoundsOrigin: [self constrainScrollPoint: _bounds.origin]];
+  [self setBoundsOrigin: [self _constrainedOrigin: _bounds.origin]];
   [_super_view reflectScrolledClipView: self];
 }
 
@@ -585,7 +563,7 @@ static inline NSRect integralRect (NSRect rect, NSView *view)
 
   if (changedOrigin || changedSize) 
     {
-      NSPoint proposedPoint = [self constrainScrollPoint: _bounds.origin];
+      NSPoint proposedPoint = [self _constrainedOrigin: _bounds.origin];
       [self setBoundsOrigin: proposedPoint];
       [_super_view reflectScrolledClipView: self];
     }
@@ -895,6 +873,68 @@ static inline NSRect integralRect (NSRect rect, NSView *view)
 @end
 
 @implementation NSClipView (Private)
+
+/* The origin closest to proposedNewOrigin at which bounds of the given
+ * size stay within the document and its content insets. */
+- (NSPoint) _constrainOrigin: (NSPoint)proposedNewOrigin
+                     forSize: (NSSize)size
+{
+  NSRect	documentFrame;
+  NSPoint	new = proposedNewOrigin;
+
+  if (_documentView == nil)
+    {
+      return _bounds.origin;
+    }
+
+  documentFrame = [self _scrollableRect];
+  if (documentFrame.size.width <= size.width)
+    {
+      new.x = documentFrame.origin.x;
+    }
+  else if (proposedNewOrigin.x <= documentFrame.origin.x)
+    {
+      new.x = documentFrame.origin.x;
+    }
+  else if (proposedNewOrigin.x + size.width >= NSMaxX(documentFrame))
+    {
+      new.x = NSMaxX(documentFrame) - size.width;
+    }
+
+  if (documentFrame.size.height <= size.height)
+    {
+      new.y = documentFrame.origin.y;
+    }
+  else if (proposedNewOrigin.y <= documentFrame.origin.y)
+    {
+      new.y = documentFrame.origin.y;
+    }
+  else if (proposedNewOrigin.y + size.height >= NSMaxY(documentFrame))
+    {
+      new.y = NSMaxY(documentFrame) - size.height;
+    }
+
+  /* Make it an integer coordinate in device space - this is to make
+     sure that when the coordinates are changed and we need to copy to
+     do the scrolling, the difference is an integer and so we can copy
+     the image translating it by an integer in device space - and not
+     by a float. */
+  
+  new = [self convertPoint: new  toView: nil];
+  new.x = GSRoundTowardsInfinity(new.x);
+  new.y = GSRoundTowardsInfinity(new.y);
+  new = [self convertPoint: new  fromView: nil];
+  return new;
+}
+
+/* Goes through -constrainBoundsRect:, so a subclass's override applies. */
+- (NSPoint) _constrainedOrigin: (NSPoint)proposedNewOrigin
+{
+  NSRect proposed = _bounds;
+
+  proposed.origin = proposedNewOrigin;
+  return [self constrainBoundsRect: proposed].origin;
+}
 
 /* The document's frame grown by the content insets: how far the clip
  * view's bounds can be scrolled. */
