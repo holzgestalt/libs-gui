@@ -25,31 +25,134 @@
    Boston, MA 02110-1301, USA.
  */ 
 
-#import <AppKit/NSAnimationContext.h>
+#import <objc/runtime.h>
 
-static NSAnimationContext *_currentContext = nil;
+#import <Foundation/NSArray.h>
+#import <Foundation/NSDictionary.h>
+#import <Foundation/NSInvocation.h>
+#import <Foundation/NSMethodSignature.h>
+#import <Foundation/NSProxy.h>
+#import <Foundation/NSString.h>
+#import <Foundation/NSThread.h>
+
+#import <AppKit/NSAnimationContext.h>
+#import <AppKit/NSView.h>
+#import <AppKit/NSWindow.h>
+
+static NSString *GSAnimationContextStackKey = @"GSAnimationContextStack";
+static void *GSAnimationsKey = &GSAnimationsKey;
+
+/* The thread's stack of contexts.  The first is the thread's own context,
+ * used outside any group. */
+static NSMutableArray *
+contextStack(void)
+{
+  NSMutableDictionary *dict = [[NSThread currentThread] threadDictionary];
+  NSMutableArray *stack = [dict objectForKey: GSAnimationContextStackKey];
+
+  if (stack == nil)
+    {
+      NSAnimationContext *base = [NSAnimationContext new];
+
+      stack = [NSMutableArray arrayWithObject: base];
+      RELEASE(base);
+      [dict setObject: stack forKey: GSAnimationContextStackKey];
+    }
+  return stack;
+}
 
 @implementation NSAnimationContext : NSObject
 
-// Begin and end grouping
+- (id) init
+{
+  if ((self = [super init]) != nil)
+    {
+      _duration = 0.25;
+    }
+  return self;
+}
+
+- (void) dealloc
+{
+  RELEASE((id)_completionHandler);
+  [super dealloc];
+}
+
 + (void) beginGrouping
 {
+  NSAnimationContext *context = [self new];
+
+  [contextStack() addObject: context];
+  RELEASE(context);
+}
+
++ (void) _callCompletionHandler: (id)handler
+{
+  GSAnimationContextCompletionHandler h
+    = (GSAnimationContextCompletionHandler)handler;
+
+  CALL_BLOCK_NO_ARGS(h);
 }
 
 + (void) endGrouping
 {
+  NSMutableArray *stack = contextStack();
+  NSAnimationContext *context;
+  id handler;
+
+  if ([stack count] < 2)
+    {
+      NSLog(@"+[NSAnimationContext endGrouping] without +beginGrouping");
+      return;
+    }
+  context = [stack lastObject];
+  /* Nothing is animated, so the group is done once it ends.  Like
+   * Cocoa's, the handler is called later, never from within this call. */
+  handler = (id)[context completionHandler];
+  if (handler != nil)
+    {
+      [self performSelector: @selector(_callCompletionHandler:)
+                 withObject: handler
+                 afterDelay: 0.0];
+    }
+  [stack removeLastObject];
 }
 
-// Retrieve current context
-+ (NSAnimationContext *)currentContext
++ (NSAnimationContext *) currentContext
 {
-  return _currentContext;
+  return [contextStack() lastObject];
 }
 
-// run
-+ (void)runAnimationGroup: (GSAnimationContextChanges)changes
-        completionHandler: (GSAnimationContextCompletionHandler)completionHandler
++ (void) runAnimationGroup: (GSAnimationContextChanges)changes
+         completionHandler: (GSAnimationContextCompletionHandler)completionHandler
 {
+  NSAnimationContext *context;
+
+  [self beginGrouping];
+  context = [self currentContext];
+  if (completionHandler != NULL)
+    {
+      [context setCompletionHandler: completionHandler];
+    }
+  if (changes != NULL)
+    {
+      NS_DURING
+        {
+          CALL_BLOCK(changes, context);
+        }
+      NS_HANDLER
+        {
+          [self endGrouping];
+          [localException raise];
+        }
+      NS_ENDHANDLER
+    }
+  [self endGrouping];
+}
+
++ (void) runAnimationGroup: (GSAnimationContextChanges)changes
+{
+  [self runAnimationGroup: changes completionHandler: NULL];
 }
 
 // Properties...
@@ -68,9 +171,23 @@ static NSAnimationContext *_currentContext = nil;
   return _completionHandler;
 }
 
-- (void) setCompletionHandler: (GSAnimationContextCompletionHandler) completionHandler
+- (void) setCompletionHandler: (GSAnimationContextCompletionHandler)completionHandler
 {
-  _completionHandler = completionHandler;
+  id old = (id)_completionHandler;
+
+  _completionHandler = (GSAnimationContextCompletionHandler)
+    [(id)completionHandler copy];
+  RELEASE(old);
+}
+
+- (BOOL) allowsImplicitAnimation
+{
+  return _allowsImplicitAnimation;
+}
+
+- (void) setAllowsImplicitAnimation: (BOOL)flag
+{
+  _allowsImplicitAnimation = flag;
 }
 
 - (void *) timingFunction
@@ -84,3 +201,157 @@ static NSAnimationContext *_currentContext = nil;
 
 @end
 
+/* What -animator returns: a proxy that passes every message on to its
+ * target, which takes the new values at once. */
+@interface GSAnimatorProxy : NSProxy
+{
+  id _target;
+}
+- (id) initWithTarget: (id)target;
+@end
+
+@implementation GSAnimatorProxy
+
+- (id) initWithTarget: (id)target
+{
+  ASSIGN(_target, target);
+  return self;
+}
+
+- (void) dealloc
+{
+  RELEASE(_target);
+  [super dealloc];
+}
+
+- (id) animator
+{
+  return self;
+}
+
+- (NSMethodSignature *) methodSignatureForSelector: (SEL)aSelector
+{
+  return [_target methodSignatureForSelector: aSelector];
+}
+
+- (void) forwardInvocation: (NSInvocation *)anInvocation
+{
+  [anInvocation invokeWithTarget: _target];
+}
+
+- (BOOL) respondsToSelector: (SEL)aSelector
+{
+  return [_target respondsToSelector: aSelector];
+}
+
+- (BOOL) isKindOfClass: (Class)aClass
+{
+  return [_target isKindOfClass: aClass];
+}
+
+- (BOOL) isMemberOfClass: (Class)aClass
+{
+  return [_target isMemberOfClass: aClass];
+}
+
+- (BOOL) conformsToProtocol: (Protocol *)aProtocol
+{
+  return [_target conformsToProtocol: aProtocol];
+}
+
+- (NSString *) description
+{
+  return [NSString stringWithFormat: @"<%@: %p> for %@",
+    NSStringFromClass(object_getClass(self)), self, _target];
+}
+
+@end
+
+static id
+animatorFor(id object)
+{
+  return AUTORELEASE([[GSAnimatorProxy alloc] initWithTarget: object]);
+}
+
+static NSDictionary *
+animationsOf(id object)
+{
+  NSDictionary *animations = objc_getAssociatedObject(object, GSAnimationsKey);
+
+  return animations != nil ? animations : [NSDictionary dictionary];
+}
+
+static void
+setAnimationsOf(id object, NSDictionary *animations)
+{
+  objc_setAssociatedObject(object, GSAnimationsKey, animations,
+                           OBJC_ASSOCIATION_COPY);
+}
+
+static id
+animationOf(id object, NSString *key)
+{
+  id animation = [objc_getAssociatedObject(object, GSAnimationsKey)
+                   objectForKey: key];
+
+  return animation != nil ? animation
+    : [[object class] defaultAnimationForKey: key];
+}
+
+@implementation NSView (NSAnimatablePropertyContainer)
+
+- (id) animator
+{
+  return animatorFor(self);
+}
+
+- (NSDictionary *) animations
+{
+  return animationsOf(self);
+}
+
+- (void) setAnimations: (NSDictionary *)animations
+{
+  setAnimationsOf(self, animations);
+}
+
+- (id) animationForKey: (NSString *)key
+{
+  return animationOf(self, key);
+}
+
++ (id) defaultAnimationForKey: (NSString *)key
+{
+  return nil;
+}
+
+@end
+
+@implementation NSWindow (NSAnimatablePropertyContainer)
+
+- (id) animator
+{
+  return animatorFor(self);
+}
+
+- (NSDictionary *) animations
+{
+  return animationsOf(self);
+}
+
+- (void) setAnimations: (NSDictionary *)animations
+{
+  setAnimationsOf(self, animations);
+}
+
+- (id) animationForKey: (NSString *)key
+{
+  return animationOf(self, key);
+}
+
++ (id) defaultAnimationForKey: (NSString *)key
+{
+  return nil;
+}
+
+@end

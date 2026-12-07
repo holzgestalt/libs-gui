@@ -33,6 +33,7 @@
 #ifndef _GNUstep_H_NSView
 #define _GNUstep_H_NSView
 #import <AppKit/AppKitDefines.h>
+#import <AppKit/NSAnimationContext.h>
 
 #import <AppKit/NSAppearance.h>
 #import <AppKit/NSGraphicsContext.h>
@@ -891,5 +892,8 @@ APPKIT_EXPORT NSString *NSViewFrameDidChangeNotification;
 APPKIT_EXPORT NSString *NSViewBoundsDidChangeNotification;
 APPKIT_EXPORT NSString *NSViewFocusDidChangeNotification;
 APPKIT_EXPORT NSString *NSViewGlobalFrameDidChangeNotification;
+
+@interface NSView (NSAnimatablePropertyContainer) <NSAnimatablePropertyContainer>
+@end
 
 #endif // _GNUstep_H_NSView

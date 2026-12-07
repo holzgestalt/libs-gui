@@ -40,6 +40,7 @@
 #import <AppKit/NSGraphicsContext.h>
 #import <AppKit/NSResponder.h>
 #import <AppKit/NSAppearance.h>
+#import <AppKit/NSAnimationContext.h>
 #import <AppKit/NSUserInterfaceItemIdentification.h>
 
 @class NSArray;
@@ -1060,5 +1061,8 @@ APPKIT_EXPORT NSString *NSWindowWillBeginSheetNotification;
 APPKIT_EXPORT NSString *NSWindowWillCloseNotification;
 APPKIT_EXPORT NSString *NSWindowWillMiniaturizeNotification;
 APPKIT_EXPORT NSString *NSWindowWillMoveNotification;
+
+@interface NSWindow (NSAnimatablePropertyContainer) <NSAnimatablePropertyContainer>
+@end
 
 #endif /* _GNUstep_H_NSWindow */

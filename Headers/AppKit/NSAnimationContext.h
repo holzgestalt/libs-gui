@@ -34,34 +34,83 @@
 #import <Foundation/NSDate.h>
 
 @class NSAnimationContext;
+@class NSDictionary;
+@class NSString;
 
 DEFINE_BLOCK_TYPE_NO_ARGS(GSAnimationContextCompletionHandler, void);
 DEFINE_BLOCK_TYPE(GSAnimationContextChanges, void, NSAnimationContext*);
+
+/**
+ * Adopted by objects whose properties can be changed through an animator
+ * proxy, NSView and NSWindow among them.
+ */
+@protocol NSAnimatablePropertyContainer
+/**
+ * Returns a proxy for the receiver.  Messages sent to it go to the
+ * receiver.  GNUstep doesn't animate: a property set through the
+ * proxy takes its new value at once, within the current
+ * NSAnimationContext group.
+ */
+- (id) animator;
+
+/** Returns the animations set for the receiver's keys. */
+- (NSDictionary *) animations;
+
+/** Sets the animations to use for the receiver's keys. */
+- (void) setAnimations: (NSDictionary *)animations;
+
+/**
+ * Returns the animation for key: the one in -animations, otherwise
+ * +defaultAnimationForKey:.
+ */
+- (id) animationForKey: (NSString *)key;
+
+/** Returns the default animation for key.  GNUstep returns nil. */
++ (id) defaultAnimationForKey: (NSString *)key;
+@end
 
 APPKIT_EXPORT_CLASS
 @interface NSAnimationContext : NSObject
 {
   NSTimeInterval _duration;
   GSAnimationContextCompletionHandler _completionHandler;
+  BOOL _allowsImplicitAnimation;
 }
 
-// Begin and end grouping
+/** Starts a new group, which becomes the current context. */
 + (void) beginGrouping;
+
+/**
+ * Ends the current group.  Its completion handler is called from the
+ * run loop.
+ */
 + (void) endGrouping;
 
-// Retrieve current context
-+ (NSAnimationContext *)currentContext;
+/**
+ * Returns the context of the current group.  Outside any group, this is
+ * the thread's own context.
+ */
++ (NSAnimationContext *) currentContext;
 
-// run
-+ (void)runAnimationGroup: (GSAnimationContextChanges)changes
-  completionHandler: (GSAnimationContextCompletionHandler)completionHandler;
+/**
+ * Calls changes in a new group, with that group's context, then ends the
+ * group.  completionHandler is called from the run loop afterwards.
+ */
++ (void) runAnimationGroup: (GSAnimationContextChanges)changes
+         completionHandler: (GSAnimationContextCompletionHandler)completionHandler;
+
+/** Like -runAnimationGroup:completionHandler: without a handler. */
++ (void) runAnimationGroup: (GSAnimationContextChanges)changes;
 
 // Properties...
 - (void) setDuration: (NSTimeInterval)duration;
 - (NSTimeInterval) duration;
-				      
+
 - (GSAnimationContextCompletionHandler) completionHandler;
-- (void) setCompletionHandler: (GSAnimationContextCompletionHandler) completionHandler;
+- (void) setCompletionHandler: (GSAnimationContextCompletionHandler)completionHandler;
+
+- (BOOL) allowsImplicitAnimation;
+- (void) setAllowsImplicitAnimation: (BOOL)flag;
 
 @end
 
