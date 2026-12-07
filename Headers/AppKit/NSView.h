@@ -263,9 +263,9 @@ PACKAGE_SCOPE
                    with: (NSView*)newView;
 - (void) sortSubviewsUsingFunction: (NSComparisonResult (*)(id ,id ,void*))compare
 			   context: (void*)context;
-- (NSArray*) subviews;
+- (GS_GENERIC_CLASS(NSArray, GS_KINDOF(NSView))*) subviews;
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
-- (void) setSubviews: (NSArray *)newSubviews;
+- (void) setSubviews: (GS_GENERIC_CLASS(NSArray, NSView*) *)newSubviews;
 #endif
 - (NSView*) superview;
 - (NSWindow*) window;
