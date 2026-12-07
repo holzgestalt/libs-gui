@@ -75,7 +75,7 @@ APPKIT_EXPORT_CLASS
  * and visible area management. Returns nil if no document view is
  * currently set for this clip view.
  */
-- (id)documentView;
+- (GS_KINDOF(NSView))documentView;
 
 /* Scrolling */
 /**

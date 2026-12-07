@@ -107,7 +107,7 @@ APPKIT_EXPORT_CLASS
 - (void)setContentView:(NSClipView*)aView;
 - (NSClipView*)contentView;
 - (void)setDocumentView:(NSView*)aView;
-- (id)documentView;
+- (GS_KINDOF(NSView))documentView;
 - (void)setDocumentCursor:(NSCursor*)aCursor;
 - (NSCursor*)documentCursor;
 
