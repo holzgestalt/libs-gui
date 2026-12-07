@@ -34,6 +34,7 @@
 #import <AppKit/NSGraphicsContext.h>
 #import <Foundation/NSBundle.h>
 #import <AppKit/NSBitmapImageRep.h>
+#import <AppKit/NSCustomImageRep.h>
 #if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
 #import <AppKit/NSFont.h>
 #endif
@@ -240,6 +241,17 @@ APPKIT_EXPORT_CLASS
  *  first and then in the usual images directories.
  */
 + (id) imageNamed: (NSString*)aName;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_8, GS_API_LATEST)
+/** Returns an image of the given size that is drawn by calling
+ * drawingHandler with the destination rectangle each time the image is
+ * drawn, so it is drawn again for each size and appearance.  See
+ * -[NSCustomImageRep initWithSize:flipped:drawingHandler:].
+ */
++ (instancetype) imageWithSize: (NSSize)size
+                       flipped: (BOOL)drawingHandlerShouldBeCalledWithFlippedContext
+                drawingHandler: (GSImageDrawingHandler)drawingHandler;
+#endif
 
 #if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
 /** Looks up a GNUstep system symbol by name. Unknown names return nil. */

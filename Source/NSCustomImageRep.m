@@ -34,6 +34,7 @@
 #import "AppKit/NSView.h"
 #import "AppKit/NSColor.h"
 #import "AppKit/DPSOperators.h"
+#import "AppKit/NSAffineTransform.h"
 
 /** <p>TODO : Desciption</p>
  */
@@ -56,9 +57,52 @@
   return self;
 }
 
+- (id) initWithSize: (NSSize)size
+            flipped: (BOOL)drawingHandlerShouldBeCalledWithFlippedContext
+     drawingHandler: (GSImageDrawingHandler)drawingHandler
+{
+  if (!(self = [super init]))
+    return nil;
+
+  _drawingHandler = [drawingHandler copy];
+  _drawingHandlerFlipped = drawingHandlerShouldBeCalledWithFlippedContext;
+  [self setSize: size];
+  return self;
+}
+
 - (void) dealloc
 {
+  RELEASE(_drawingHandler);
   [super dealloc];
+}
+
+- (GSImageDrawingHandler) drawingHandler
+{
+  return _drawingHandler;
+}
+
+/* Calls the drawing handler with dstRect, flipping the coordinates around
+ * dstRect first if the handler wants that.
+ */
+- (BOOL) _drawWithHandlerInRect: (NSRect)dstRect
+{
+  NSGraphicsContext *ctxt = GSCurrentContext();
+  NSAffineTransform *ctm = nil;
+  BOOL ok;
+
+  if (_drawingHandlerFlipped)
+    {
+      ctm = GSCurrentCTM(ctxt);
+      DPStranslate(ctxt, 0, NSMinY(dstRect) + NSMaxY(dstRect));
+      DPSscale(ctxt, 1, -1);
+    }
+  ok = CALL_BLOCK_RET(((GSImageDrawingHandler)_drawingHandler), BOOL,
+                      dstRect);
+  if (ctm != nil)
+    {
+      GSSetCTM(ctxt, ctm);
+    }
+  return ok;
 }
 
 /** <p>Returns the NSCustomImageRep's delegate.</p>
@@ -80,6 +124,12 @@
 
 - (BOOL) draw
 {
+  if (_drawingHandler != nil)
+    {
+      NSRect rect = {NSZeroPoint, _size};
+
+      return [self _drawWithHandlerInRect: rect];
+    }
   [_delegate performSelector: _selector withObject: self];
   return YES;
 }
@@ -94,6 +144,13 @@
   BOOL ok, reset;
   NSGraphicsContext *ctxt;
   NSAffineTransform *ctm = nil;
+
+  if (_drawingHandler != nil)
+    {
+      NSRect rect = {aPoint, _size};
+
+      return [self _drawWithHandlerInRect: rect];
+    }
 
   // if both are zero and the delegate isn't set, return no.
   if (_size.width == 0 && _size.height == 0 && _delegate == nil)
@@ -123,6 +180,13 @@
 
   NSDebugLLog(@"NSImage", @"Drawing in rect (%f %f %f %f)\n", 
 	      NSMinX(aRect), NSMinY(aRect), NSWidth(aRect), NSHeight(aRect));
+
+  /* The handler draws into the destination rectangle itself, unscaled, as
+     on OS X. */
+  if (_drawingHandler != nil)
+    {
+      return [self _drawWithHandlerInRect: aRect];
+    }
 
   // if both are zero and the delegate isn't set.
   if (_size.width == 0 && _size.height == 0 && _delegate == nil)

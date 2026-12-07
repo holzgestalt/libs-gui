@@ -33,6 +33,13 @@
 
 #import <AppKit/NSImageRep.h>
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_8, GS_API_LATEST)
+/** Draws an image into dstRect, in the current graphics context.  Returns
+ * YES if it drew the image.
+ */
+DEFINE_BLOCK_TYPE(GSImageDrawingHandler, BOOL, NSRect);
+#endif
+
 /**
  * NSCustomImageRep provides a flexible way to create custom image representations
  * by delegating the actual drawing to another object. Instead of storing bitmap
@@ -61,6 +68,8 @@ APPKIT_EXPORT_CLASS
   // Attributes
   id  _delegate;
   SEL _selector;
+  id _drawingHandler;
+  BOOL _drawingHandlerFlipped;
 }
 
 /**
@@ -113,6 +122,24 @@ APPKIT_EXPORT_CLASS
  * Returns the selector for the delegate's drawing method.
  */
 - (SEL)drawSelector;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_8, GS_API_LATEST)
+/**
+ * Initializes an image representation of the given size that draws by
+ * calling drawingHandler with the destination rectangle each time it is
+ * drawn.  If drawingHandlerShouldBeCalledWithFlippedContext is YES, the
+ * coordinates are flipped for the handler, with the origin at the top left
+ * of the destination rectangle.  The handler is copied.
+ */
+- (id) initWithSize: (NSSize)size
+            flipped: (BOOL)drawingHandlerShouldBeCalledWithFlippedContext
+     drawingHandler: (GSImageDrawingHandler)drawingHandler;
+
+/** Returns the drawing handler, or nil if the receiver draws through a
+ * delegate.
+ */
+- (GSImageDrawingHandler) drawingHandler;
+#endif
 
 @end
 

@@ -674,6 +674,22 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
     }
 }
 
++ (instancetype) imageWithSize: (NSSize)size
+                       flipped: (BOOL)drawingHandlerShouldBeCalledWithFlippedContext
+                drawingHandler: (GSImageDrawingHandler)drawingHandler
+{
+  NSImage *image = [[self alloc] initWithSize: size];
+  NSCustomImageRep *rep;
+
+  rep = [[NSCustomImageRep alloc]
+    initWithSize: size
+         flipped: drawingHandlerShouldBeCalledWithFlippedContext
+  drawingHandler: drawingHandler];
+  [image addRepresentation: rep];
+  RELEASE(rep);
+  return AUTORELEASE(image);
+}
+
 + (id) imageNamed: (NSString *)aName
 {
   NSImage   *image;
