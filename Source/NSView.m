@@ -5685,6 +5685,22 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
   return NSMakeSize(NSViewNoIntrinsicMetric, NSViewNoIntrinsicMetric);
 }
 
+- (NSSize) fittingSize
+{
+  NSSize intrinsic = [self intrinsicContentSize];
+  NSSize size = [self frame].size;
+
+  if (intrinsic.width != NSViewNoIntrinsicMetric)
+    {
+      size.width = intrinsic.width;
+    }
+  if (intrinsic.height != NSViewNoIntrinsicMetric)
+    {
+      size.height = intrinsic.height;
+    }
+  return size;
+}
+
 /** Tells the layout that -intrinsicContentSize may return a new size, so the
     window lays out again before it next draws.  Controls call this when their
     cell changes.  The next pass reads the intrinsic size of every constraint

@@ -777,6 +777,18 @@ PACKAGE_SCOPE
 
 - (void) invalidateIntrinsicContentSize;
 
+/** <p>Returns the size the view would like to have.</p>
+ * <p>Unlike OS X, GNUstep doesn't solve the constraints of the view and its
+ * subviews for their smallest size.  It returns the view's intrinsic
+ * content size, and its current width or height where it has no intrinsic
+ * width or height.</p>
+ */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (readonly) NSSize fittingSize;
+#else
+- (NSSize) fittingSize;
+#endif
+
 #if GS_HAS_DECLARED_PROPERTIES
 @property (readonly) CGFloat baselineOffsetFromBottom;
 #else
