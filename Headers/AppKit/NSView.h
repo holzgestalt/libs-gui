@@ -41,6 +41,9 @@
 #import <AppKit/NSUserInterfaceItemIdentification.h>
 #import <AppKit/NSUserInterfaceLayout.h>
 #import <AppKit/NSLayoutConstraint.h>
+#if !defined(__APPLE__)
+#import <QuartzCore/CALayer.h>
+#endif
 
 @class NSArray;
 @class NSAttributedString;
@@ -895,5 +898,30 @@ APPKIT_EXPORT NSString *NSViewGlobalFrameDidChangeNotification;
 
 @interface NSView (NSAnimatablePropertyContainer) <NSAnimatablePropertyContainer>
 @end
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/**
+ * Layers, for code written for macOS.  GNUstep's views draw without layers:
+ * a view's layer only keeps the values it is given, and nothing is drawn
+ * from it.  See CALayer.
+ */
+@interface NSView (CALayer)
+/** Setting it makes the view's layer with -makeBackingLayer if it has
+ * none, and clearing it removes the layer.
+ */
+@property BOOL wantsLayer;
+/** The view's layer, nil unless wantsLayer is set or a layer was given. */
+@property (retain) CALayer *layer;
+/** Returns a new layer for the view.  Override it to use another class. */
+- (CALayer *) makeBackingLayer;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_8, GS_API_LATEST)
+/** Returns NO: views always draw with -drawRect:. */
+@property (readonly) BOOL wantsUpdateLayer;
+/** Does nothing; it is never called. */
+- (void) updateLayer;
+@property BOOL canDrawSubviewsIntoLayer;
+#endif
+@end
+#endif
 
 #endif // _GNUstep_H_NSView

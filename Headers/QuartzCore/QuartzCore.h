@@ -25,8 +25,9 @@
 */
 
 /* Code written for macOS often includes <QuartzCore/QuartzCore.h> without
- * needing much of it.  GNUstep's views have no layers, so Core Animation and
- * Core Image aren't here.
+ * needing much of it.  GNUstep's views draw without layers, so of Core
+ * Animation there is only a CALayer that keeps its values, and Core Image
+ * isn't here.
  */
 
 #if defined(__APPLE__)
@@ -37,6 +38,7 @@
 #define _GNUstep_H_QUARTZCORE
 
 #import <Foundation/Foundation.h>
+#import <QuartzCore/CALayer.h>
 #include <time.h>
 
 /** Returns the seconds of a clock that runs steadily and is never set, to

@@ -791,7 +791,7 @@ PACKAGE_SCOPE
 /*
  * Accessing the content view
  */
-- (id) contentView;
+- (GS_KINDOF(NSView)) contentView;
 - (void) setContentView: (NSView*)aView;
 - (void) setBackgroundColor: (NSColor*)color;
 - (NSColor*) backgroundColor;

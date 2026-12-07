@@ -44,6 +44,7 @@ libgnustep-gui_C_FILES =
 
 # The Objective-C source files to be compiled
 libgnustep-gui_OBJC_FILES = Functions.m \
+CALayer.m \
 NSAccessibility.m \
 NSAccessibilityCustomAction.m \
 NSAccessibilityCustomRotor.m \
@@ -408,7 +409,8 @@ CARBON_HEADERS = \
 Carbon.h
 
 QUARTZCORE_HEADERS = \
-QuartzCore.h
+QuartzCore.h \
+CALayer.h
 
 UNIFORMTYPEIDENTIFIERS_HEADERS = \
 UniformTypeIdentifiers.h \

@@ -195,7 +195,7 @@ APPKIT_EXPORT_CLASS
 /**
  *  Returns the view contained within the box.
  */
-- (id)contentView;
+- (GS_KINDOF(NSView))contentView;
 
 /**
  *  Returns the margins applied to the content view.

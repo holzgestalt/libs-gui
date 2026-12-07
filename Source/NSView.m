@@ -81,6 +81,7 @@ id<GSNativeViewPeer> GSNativeViewPeerForView(NSView *view)
 { return [nativeViewPeers objectForKey:view]; }
 
 #include <math.h>
+#import <objc/runtime.h>
 #include <float.h>
 
 #import <Foundation/NSString.h>
@@ -6224,4 +6225,90 @@ cmpFrame(id view1, id view2, void *context)
 
 @implementation NSView (GSNativeViewLifecycle)
 - (void)nativeViewPeerDidChange {}
+@end
+
+/* Layers are kept as associated objects, so that NSView needs no new
+ * instance variables.
+ */
+static char GSViewLayerKey;
+static char GSViewWantsLayerKey;
+static char GSViewDrawsSubviewsIntoLayerKey;
+
+@implementation NSView (CALayer)
+
+- (BOOL) wantsLayer
+{
+  return [objc_getAssociatedObject(self, &GSViewWantsLayerKey) boolValue];
+}
+
+- (void) setWantsLayer: (BOOL)flag
+{
+  if (flag == [self wantsLayer])
+    {
+      return;
+    }
+  objc_setAssociatedObject(self, &GSViewWantsLayerKey,
+    flag ? [NSNumber numberWithBool: YES] : nil,
+    OBJC_ASSOCIATION_RETAIN);
+  if (flag)
+    {
+      if ([self layer] == nil)
+        {
+          CALayer *layer = [self makeBackingLayer];
+
+          [layer setFrame: [self frame]];
+          [layer setDelegate: self];
+          [self setLayer: layer];
+        }
+    }
+  else
+    {
+      [self setLayer: nil];
+    }
+}
+
+- (CALayer *) layer
+{
+  return objc_getAssociatedObject(self, &GSViewLayerKey);
+}
+
+- (void) setLayer: (CALayer *)layer
+{
+  CALayer *old = [self layer];
+
+  if ([old delegate] == self)
+    {
+      [old setDelegate: nil];
+    }
+  objc_setAssociatedObject(self, &GSViewLayerKey, layer,
+    OBJC_ASSOCIATION_RETAIN);
+}
+
+- (CALayer *) makeBackingLayer
+{
+  return [CALayer layer];
+}
+
+- (BOOL) wantsUpdateLayer
+{
+  return NO;
+}
+
+- (void) updateLayer
+{
+}
+
+- (BOOL) canDrawSubviewsIntoLayer
+{
+  return [objc_getAssociatedObject(self, &GSViewDrawsSubviewsIntoLayerKey)
+    boolValue];
+}
+
+- (void) setCanDrawSubviewsIntoLayer: (BOOL)flag
+{
+  objc_setAssociatedObject(self, &GSViewDrawsSubviewsIntoLayerKey,
+    flag ? [NSNumber numberWithBool: YES] : nil,
+    OBJC_ASSOCIATION_RETAIN);
+}
+
 @end
