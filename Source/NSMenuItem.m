@@ -181,6 +181,7 @@ static Class imageClass;
   TEST_RELEASE(_representedObject);
   TEST_RELEASE(_toolTip);
   TEST_RELEASE(_view);
+  TEST_RELEASE(_identifier);
   [super dealloc];
 }
 
@@ -636,6 +637,16 @@ static Class imageClass;
   return _view;
 }
 
+- (NSUserInterfaceItemIdentifier) identifier
+{
+  return _identifier;
+}
+
+- (void) setIdentifier: (NSUserInterfaceItemIdentifier)identifier
+{
+  ASSIGNCOPY(_identifier, identifier);
+}
+
 /*
  * NSCopying protocol
  */
@@ -654,6 +665,7 @@ static Class imageClass;
   copy->_representedObject = RETAIN(_representedObject);
   copy->_submenu = [_submenu copy];
   copy->_toolTip = RETAIN(_toolTip);
+  copy->_identifier = [_identifier copyWithZone: zone];
   copy->_target = _target;
   // A view can only be in one menu: as on OS X, the copy gets its own.
   copy->_view = nil;
@@ -710,6 +722,11 @@ static Class imageClass;
       if (_view != nil)
         {
           [aCoder encodeObject: _view forKey: @"NSView"];
+        }
+      if (_identifier != nil)
+        {
+          [aCoder encodeObject: _identifier
+                        forKey: @"NSUserInterfaceItemIdentifier"];
         }
     }
   else
@@ -839,6 +856,11 @@ static Class imageClass;
       if ([aDecoder containsValueForKey: @"NSView"])
         {
           [self setView: [aDecoder decodeObjectForKey: @"NSView"]];
+        }
+      if ([aDecoder containsValueForKey: @"NSUserInterfaceItemIdentifier"])
+        {
+          [self setIdentifier:
+            [aDecoder decodeObjectForKey: @"NSUserInterfaceItemIdentifier"]];
         }
     }
   else

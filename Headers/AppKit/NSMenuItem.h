@@ -36,6 +36,7 @@
 
 #import <Foundation/NSObject.h>
 #import <AppKit/NSUserInterfaceValidation.h>
+#import <AppKit/NSUserInterfaceItemIdentification.h>
 
 @class NSAttributedString;
 @class NSString;
@@ -394,6 +395,7 @@ APPKIT_EXPORT_CLASS
   char _indentation; // 0..15
   NSString *_toolTip;
   NSView *_view;
+  NSString *_identifier;
 }
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
@@ -441,6 +443,12 @@ APPKIT_EXPORT_CLASS
 #endif
 
 @end
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/** The identifier is kept with the item and copied with it. */
+@interface NSMenuItem (NSUserInterfaceItemIdentification) <NSUserInterfaceItemIdentification>
+@end
+#endif
 
 #if OS_API_VERSION(GS_API_NONE, GS_API_NONE)
 @interface NSMenuItem (GNUstepExtra)
