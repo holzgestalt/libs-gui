@@ -645,6 +645,19 @@ static Class imageClass;
   return _view;
 }
 
+- (BOOL) isHighlighted
+{
+  id rep = [_menu menuRepresentation];
+  NSInteger index;
+
+  if (![rep respondsToSelector: @selector(highlightedItemIndex)])
+    {
+      return NO;
+    }
+  index = [_menu indexOfItem: self];
+  return index >= 0 && [rep highlightedItemIndex] == index;
+}
+
 - (NSUserInterfaceItemIdentifier) identifier
 {
   return _identifier;

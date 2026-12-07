@@ -417,6 +417,14 @@ APPKIT_EXPORT_CLASS
    </p>
  */
 - (NSView *) view;
+
+/**
+   <p>
+   Returns YES when the item is highlighted in its menu, as the item the
+   mouse or keyboard is on while the menu is tracked.
+   </p>
+ */
+@property (readonly, getter=isHighlighted) BOOL highlighted;
 #endif
 
 #if OS_API_VERSION(MAC_OS_VERSION_14_0, GS_API_LATEST)
