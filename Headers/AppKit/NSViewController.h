@@ -29,6 +29,7 @@ Boston, MA 02110-1301, USA.
 #import <AppKit/NSNibDeclarations.h>
 #import <AppKit/NSResponder.h>
 #import <AppKit/NSSeguePerforming.h>
+#import <AppKit/NSUserInterfaceItemIdentification.h>
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
 
@@ -51,7 +52,7 @@ typedef NSUInteger NSViewControllerTransitionOptions;
 #endif
 
 APPKIT_EXPORT_CLASS
-@interface NSViewController : NSResponder <NSSeguePerforming>
+@interface NSViewController : NSResponder <NSSeguePerforming, NSUserInterfaceItemIdentification>
 {
 @private
   NSString            *_nibName;
@@ -65,6 +66,7 @@ APPKIT_EXPORT_CLASS
   NSString            *_designNibBundleIdentifier;
   NSMapTable          *_segueMap;
   NSStoryboard        *_storyboard; // a weak reference to the origin storyboard.
+  NSString            *_identifier;
   struct ___vcFlags
     {
       unsigned int nib_is_loaded:1;
@@ -83,6 +85,11 @@ APPKIT_EXPORT_CLASS
 
 - (void)setTitle:(NSString *)title;
 - (NSString *)title;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+- (void) setIdentifier: (NSUserInterfaceItemIdentifier)identifier;
+- (NSUserInterfaceItemIdentifier) identifier;
+#endif
 
 - (void)setView:(NSView *)aView;
 - (NSView *)view;

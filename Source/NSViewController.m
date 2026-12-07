@@ -82,6 +82,7 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
   DESTROY(_nibBundle);
   DESTROY(_representedObject);
   DESTROY(_title);
+  DESTROY(_identifier);
   DESTROY(_topLevelObjects);
   DESTROY(_editors);
   DESTROY(_autounbinder);
@@ -176,6 +177,16 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
 - (NSString *)title
 {
   return _title;
+}
+
+- (void) setIdentifier: (NSUserInterfaceItemIdentifier)identifier
+{
+  ASSIGNCOPY(_identifier, identifier);
+}
+
+- (NSUserInterfaceItemIdentifier) identifier
+{
+  return _identifier;
 }
 
 - (NSView *)view
@@ -351,6 +362,11 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
     {
       NSView *aView = [aDecoder decodeObjectForKey: @"NSView"];
       [self setView: aView];
+      if ([aDecoder containsValueForKey: @"NSUserInterfaceItemIdentifier"])
+        {
+          [self setIdentifier:
+            [aDecoder decodeObjectForKey: @"NSUserInterfaceItemIdentifier"]];
+        }
     }
   else
     {
@@ -369,6 +385,11 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
   if ([aCoder allowsKeyedCoding])
     {
       [aCoder encodeObject: [self view] forKey: @"NSView"];
+      if (_identifier != nil)
+        {
+          [aCoder encodeObject: _identifier
+                        forKey: @"NSUserInterfaceItemIdentifier"];
+        }
     }
   else
     {
