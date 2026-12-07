@@ -188,6 +188,26 @@ static Class segmentedControlCellClass;
   return [_cell isEnabledForSegment: segment];
 }
 
+- (void) setToolTip: (NSString *)toolTip forSegment: (NSInteger)segment
+{
+  [_cell setToolTip: toolTip forSegment: segment];
+}
+
+- (NSString *) toolTipForSegment: (NSInteger)segment
+{
+  return [_cell toolTipForSegment: segment];
+}
+
+- (void) setTag: (NSInteger)tag forSegment: (NSInteger)segment
+{
+  [_cell setTag: tag forSegment: segment];
+}
+
+- (NSInteger) tagForSegment: (NSInteger)segment
+{
+  return [_cell tagForSegment: segment];
+}
+
 - (void) setSegmentStyle: (NSSegmentStyle)style
 {
   [_cell setSegmentStyle: style];

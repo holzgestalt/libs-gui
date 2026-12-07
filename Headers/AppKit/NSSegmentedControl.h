@@ -88,6 +88,14 @@ APPKIT_EXPORT_CLASS
 - (BOOL) isSelectedForSegment: (NSInteger)segment;
 - (void) setEnabled: (BOOL)flag forSegment: (NSInteger)segment;
 - (BOOL) isEnabledForSegment: (NSInteger)segment;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+- (void) setToolTip: (NSString *)toolTip forSegment: (NSInteger)segment;
+- (NSString *) toolTipForSegment: (NSInteger)segment;
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_13, GS_API_LATEST)
+- (void) setTag: (NSInteger)tag forSegment: (NSInteger)segment;
+- (NSInteger) tagForSegment: (NSInteger)segment;
+#endif
 
 // Setting the style of the segments
 #if OS_API_VERSION(GS_API_MACOSX, GS_API_LATEST)

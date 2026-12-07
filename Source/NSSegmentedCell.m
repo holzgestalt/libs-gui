@@ -47,6 +47,7 @@
   NSString *_tool_tip;
   NSImage *_image;
   NSRect _frame;
+  NSToolTipTag _toolTipTag; // Tooltip rectangle in the control view, 0 if none
 }
 
 - (BOOL) isSelected;
@@ -67,6 +68,8 @@
 - (void) setWidth: (CGFloat)width;
 - (NSRect) frame;
 - (void) setFrame: (NSRect)frame;
+- (NSToolTipTag) toolTipTag;
+- (void) setToolTipTag: (NSToolTipTag)tag;
 @end
 
 @implementation NSSegmentItem
@@ -182,6 +185,16 @@
   _frame = frame;
 }
 
+- (NSToolTipTag) toolTipTag
+{
+  return _toolTipTag;
+}
+
+- (void) setToolTipTag: (NSToolTipTag)tag
+{
+  _toolTipTag = tag;
+}
+
 - (void) encodeWithCoder:(NSCoder *) aCoder
 {
   if ([aCoder allowsKeyedCoding])
@@ -252,6 +265,10 @@
   return self;
 }
 
+@end
+
+@interface NSSegmentedCell (Private)
+- (void) _removeToolTipOfSegment: (NSSegmentItem *)segment;
 @end
 
 @implementation NSSegmentedCell 
@@ -330,7 +347,16 @@
   
   size = [_items count];
   if (count < size)
-    [_items removeObjectsInRange: NSMakeRange(count, size - count)];
+    {
+      NSInteger i;
+
+      for (i = count; i < size; i++)
+        {
+          [self _removeToolTipOfSegment: [_items objectAtIndex: i]];
+        }
+      [_items removeObjectsInRange: NSMakeRange(count, size - count)];
+    }
+  _segmentCellFlags._recalcToolTips = 1;
   
   while (count-- > size)
     {
@@ -517,7 +543,13 @@
 - (void) setToolTip: (NSString *) toolTip forSegment: (NSInteger)seg
 {
   id segment = [_items objectAtIndex: seg];
-  return [segment setToolTip: toolTip];
+
+  [segment setToolTip: toolTip];
+  /* The tooltip rectangles are made when the segments are laid out,
+   * in -drawInteriorWithFrame:inView:.
+   */
+  _segmentCellFlags._recalcToolTips = 1;
+  [[self controlView] setNeedsDisplay: YES];
 }
 
 - (NSString *) toolTipForSegment: (NSInteger)seg
@@ -625,6 +657,39 @@
     }
 }
 
+- (void) _removeToolTipOfSegment: (NSSegmentItem *)segment
+{
+  if ([segment toolTipTag] > 0)
+    {
+      [[self controlView] removeToolTip: [segment toolTipTag]];
+      [segment setToolTipTag: 0];
+    }
+}
+
+/* Puts the segment's tooltip on the segment's frame in controlView.
+ * Returns NO if it couldn't, because a tooltip is being shown.
+ */
+- (BOOL) _updateToolTipOfSegment: (NSSegmentItem *)segment
+                          inView: (NSView *)controlView
+{
+  NSString *toolTip = [segment toolTip];
+
+  [self _removeToolTipOfSegment: segment];
+  if (controlView == nil || [toolTip length] == 0)
+    {
+      return YES;
+    }
+  [segment setToolTipTag: [controlView addToolTipRect: [segment frame]
+                                                owner: toolTip
+                                             userData: NULL]];
+  if ([segment toolTipTag] <= 0)
+    {
+      [segment setToolTipTag: 0];
+      return NO;
+    }
+  return YES;
+}
+
 - (void) drawInteriorWithFrame: (NSRect)cellFrame 
                         inView: (NSView*)controlView
 {
@@ -632,20 +697,40 @@
   NSUInteger count = [_items count];
   NSRect frame = cellFrame;
   NSRect controlFrame = [controlView frame];
+  BOOL recalcToolTips = _segmentCellFlags._recalcToolTips;
+  BOOL toolTipsDone = YES;
 
   for (i = 0; i < count;i++)
     {
-      frame.size.width = [[_items objectAtIndex: i] width];
+      NSSegmentItem *segment = [_items objectAtIndex: i];
+
+      frame.size.width = [segment width];
       if(frame.size.width == 0.0)
 	{
 	  frame.size.width = (controlFrame.size.width - frame.origin.x) / (count - i); 
 	}
+
+      if (recalcToolTips || !NSEqualRects(frame, [segment frame]))
+        {
+          [segment setFrame: frame];
+          if (![self _updateToolTipOfSegment: segment inView: controlView])
+            {
+              toolTipsDone = NO;
+            }
+        }
 
       [self drawSegment: i inFrame: frame withView: controlView];
       frame.origin.x += frame.size.width;
       if (frame.origin.x >= cellFrame.size.width)
         break;
     }
+
+  // Segments that don't fit get no tooltip.
+  for (i++; i < count; i++)
+    {
+      [self _removeToolTipOfSegment: [_items objectAtIndex: i]];
+    }
+  _segmentCellFlags._recalcToolTips = toolTipsDone ? 0 : 1;
 }
 
 - (NSSize) cellSize
