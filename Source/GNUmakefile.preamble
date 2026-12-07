@@ -72,6 +72,7 @@ ADDITIONAL_LIB_DIRS +=
 ADDITIONAL_INSTALL_DIRS = $(GNUSTEP_HEADERS)/AppKit $(GNUSTEP_HEADERS)/Cocoa \
                           $(GNUSTEP_HEADERS)/Carbon \
                           $(GNUSTEP_HEADERS)/QuartzCore \
+                          $(GNUSTEP_HEADERS)/CoreImage \
                           $(GNUSTEP_HEADERS)/UniformTypeIdentifiers
 
 # What are the libraries this library depends upon. This is needed for some

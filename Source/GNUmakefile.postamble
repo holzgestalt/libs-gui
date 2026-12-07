@@ -69,6 +69,10 @@ after-install::
 	  $(INSTALL_DATA) ../Headers/QuartzCore/$$file \
 	    $(GNUSTEP_HEADERS)/QuartzCore/$$file ; \
 	done; \
+	for file in $(COREIMAGE_HEADERS); do \
+	  $(INSTALL_DATA) ../Headers/CoreImage/$$file \
+	    $(GNUSTEP_HEADERS)/CoreImage/$$file ; \
+	done; \
 	for file in $(UNIFORMTYPEIDENTIFIERS_HEADERS); do \
 	  $(INSTALL_DATA) ../Headers/UniformTypeIdentifiers/$$file \
 	    $(GNUSTEP_HEADERS)/UniformTypeIdentifiers/$$file ; \
@@ -91,6 +95,9 @@ after-uninstall::
 	done; \
 	for file in $(QUARTZCORE_HEADERS); do \
 	  rm -f $(GNUSTEP_HEADERS)/QuartzCore/$$file ; \
+	done; \
+	for file in $(COREIMAGE_HEADERS); do \
+	  rm -f $(GNUSTEP_HEADERS)/CoreImage/$$file ; \
 	done; \
 	for file in $(UNIFORMTYPEIDENTIFIERS_HEADERS); do \
 	  rm -f $(GNUSTEP_HEADERS)/UniformTypeIdentifiers/$$file ; \
