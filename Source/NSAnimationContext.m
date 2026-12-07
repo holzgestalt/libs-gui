@@ -300,7 +300,7 @@ animationOf(id object, NSString *key)
 
 @implementation NSView (NSAnimatablePropertyContainer)
 
-- (id) animator
+- (instancetype) animator
 {
   return animatorFor(self);
 }
@@ -329,7 +329,7 @@ animationOf(id object, NSString *key)
 
 @implementation NSWindow (NSAnimatablePropertyContainer)
 
-- (id) animator
+- (instancetype) animator
 {
   return animatorFor(self);
 }

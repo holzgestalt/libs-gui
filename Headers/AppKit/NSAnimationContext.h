@@ -47,11 +47,12 @@ DEFINE_BLOCK_TYPE(GSAnimationContextChanges, void, NSAnimationContext*);
 @protocol NSAnimatablePropertyContainer
 /**
  * Returns a proxy for the receiver.  Messages sent to it go to the
- * receiver.  GNUstep doesn't animate: a property set through the
+ * receiver.  It has the receiver's type, so its properties can be set
+ * with dot syntax.  GNUstep doesn't animate: a property set through the
  * proxy takes its new value at once, within the current
  * NSAnimationContext group.
  */
-- (id) animator;
+- (instancetype) animator;
 
 /** Returns the animations set for the receiver's keys. */
 - (NSDictionary *) animations;
