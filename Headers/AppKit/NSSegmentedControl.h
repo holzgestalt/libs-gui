@@ -69,6 +69,10 @@ APPKIT_EXPORT_CLASS
 // Specifying selected segment...
 - (void) setSelectedSegment: (NSInteger)segment;
 - (NSInteger) selectedSegment;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
+/** Returns the selected segment, or -1 if none is selected. */
+- (NSInteger) indexOfSelectedItem;
+#endif
 - (void) selectSegmentWithTag: (NSInteger)tag;
 
 // Specifying tracking mode...

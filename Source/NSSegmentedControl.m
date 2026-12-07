@@ -112,6 +112,11 @@ static Class segmentedControlCellClass;
   return [_cell selectedSegment];
 }
 
+- (NSInteger) indexOfSelectedItem
+{
+  return [_cell selectedSegment];
+}
+
 - (void) selectSegmentWithTag: (NSInteger) tag
 {
   [_cell selectSegmentWithTag: tag];
