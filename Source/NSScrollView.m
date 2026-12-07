@@ -1729,37 +1729,26 @@ GSOppositeEdge(NSRectEdge edge)
   return self;
 }
 
+/* As in AppKit, the clip view keeps the content insets. */
 - (BOOL)automaticallyAdjustsContentInsets
 {
-  // FIXME
-  return NO;
+  return [_contentView automaticallyAdjustsContentInsets];
 }
 
 - (void)setAutomaticallyAdjustsContentInsets: (BOOL)adjusts
 {
-  static BOOL logged = NO;
-  if (!logged)
-    {
-      NSLog(@"warning: stub no-op implementation of"
-            "-[NSScrollView setAutomaticallyAdjustsContentInsets:]");
-      logged = YES;
-    }
+  [_contentView setAutomaticallyAdjustsContentInsets: adjusts];
 }
 
 - (NSEdgeInsets)contentInsets
 {
-  // FIXME
-  return NSEdgeInsetsZero;
+  return _contentView ? [_contentView contentInsets] : NSEdgeInsetsZero;
 }
+
 - (void)setContentInsets: (NSEdgeInsets)edgeInsets
 {
-  static BOOL logged = NO;
-  if (!logged)
-    {
-      NSLog(@"warning: stub no-op implementation of"
-            "-[NSScrollView setContentInsets:]");
-      logged = YES;
-    }
+  [_contentView setContentInsets: edgeInsets];
+  [self reflectScrolledClipView: _contentView];
 }
 
 - (NSEdgeInsets)scrollerInsets

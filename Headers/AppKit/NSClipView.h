@@ -56,6 +56,8 @@ APPKIT_EXPORT_CLASS
   BOOL _copiesOnScroll;
   /* Cached */
   BOOL _isOpaque;
+  NSEdgeInsets _contentInsets;
+  BOOL _automaticallyAdjustsContentInsets;
 }
 
 /* Setting the document view */
@@ -193,6 +195,30 @@ APPKIT_EXPORT_CLASS
  * effects depending on the surrounding interface elements.
  */
 - (BOOL)drawsBackground;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
+/**
+ * The distance from each edge of the clip view to where the document
+ * starts.  The document can be scrolled that much further past each of its
+ * edges, so content can sit under a bar that overlaps the clip view and
+ * still be scrolled into view.  Setting it keeps a document that is
+ * scrolled to an edge at that edge.
+ */
+#if GS_HAS_DECLARED_PROPERTIES
+@property NSEdgeInsets contentInsets;
+/**
+ * Whether the window adjusts contentInsets for what overlaps the clip
+ * view.  GNUstep windows have nothing that does, so it only records the
+ * value.  YES by default.
+ */
+@property BOOL automaticallyAdjustsContentInsets;
+#else
+- (NSEdgeInsets)contentInsets;
+- (void)setContentInsets: (NSEdgeInsets)insets;
+- (BOOL)automaticallyAdjustsContentInsets;
+- (void)setAutomaticallyAdjustsContentInsets: (BOOL)adjusts;
+#endif
 #endif
 
 @end

@@ -47,6 +47,7 @@
 
 @interface NSClipView (Private)
 - (void) _scrollToPoint: (NSPoint)aPoint;
+- (NSRect) _scrollableRect;
 @end
 
 /*
@@ -105,6 +106,7 @@ static inline NSRect integralRect (NSRect rect, NSView *view)
       [self setBackgroundColor: [NSColor controlBackgroundColor]];
       _copiesOnScroll = YES;
       _drawsBackground = YES;
+      _automaticallyAdjustsContentInsets = YES;
     }
   return self;
 }
@@ -395,7 +397,7 @@ static inline NSRect integralRect (NSRect rect, NSView *view)
       return _bounds.origin;
     }
   
-  documentFrame = [_documentView frame];
+  documentFrame = [self _scrollableRect];
   if (documentFrame.size.width <= _bounds.size.width)
     {
       new.x = documentFrame.origin.x;
@@ -694,6 +696,52 @@ static inline NSRect integralRect (NSRect rect, NSView *view)
   return _drawsBackground;
 }
 
+- (NSEdgeInsets) contentInsets
+{
+  return _contentInsets;
+}
+
+- (void) setContentInsets: (NSEdgeInsets)insets
+{
+  NSRect  oldRect = [self _scrollableRect];
+  NSRect  newRect;
+  NSPoint origin = _bounds.origin;
+
+  _contentInsets = insets;
+  if (_documentView == nil)
+    {
+      return;
+    }
+  /* Keep a document that is scrolled to its start where it starts. */
+  newRect = [self _scrollableRect];
+  if (origin.x <= NSMinX(oldRect))
+    {
+      origin.x = NSMinX(newRect);
+    }
+  if ([self isFlipped])
+    {
+      if (origin.y <= NSMinY(oldRect))
+        {
+          origin.y = NSMinY(newRect);
+        }
+    }
+  else if (origin.y + _bounds.size.height >= NSMaxY(oldRect))
+    {
+      origin.y = NSMaxY(newRect) - _bounds.size.height;
+    }
+  [self scrollToPoint: origin];
+}
+
+- (BOOL) automaticallyAdjustsContentInsets
+{
+  return _automaticallyAdjustsContentInsets;
+}
+
+- (void) setAutomaticallyAdjustsContentInsets: (BOOL)adjusts
+{
+  _automaticallyAdjustsContentInsets = adjusts;
+}
+
 - (BOOL) isOpaque
 {
   return _isOpaque;
@@ -787,6 +835,7 @@ static inline NSRect integralRect (NSRect rect, NSView *view)
       return nil;
     }
 
+  _automaticallyAdjustsContentInsets = YES;
   if ([aDecoder allowsKeyedCoding])
     {
       [self setAutoresizesSubviews: YES];
@@ -846,6 +895,19 @@ static inline NSRect integralRect (NSRect rect, NSView *view)
 @end
 
 @implementation NSClipView (Private)
+
+/* The document's frame grown by the content insets: how far the clip
+ * view's bounds can be scrolled. */
+- (NSRect) _scrollableRect
+{
+  NSRect rect = [_documentView frame];
+
+  rect.origin.x -= _contentInsets.left;
+  rect.size.width += _contentInsets.left + _contentInsets.right;
+  rect.origin.y -= [self isFlipped] ? _contentInsets.top : _contentInsets.bottom;
+  rect.size.height += _contentInsets.top + _contentInsets.bottom;
+  return rect;
+}
 
 - (void) _scrollToPoint: (NSPoint)aPoint
 { 
