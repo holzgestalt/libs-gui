@@ -49,6 +49,11 @@
 static BOOL usesUserKeyEquivalents = NO;
 static Class imageClass;
 
+/* In NSView.m. */
+@interface NSView (GSEnclosingMenuItem)
+- (void) _setEnclosingMenuItem: (NSMenuItem *)item;
+@end
+
 @interface GSMenuSeparator : NSMenuItem
 
 @end
@@ -180,6 +185,7 @@ static Class imageClass;
   TEST_RELEASE(_submenu);
   TEST_RELEASE(_representedObject);
   TEST_RELEASE(_toolTip);
+  [_view _setEnclosingMenuItem: nil];
   TEST_RELEASE(_view);
   TEST_RELEASE(_identifier);
   [super dealloc];
@@ -628,7 +634,9 @@ static Class imageClass;
     {
       [_view removeFromSuperview];
     }
+  [_view _setEnclosingMenuItem: nil];
   ASSIGN(_view, view);
+  [_view _setEnclosingMenuItem: self];
   [_menu itemChanged: self];
 }
 
@@ -674,6 +682,7 @@ static Class imageClass;
       NSData *data = [NSKeyedArchiver archivedDataWithRootObject: _view];
 
       copy->_view = RETAIN([NSKeyedUnarchiver unarchiveObjectWithData: data]);
+      [copy->_view _setEnclosingMenuItem: copy];
     }
 
   return copy;

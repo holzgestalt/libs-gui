@@ -56,6 +56,7 @@
 @class NSCursor;
 @class NSImage;
 @class NSMenu;
+@class NSMenuItem;
 @class NSPasteboard;
 @class NSScrollView;
 @class NSView;
@@ -621,6 +622,12 @@ PACKAGE_SCOPE
  */
 + (NSMenu *) defaultMenu;
 - (NSMenu *) menuForEvent: (NSEvent *)theEvent;
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Returns the menu item whose view is this view or one it is inside, or
+ * nil when it isn't in a menu item.
+ */
+- (NSMenuItem *) enclosingMenuItem;
 #endif
 
 /*

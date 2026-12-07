@@ -5421,6 +5421,35 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
   return [self menu];
 }
 
+/* An NSMenuItem tells its view that it holds it.  The item isn't retained,
+ * since it retains the view; it unsets itself when it lets the view go.
+ */
+static char GSViewEnclosingMenuItemKey;
+
+- (void) _setEnclosingMenuItem: (NSMenuItem *)item
+{
+  objc_setAssociatedObject(self, &GSViewEnclosingMenuItemKey, item,
+                           OBJC_ASSOCIATION_ASSIGN);
+}
+
+- (NSMenuItem *) enclosingMenuItem
+{
+  NSView *view = self;
+
+  while (view != nil)
+    {
+      NSMenuItem *item = objc_getAssociatedObject(view,
+        &GSViewEnclosingMenuItemKey);
+
+      if (item != nil)
+        {
+          return item;
+        }
+      view = [view superview];
+    }
+  return nil;
+}
+
 /*
  * Tool Tips
  */
