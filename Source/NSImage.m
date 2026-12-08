@@ -720,7 +720,7 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
   return AUTORELEASE(image);
 }
 
-+ (id) imageNamed: (NSString *)aName
++ (NSImage *) imageNamed: (NSString *)aName
 {
   NSImage   *image;
   NSString  *realName;

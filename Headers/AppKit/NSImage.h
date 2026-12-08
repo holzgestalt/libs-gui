@@ -240,7 +240,7 @@ APPKIT_EXPORT_CLASS
 /** Returns the NSImage named aName. The search is done in the main bundle
  *  first and then in the usual images directories.
  */
-+ (id) imageNamed: (NSString*)aName;
++ (NSImage*) imageNamed: (NSString*)aName;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_8, GS_API_LATEST)
 /** Returns an image of the given size that is drawn by calling
@@ -496,8 +496,12 @@ APPKIT_EXPORT_CLASS
 - (void) setFlipped: (BOOL)flag;
 - (BOOL) isFlipped;
 
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isTemplate) BOOL template;
+#else
 - (void) setTemplate: (BOOL)isTemplate;
 - (BOOL) isTemplate;
+#endif
 
 //
 // Assigning a Delegate 
