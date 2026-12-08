@@ -206,6 +206,22 @@ const CGFloat NSViewNoIntrinsicMetric = -1;
   can also be overridden to handle user generated events.</p>
 */
   
+
+/* The guide of -[NSView safeAreaLayoutGuide]: its frame is the view's
+ * safe area.
+ */
+@interface GSSafeAreaLayoutGuide : NSLayoutGuide
+@end
+
+@implementation GSSafeAreaLayoutGuide
+- (NSRect) frame
+{
+  NSView *view = [self owningView];
+
+  return view != nil ? [view safeAreaRect] : NSZeroRect;
+}
+@end
+
 @implementation NSView
 
 /*
@@ -927,6 +943,7 @@ GSSetDragTypes(NSView* obj, NSArray *types)
   TEST_RELEASE(_shadow);
   TEST_RELEASE(_appearance);
   TEST_RELEASE(_layoutGuides);
+  TEST_RELEASE(_safeAreaLayoutGuide);
   TEST_RELEASE(_constraints);
 
   [self unregisterDraggedTypes];
@@ -5880,6 +5897,17 @@ static char GSViewEnclosingMenuItemKey;
       r.size.height = 0;
     }
   return r;
+}
+
+- (NSLayoutGuide *) safeAreaLayoutGuide
+{
+  if (_safeAreaLayoutGuide == nil)
+    {
+      _safeAreaLayoutGuide = [GSSafeAreaLayoutGuide new];
+      [_safeAreaLayoutGuide setIdentifier: @"NSViewSafeAreaLayoutGuide"];
+      [self addLayoutGuide: _safeAreaLayoutGuide];
+    }
+  return _safeAreaLayoutGuide;
 }
 
 @end

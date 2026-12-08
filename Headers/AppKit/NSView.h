@@ -57,6 +57,7 @@
 @class NSImage;
 @class NSMenu;
 @class NSMenuItem;
+@class NSLayoutGuide;
 @class NSPasteboard;
 @class NSScrollView;
 @class NSView;
@@ -237,6 +238,7 @@ PACKAGE_SCOPE
   NSMutableArray *_layoutGuides;
   NSMutableArray *_constraints;
   NSEdgeInsets _additionalSafeAreaInsets;
+  NSLayoutGuide *_safeAreaLayoutGuide;
 
 }
 
@@ -842,6 +844,19 @@ PACKAGE_SCOPE
 @property (readonly) NSRect safeAreaRect;
 #else
 - (NSRect) safeAreaRect;
+#endif
+
+/** <p>A layout guide whose frame is the -safeAreaRect.  It is one of the
+ * view's -layoutGuides, with the identifier NSViewSafeAreaLayoutGuide.</p>
+ * <p>GNUstep lays out constraints between views only, so a constraint made
+ * with this guide is made with the view instead, its constant changed by
+ * the -safeAreaInsets the view has at that time.  Its -firstItem or
+ * -secondItem is the view, not the guide.</p>
+ */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (readonly, strong) NSLayoutGuide *safeAreaLayoutGuide;
+#else
+- (NSLayoutGuide *) safeAreaLayoutGuide;
 #endif
 #endif
 

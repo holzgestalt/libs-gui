@@ -322,6 +322,62 @@ static NSMapTable *installedContainers = nil;
   return constraints;
 }
 
+/* The view whose -safeAreaLayoutGuide item is, or nil.  Where it isn't
+ * nil, *offset is how far the guide's attribute is from the view's, in
+ * the direction of the attribute: right for x, down for y.
+ */
+static NSView *
+safeAreaView(id item, NSLayoutAttribute attribute, CGFloat *offset)
+{
+  NSView	*view;
+  NSEdgeInsets	insets;
+
+  if (![item isKindOfClass: [NSLayoutGuide class]]
+    || ![[item identifier] isEqualToString: @"NSViewSafeAreaLayoutGuide"])
+    {
+      return nil;
+    }
+  view = [item owningView];
+  if (view == nil || [view safeAreaLayoutGuide] != item)
+    {
+      return nil;
+    }
+  insets = [view safeAreaInsets];
+  switch (attribute)
+    {
+      case NSLayoutAttributeLeft:
+      case NSLayoutAttributeLeading:
+        *offset = insets.left;
+        break;
+      case NSLayoutAttributeRight:
+      case NSLayoutAttributeTrailing:
+        *offset = -insets.right;
+        break;
+      case NSLayoutAttributeTop:
+        *offset = insets.top;
+        break;
+      case NSLayoutAttributeBottom:
+        *offset = -insets.bottom;
+        break;
+      case NSLayoutAttributeWidth:
+        *offset = -(insets.left + insets.right);
+        break;
+      case NSLayoutAttributeHeight:
+        *offset = -(insets.top + insets.bottom);
+        break;
+      case NSLayoutAttributeCenterX:
+        *offset = (insets.left - insets.right) / 2;
+        break;
+      case NSLayoutAttributeCenterY:
+        *offset = (insets.top - insets.bottom) / 2;
+        break;
+      default:
+        *offset = 0;
+        break;
+    }
+  return view;
+}
+
 - (instancetype) initWithItem: (id)firstItem 
                     attribute: (NSLayoutAttribute)firstAttribute 
                     relatedBy: (NSLayoutRelation)relation 
@@ -334,6 +390,24 @@ static NSMapTable *installedContainers = nil;
   self = [super init];
   if (self != nil)
     { 
+      NSView	*view;
+      CGFloat	offset;
+
+      /* GNUstep lays out constraints between views only: one with a
+       * view's safe area guide is made with the view instead.
+       * first + offset = m * second + c, so first = m * second + c - offset;
+       * first = m * (second + offset) + c = m * second + c + m * offset.
+       */
+      if ((view = safeAreaView(firstItem, firstAttribute, &offset)) != nil)
+        {
+          firstItem = view;
+          constant -= offset;
+        }
+      if ((view = safeAreaView(secondItem, secondAttribute, &offset)) != nil)
+        {
+          secondItem = view;
+          constant += multiplier * offset;
+        }
       _firstItem = firstItem;
       _secondItem = secondItem;
       _firstAttribute = firstAttribute;
