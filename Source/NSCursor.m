@@ -284,6 +284,130 @@ NSCursor *getStandardCursor(NSString *name, int style)
   return getStandardCursor(@"GSResizeUpDownCursor", GSResizeUpDownCursor);
 }
 
++ (NSCursor*) frameResizeCursorFromPosition:
+  (NSCursorFrameResizePosition)position
+			       inDirections:
+  (NSCursorFrameResizeDirections)directions
+{
+  BOOL	inward = (directions & NSCursorFrameResizeDirectionsInward) != 0;
+  BOOL	outward = (directions & NSCursorFrameResizeDirectionsOutward) != 0;
+  BOOL	both = inward && outward;
+  NSCursorFrameResizePosition	towards;
+
+  if (!inward && !outward)
+    {
+      return [self arrowCursor];
+    }
+  /* The one way it can move: out of the frame at position, or in, which
+   * is out at the opposite edge or corner.
+   */
+  towards = position;
+  if (inward && !outward)
+    {
+      towards = 0;
+      if (position & NSCursorFrameResizePositionTop)
+	towards |= NSCursorFrameResizePositionBottom;
+      if (position & NSCursorFrameResizePositionBottom)
+	towards |= NSCursorFrameResizePositionTop;
+      if (position & NSCursorFrameResizePositionLeft)
+	towards |= NSCursorFrameResizePositionRight;
+      if (position & NSCursorFrameResizePositionRight)
+	towards |= NSCursorFrameResizePositionLeft;
+    }
+  switch (towards)
+    {
+      case NSCursorFrameResizePositionTop:
+	return both ? [self resizeUpDownCursor] : [self resizeUpCursor];
+      case NSCursorFrameResizePositionBottom:
+	return both ? [self resizeUpDownCursor] : [self resizeDownCursor];
+      case NSCursorFrameResizePositionLeft:
+	return both ? [self resizeLeftRightCursor] : [self resizeLeftCursor];
+      case NSCursorFrameResizePositionRight:
+	return both ? [self resizeLeftRightCursor] : [self resizeRightCursor];
+      case NSCursorFrameResizePositionTopLeft:
+      case NSCursorFrameResizePositionBottomRight:
+	if (both)
+	  {
+	    return getStandardCursor(@"GSResizeTopLeftBottomRightCursor",
+	      GSResizeTopLeftBottomRightCursor);
+	  }
+	if (towards == NSCursorFrameResizePositionTopLeft)
+	  {
+	    return getStandardCursor(@"GSResizeTopLeftCursor",
+	      GSResizeTopLeftCursor);
+	  }
+	return getStandardCursor(@"GSResizeBottomRightCursor",
+	  GSResizeBottomRightCursor);
+      case NSCursorFrameResizePositionTopRight:
+      case NSCursorFrameResizePositionBottomLeft:
+	if (both)
+	  {
+	    return getStandardCursor(@"GSResizeTopRightBottomLeftCursor",
+	      GSResizeTopRightBottomLeftCursor);
+	  }
+	if (towards == NSCursorFrameResizePositionTopRight)
+	  {
+	    return getStandardCursor(@"GSResizeTopRightCursor",
+	      GSResizeTopRightCursor);
+	  }
+	return getStandardCursor(@"GSResizeBottomLeftCursor",
+	  GSResizeBottomLeftCursor);
+      default:
+	return [self arrowCursor];
+    }
+}
+
++ (NSCursor*) columnResizeCursor
+{
+  return [self resizeLeftRightCursor];
+}
+
++ (NSCursor*) columnResizeCursorInDirections:
+  (NSHorizontalDirections)directions
+{
+  switch (directions & NSHorizontalDirectionsAll)
+    {
+      case NSHorizontalDirectionsLeft:
+	return [self resizeLeftCursor];
+      case NSHorizontalDirectionsRight:
+	return [self resizeRightCursor];
+      case NSHorizontalDirectionsAll:
+	return [self columnResizeCursor];
+      default:
+	return [self arrowCursor];
+    }
+}
+
++ (NSCursor*) rowResizeCursor
+{
+  return [self resizeUpDownCursor];
+}
+
++ (NSCursor*) rowResizeCursorInDirections: (NSVerticalDirections)directions
+{
+  switch (directions & NSVerticalDirectionsAll)
+    {
+      case NSVerticalDirectionsUp:
+	return [self resizeUpCursor];
+      case NSVerticalDirectionsDown:
+	return [self resizeDownCursor];
+      case NSVerticalDirectionsAll:
+	return [self rowResizeCursor];
+      default:
+	return [self arrowCursor];
+    }
+}
+
++ (NSCursor*) zoomInCursor
+{
+  return getStandardCursor(@"GSZoomInCursor", GSZoomInCursor);
+}
+
++ (NSCursor*) zoomOutCursor
+{
+  return getStandardCursor(@"GSZoomOutCursor", GSZoomOutCursor);
+}
+
 /**<p>Returns the current cursor.</p>
  */
 + (NSCursor*) currentCursor

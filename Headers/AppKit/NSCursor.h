@@ -33,10 +33,40 @@
 
 #import <Foundation/NSGeometry.h>
 #import <Foundation/NSObject.h>
+#import <AppKit/NSDirection.h>
 
 @class NSImage;
 @class NSEvent;
 @class NSColor;
+
+#if OS_API_VERSION(MAC_OS_VERSION_15_0, GS_API_LATEST)
+/** The edge or corner of a frame that is being resized. */
+typedef NS_ENUM(NSUInteger, NSCursorFrameResizePosition)
+{
+  NSCursorFrameResizePositionTop = (1 << 0),
+  NSCursorFrameResizePositionLeft = (1 << 1),
+  NSCursorFrameResizePositionBottom = (1 << 2),
+  NSCursorFrameResizePositionRight = (1 << 3),
+  NSCursorFrameResizePositionTopLeft = (NSCursorFrameResizePositionTop
+    | NSCursorFrameResizePositionLeft),
+  NSCursorFrameResizePositionTopRight = (NSCursorFrameResizePositionTop
+    | NSCursorFrameResizePositionRight),
+  NSCursorFrameResizePositionBottomLeft = (NSCursorFrameResizePositionBottom
+    | NSCursorFrameResizePositionLeft),
+  NSCursorFrameResizePositionBottomRight = (NSCursorFrameResizePositionBottom
+    | NSCursorFrameResizePositionRight)
+};
+
+/** The ways a frame's edge or corner can still move: into the frame,
+ * out of it, or both. */
+typedef NS_OPTIONS(NSUInteger, NSCursorFrameResizeDirections)
+{
+  NSCursorFrameResizeDirectionsInward = (1 << 0),
+  NSCursorFrameResizeDirectionsOutward = (1 << 1),
+  NSCursorFrameResizeDirectionsAll = (NSCursorFrameResizeDirectionsInward
+    | NSCursorFrameResizeDirectionsOutward)
+};
+#endif
 
 /**
  * NSCursor represents the visual appearance and behavior of the mouse cursor.
@@ -400,6 +430,37 @@ backgroundColorHint:(NSColor *)bg
  * Returns: The resize up-down cursor
  */
 + (NSCursor*) resizeUpDownCursor;
+
+#if OS_API_VERSION(MAC_OS_VERSION_15_0, GS_API_LATEST)
+/**
+ * Returns the cursor for resizing a frame from the edge or corner at
+ * position, in the directions it can still move.  An edge gives the
+ * resize left, right, up or down cursors or their two-way versions, and
+ * a corner a diagonal one.  With no directions it is the arrow cursor.
+ */
++ (NSCursor*) frameResizeCursorFromPosition:
+  (NSCursorFrameResizePosition)position
+			       inDirections:
+  (NSCursorFrameResizeDirections)directions;
+
+/** Returns the cursor for moving a divider between columns either way. */
++ (NSCursor*) columnResizeCursor;
+/** Returns the cursor for moving a divider between columns in
+ * directions: the resize left, right or left-right cursor. */
++ (NSCursor*) columnResizeCursorInDirections:
+  (NSHorizontalDirections)directions;
+
+/** Returns the cursor for moving a divider between rows either way. */
++ (NSCursor*) rowResizeCursor;
+/** Returns the cursor for moving a divider between rows in directions:
+ * the resize up, down or up-down cursor. */
++ (NSCursor*) rowResizeCursorInDirections: (NSVerticalDirections)directions;
+
+/** Returns the cursor for zooming in. */
++ (NSCursor*) zoomInCursor;
+/** Returns the cursor for zooming out. */
++ (NSCursor*) zoomOutCursor;
+#endif
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
@@ -492,7 +553,23 @@ typedef enum {
   /** Disappearing item cursor for item deletion operations */
   GSDisappearingItemCursor,
   /** Green arrow cursor (GNUstep extension) */
-  GSGreenArrowCursor
+  GSGreenArrowCursor,
+  /** Resize cursor pointing out of a frame's top left corner */
+  GSResizeTopLeftCursor,
+  /** Resize cursor pointing out of a frame's top right corner */
+  GSResizeTopRightCursor,
+  /** Resize cursor pointing out of a frame's bottom left corner */
+  GSResizeBottomLeftCursor,
+  /** Resize cursor pointing out of a frame's bottom right corner */
+  GSResizeBottomRightCursor,
+  /** Diagonal resize cursor between the top left and bottom right */
+  GSResizeTopLeftBottomRightCursor,
+  /** Diagonal resize cursor between the top right and bottom left */
+  GSResizeTopRightBottomLeftCursor,
+  /** Zoom in cursor */
+  GSZoomInCursor,
+  /** Zoom out cursor */
+  GSZoomOutCursor
 } GSCursorTypes;
 
 #endif /* _GNUstep_H_NSCursor */

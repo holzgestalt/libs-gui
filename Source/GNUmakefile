@@ -490,6 +490,7 @@ NSDatePicker.h \
 NSDatePickerCell.h \
 NSDictionaryController.h \
 NSDiffableDataSource.h \
+NSDirection.h \
 NSDockTile.h \
 NSDocument.h \
 NSDocumentController.h \
