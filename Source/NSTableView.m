@@ -5401,7 +5401,7 @@ This method is deprecated, use -columnIndexesInRect:. */
   // MacOS-X asks us to inform the cell if possible.
   if ((_editedCell != nil) && [_editedCell respondsToSelector:
 						 @selector(textDidChange:)])
-    [_editedCell textDidChange: aNotification];
+    [(id)_editedCell textDidChange: aNotification];
 
   [super textDidChange: aNotification];
 }

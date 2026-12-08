@@ -525,6 +525,15 @@ APPKIT_EXPORT_CLASS
  */
 - (void)setIgnoresMultiClick:(BOOL)flag;
 
+/*
+ * Field editor delegate methods.  A control is the delegate of the field
+ * editor that edits its cell; these post the NSControlText... notifications.
+ * Subclasses such as NSTextField and NSMatrix call them on super.
+ */
+- (void) textDidBeginEditing: (NSNotification *)aNotification;
+- (void) textDidChange: (NSNotification *)aNotification;
+- (void) textDidEndEditing: (NSNotification *)aNotification;
+
 @end
 
 APPKIT_EXPORT NSString *NSControlTextDidBeginEditingNotification;

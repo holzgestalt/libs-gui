@@ -314,7 +314,17 @@ APPKIT_EXPORT NSString *NSTextDidBeginEditingNotification;
 APPKIT_EXPORT NSString *NSTextDidEndEditingNotification;
 APPKIT_EXPORT NSString *NSTextDidChangeNotification;
 
+/** The methods a text object's delegate may implement.  As on macOS it is
+ * a protocol, which NSTextViewDelegate extends.  Compilers without optional
+ * protocol methods get them as an informal protocol on NSObject.
+ */
+@protocol NSTextDelegate <NSObject>
+#if GS_PROTOCOLS_HAVE_OPTIONAL
+@optional
+#else
+@end
 @interface NSObject (NSTextDelegate)
+#endif
 - (BOOL) textShouldBeginEditing: (NSText*)textObject; /* YES means do it */
 - (BOOL) textShouldEndEditing: (NSText*)textObject; /* YES means do it */
 - (void) textDidBeginEditing: (NSNotification*)notification;
