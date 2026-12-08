@@ -154,20 +154,24 @@ APPKIT_EXPORT_CLASS
 - (BOOL) canCollapse;
 - (void) setCanCollapse: (BOOL)flag;
 
-/** Returns whether the receiver is currently collapsed. */
+/** Whether the receiver is collapsed. */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isCollapsed) BOOL collapsed;
+#else
 - (BOOL) isCollapsed;
-
-/** Sets whether the receiver is collapsed. */
 - (void) setCollapsed: (BOOL)flag;
+#endif
 
 /** Returns the receiver's collapse behavior. */
 - (NSSplitViewItemCollapseBehavior) collapseBehavior;
 
-/** Returns whether the receiver supports spring-loaded expansion. */
+/** Whether the receiver supports spring-loaded expansion. */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isSpringLoaded) BOOL springLoaded;
+#else
 - (BOOL) isSpringLoaded;
-
-/** Sets whether the receiver supports spring-loaded expansion. */
 - (void) setSpringLoaded: (BOOL)flag;
+#endif
 
 /** Returns whether the receiver's view may extend through the full window height. */
 - (BOOL) allowsFullHeightLayout;
