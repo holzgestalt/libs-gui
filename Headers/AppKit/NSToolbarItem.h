@@ -135,6 +135,13 @@ APPKIT_EXPORT_CLASS
 
 @end /* interface of NSToolbarItem */
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_13, GS_API_LATEST)
+/** Implemented by a toolbar item's target to enable or disable it. */
+@protocol NSToolbarItemValidation <NSObject>
+- (BOOL) validateToolbarItem: (NSToolbarItem *)toolbarItem;
+@end
+#endif
+
 // Informal protocol for the toolbar validation
 @interface NSObject (NSToolbarItemValidation)
 - (BOOL) validateToolbarItem: (NSToolbarItem *)toolbarItem;
