@@ -292,6 +292,49 @@ enum {
 };
 typedef unsigned long long NSEventMask;
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
+/* The names macOS uses for the masks since 10.12. */
+enum {
+  NSEventMaskLeftMouseDown = NSLeftMouseDownMask,
+  NSEventMaskLeftMouseUp = NSLeftMouseUpMask,
+  NSEventMaskRightMouseDown = NSRightMouseDownMask,
+  NSEventMaskRightMouseUp = NSRightMouseUpMask,
+  NSEventMaskMouseMoved = NSMouseMovedMask,
+  NSEventMaskLeftMouseDragged = NSLeftMouseDraggedMask,
+  NSEventMaskRightMouseDragged = NSRightMouseDraggedMask,
+  NSEventMaskMouseEntered = NSMouseEnteredMask,
+  NSEventMaskMouseExited = NSMouseExitedMask,
+  NSEventMaskKeyDown = NSKeyDownMask,
+  NSEventMaskKeyUp = NSKeyUpMask,
+  NSEventMaskFlagsChanged = NSFlagsChangedMask,
+  NSEventMaskAppKitDefined = NSAppKitDefinedMask,
+  NSEventMaskSystemDefined = NSSystemDefinedMask,
+  NSEventMaskApplicationDefined = NSApplicationDefinedMask,
+  NSEventMaskPeriodic = NSPeriodicMask,
+  NSEventMaskCursorUpdate = NSCursorUpdateMask,
+  NSEventMaskScrollWheel = NSScrollWheelMask,
+  NSEventMaskTabletPoint = NSTabletPointMask,
+  NSEventMaskTabletProximity = NSTabletProximityMask,
+  NSEventMaskOtherMouseDown = NSOtherMouseDownMask,
+  NSEventMaskOtherMouseUp = NSOtherMouseUpMask,
+  NSEventMaskOtherMouseDragged = NSOtherMouseDraggedMask,
+  NSEventMaskRotate = (1U << NSEventTypeRotate),
+  NSEventMaskBeginGesture = (1U << NSEventTypeBeginGesture),
+  NSEventMaskEndGesture = (1U << NSEventTypeEndGesture),
+  NSEventMaskGesture = (1U << NSEventTypeGesture),
+  NSEventMaskMagnify = (1U << NSEventTypeMagnify),
+  NSEventMaskSwipe = (1U << NSEventTypeSwipe)
+};
+/* The masks of event types above 31 need 64 bits. */
+enum {
+  NSEventMaskSmartMagnify = (1ULL << NSEventTypeSmartMagnify),
+  NSEventMaskPressure = (1ULL << NSEventTypePressure),
+  NSEventMaskDirectTouch = (1ULL << NSEventTypeDirectTouch),
+  NSEventMaskChangeMode = (1ULL << NSEventTypeChangeMode),
+  NSEventMaskAny = NSUIntegerMax
+};
+#endif
+
 /*
  * Convert an NSEvent Type to it's respective Event Mask
  */
@@ -302,7 +345,7 @@ NSEventMaskFromType(NSEventType type);
 static inline NSEventMask
 NSEventMaskFromType(NSEventType type)
 {
-  return (1 << type);
+  return (type < 64) ? (1ULL << type) : 0;
 }
 
 enum {
