@@ -236,6 +236,7 @@ PACKAGE_SCOPE
   NSUserInterfaceItemIdentifier _identifier;
   NSMutableArray *_layoutGuides;
   NSMutableArray *_constraints;
+  NSEdgeInsets _additionalSafeAreaInsets;
 
 }
 
@@ -808,6 +809,40 @@ PACKAGE_SCOPE
 - (CGFloat) firstBaselineOffsetFromTop;
 #endif
 
+#endif
+
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+/** <p>The distances from the edges of the bounds to the part of the view
+ * that nothing covers.  Each of the superview's insets counts as far as it
+ * reaches past the view's edge on its side, and the view's
+ * -additionalSafeAreaInsets are added.  The top inset is at the top as the
+ * view is drawn, flipped or not.</p>
+ * <p>GNUstep puts nothing over a window's content view, so without
+ * additional insets they are all 0.</p>
+ */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (readonly) NSEdgeInsets safeAreaInsets;
+#else
+- (NSEdgeInsets) safeAreaInsets;
+#endif
+
+/** Insets added to those the view gets from its superview, for the view
+ * and its subviews.  Setting them marks the view as needing layout.
+ */
+#if GS_HAS_DECLARED_PROPERTIES
+@property NSEdgeInsets additionalSafeAreaInsets;
+#else
+- (NSEdgeInsets) additionalSafeAreaInsets;
+- (void) setAdditionalSafeAreaInsets: (NSEdgeInsets)insets;
+#endif
+
+/** The bounds without the -safeAreaInsets, in the view's coordinates.
+ */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (readonly) NSRect safeAreaRect;
+#else
+- (NSRect) safeAreaRect;
+#endif
 #endif
 
 @end

@@ -5812,6 +5812,76 @@ static char GSViewEnclosingMenuItemKey;
   return _identifier;
 }
 
+- (NSEdgeInsets) safeAreaInsets
+{
+  NSEdgeInsets	insets = _additionalSafeAreaInsets;
+
+  if (_super_view != nil)
+    {
+      NSEdgeInsets	s = [_super_view safeAreaInsets];
+      NSRect		sb = [_super_view bounds];
+      NSRect		f = _frame;
+      CGFloat		above;
+      CGFloat		below;
+
+      /* Each of the superview's insets reaches into the view as far as it
+       * goes past the view's edge on that side.  An edge outside the
+       * superview counts as being on the superview's edge.  Top and
+       * bottom are as drawn, so they are the same for both views.
+       */
+      above = NSMaxY(sb) - NSMaxY(f);
+      below = NSMinY(f) - NSMinY(sb);
+      if ([_super_view isFlipped])
+        {
+          CGFloat	t = above;
+
+          above = below;
+          below = t;
+        }
+      insets.left += MAX(0, s.left - MAX(0, NSMinX(f) - NSMinX(sb)));
+      insets.right += MAX(0, s.right - MAX(0, NSMaxX(sb) - NSMaxX(f)));
+      insets.top += MAX(0, s.top - MAX(0, above));
+      insets.bottom += MAX(0, s.bottom - MAX(0, below));
+    }
+  return insets;
+}
+
+- (NSEdgeInsets) additionalSafeAreaInsets
+{
+  return _additionalSafeAreaInsets;
+}
+
+- (void) setAdditionalSafeAreaInsets: (NSEdgeInsets)insets
+{
+  _additionalSafeAreaInsets = insets;
+  [self setNeedsLayout: YES];
+}
+
+- (NSRect) safeAreaRect
+{
+  NSEdgeInsets	insets = [self safeAreaInsets];
+  NSRect	r = _bounds;
+
+  r.origin.x += insets.left;
+  r.size.width -= insets.left + insets.right;
+  r.origin.y += [self isFlipped] ? insets.top : insets.bottom;
+  r.size.height -= insets.top + insets.bottom;
+  /* When the insets overlap, the rectangle is empty, in the middle of
+   * where they overlap.
+   */
+  if (r.size.width < 0)
+    {
+      r.origin.x += r.size.width / 2;
+      r.size.width = 0;
+    }
+  if (r.size.height < 0)
+    {
+      r.origin.y += r.size.height / 2;
+      r.size.height = 0;
+    }
+  return r;
+}
+
 @end
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
