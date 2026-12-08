@@ -42,6 +42,7 @@ extern "C" {
 @class NSString;
 @class NSArray;
 @class NSData;
+@class NSDictionary;
 @class NSFileWrapper;
 
 typedef NSString *NSPasteboardName;
@@ -271,6 +272,32 @@ APPKIT_EXPORT_CLASS
 - (NSFileWrapper*) readFileWrapper;
 - (NSString*) stringForType: (NSString*)dataType;
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+//
+// Writing and Reading Objects
+//
+/** Declares no types, so -writeObjects: can add them.  Returns the
+ * new change count.
+ */
+- (NSInteger) clearContents;
+/** Writes objects that conform to NSPasteboardWriting.  A GNUstep
+ * pasteboard holds one item, so the first object that offers a type gives
+ * its data; file URLs are all put in NSFilenamesPboardType.
+ */
+- (BOOL) writeObjects: (NSArray*)objects;
+/** Returns the objects of the first class in classArray (classes that
+ * conform to NSPasteboardReading) that can read the pasteboard: one
+ * object, or one NSURL for each file in NSFilenamesPboardType.  Returns an
+ * empty array if none can.  The options are the
+ * NSPasteboardURLReading... keys.
+ */
+- (NSArray*) readObjectsForClasses: (NSArray*)classArray
+			   options: (NSDictionary*)options;
+/** Returns YES if -readObjectsForClasses:options: would return objects. */
+- (BOOL) canReadObjectForClasses: (NSArray*)classArray
+			 options: (NSDictionary*)options;
+#endif
+
 @end
 
 /**
@@ -377,6 +404,29 @@ enum {
 + (NSPasteboardReadingOptions)readingOptionsForType: (NSString *)type
 				         pasteboard: (NSPasteboard *)pasteboard;
 - (id)initWithPasteboardPropertyList: (id)propertyList ofType: (NSString *)type;
+@end
+
+/** An NSNumber: if YES, only file URLs are read as NSURL objects. */
+APPKIT_EXPORT NSPasteboardReadingOptionKey const
+  NSPasteboardURLReadingFileURLsOnlyKey;
+/** An array of type identifiers the files of the URLs must conform to.
+ * GNUstep has no type identifiers, so it is ignored.
+ */
+APPKIT_EXPORT NSPasteboardReadingOptionKey const
+  NSPasteboardURLReadingContentsConformToTypesKey;
+
+#import <Foundation/NSString.h>
+#import <Foundation/NSURL.h>
+
+/** Strings are read from and written as NSStringPboardType. */
+@interface NSString (NSPasteboardSupport) <NSPasteboardReading, NSPasteboardWriting>
+@end
+
+/** URLs are read from NSPasteboardTypeFileURL, NSFilenamesPboardType and
+ * NSURLPboardType.  They are written as NSURLPboardType and
+ * NSStringPboardType, and file URLs also as NSFilenamesPboardType.
+ */
+@interface NSURL (NSPasteboardSupport) <NSPasteboardReading, NSPasteboardWriting>
 @end
 #endif
 

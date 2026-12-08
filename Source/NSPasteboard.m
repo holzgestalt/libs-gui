@@ -533,6 +533,7 @@
 #import <Foundation/NSNotification.h>
 #import <Foundation/NSException.h>
 #import <Foundation/NSInvocation.h>
+#import <Foundation/NSKeyedArchiver.h>
 #import <Foundation/NSLock.h>
 #import <Foundation/NSPathUtilities.h>
 #import <Foundation/NSPortCoder.h>
@@ -1560,10 +1561,260 @@ static  NSMapTable              *mimeMap = NULL;
   return ok;
 }
 
+/**
+ * Declares no types and no owner, so that -writeObjects: can add types.
+ * Returns the new change count.
+ */
+- (NSInteger) clearContents
+{
+  return [self declareTypes: [NSArray array] owner: nil];
+}
+
+/**
+ * <p>Adds the types of objects, which must conform to NSPasteboardWriting,
+ * to the pasteboard and writes their data.  Call -clearContents first.
+ * </p>
+ * <p>A GNUstep pasteboard holds one item, not one for each object, so
+ * each type gets its data from the first object that offers it.  File URLs
+ * are the exception: the paths of all of them are put in
+ * NSFilenamesPboardType.
+ * </p>
+ * <p>Returns NO, and writes nothing, if an object doesn't conform.
+ * </p>
+ */
 - (BOOL) writeObjects: (NSArray*)objects
 {
-  // FIXME: not implemented
-  return NO;
+  NSMutableArray	*types = [NSMutableArray array];
+  NSMutableArray	*writers = [NSMutableArray array];
+  NSMutableArray	*files = [NSMutableArray array];
+  NSEnumerator		*e = [objects objectEnumerator];
+  id			object;
+  NSUInteger		i;
+  BOOL			ok = YES;
+
+  while ((object = [e nextObject]) != nil)
+    {
+      NSEnumerator	*te;
+      NSString		*type;
+
+      if (![object respondsToSelector: @selector(writableTypesForPasteboard:)]
+	|| ![object respondsToSelector:
+	  @selector(pasteboardPropertyListForType:)])
+	{
+	  return NO;
+	}
+      if ([object isKindOfClass: [NSURL class]] && [object isFileURL])
+	{
+	  [files addObject: [object path]];
+	}
+      te = [[object writableTypesForPasteboard: self] objectEnumerator];
+      while ((type = [te nextObject]) != nil)
+	{
+	  if ([types containsObject: type] == NO)
+	    {
+	      [types addObject: type];
+	      [writers addObject: object];
+	    }
+	}
+    }
+  if ([types count] == 0)
+    {
+      return [objects count] == 0;
+    }
+  if ([self addTypes: types owner: nil] == 0)
+    {
+      return NO;
+    }
+  for (i = 0; i < [types count]; i++)
+    {
+      NSString	*type = [types objectAtIndex: i];
+      id	plist;
+
+      if ([files count] > 0 && [type isEqualToString: NSFilenamesPboardType])
+	{
+	  plist = files;
+	}
+      else
+	{
+	  plist = [[writers objectAtIndex: i]
+	    pasteboardPropertyListForType: type];
+	}
+      if (plist == nil)
+	{
+	  continue;
+	}
+      if ([plist isKindOfClass: [NSData class]])
+	{
+	  ok = [self setData: plist forType: type] && ok;
+	}
+      else if ([plist isKindOfClass: [NSString class]])
+	{
+	  ok = [self setString: plist forType: type] && ok;
+	}
+      else
+	{
+	  ok = [self setPropertyList: plist forType: type] && ok;
+	}
+    }
+  return ok;
+}
+
+/* The objects of class c read from the pasteboard's data of type. */
+- (NSArray*) _objectsOfClass: (Class)c
+		      ofType: (NSString*)type
+		     options: (NSDictionary*)options
+{
+  NSMutableArray	*result = [NSMutableArray array];
+  BOOL			urls = [c isSubclassOfClass: [NSURL class]];
+  NSPasteboardReadingOptions	how = NSPasteboardReadingAsData;
+  id			object = nil;
+
+  /* One URL for each file. */
+  if (urls && ([type isEqualToString: NSPasteboardTypeFileURL]
+    || [type isEqualToString: NSFilenamesPboardType]))
+    {
+      id	files = [self propertyListForType: NSFilenamesPboardType];
+
+      if ([files isKindOfClass: [NSString class]])
+	{
+	  files = [NSArray arrayWithObject: files];
+	}
+      if ([files isKindOfClass: [NSArray class]] && [files count] > 0)
+	{
+	  NSEnumerator	*e = [files objectEnumerator];
+	  id		file;
+
+	  while ((file = [e nextObject]) != nil)
+	    {
+	      if ([file isKindOfClass: [NSString class]] && [file length] > 0)
+		{
+		  [result addObject: [c fileURLWithPath: file]];
+		}
+	    }
+	  return result;
+	}
+    }
+
+  if ([c respondsToSelector: @selector(readingOptionsForType:pasteboard:)])
+    {
+      how = [c readingOptionsForType: type pasteboard: self];
+    }
+  if (how & NSPasteboardReadingAsKeyedArchive)
+    {
+      NSData	*d = [self dataForType: type];
+
+      if (d != nil)
+	{
+	  object = [NSKeyedUnarchiver unarchiveObjectWithData: d];
+	}
+      if ([object isKindOfClass: c] == NO)
+	{
+	  object = nil;
+	}
+    }
+  else if ([c instancesRespondToSelector:
+    @selector(initWithPasteboardPropertyList:ofType:)])
+    {
+      id	plist;
+
+      if (how & NSPasteboardReadingAsString)
+	{
+	  plist = [self stringForType: type];
+	}
+      else if (how & NSPasteboardReadingAsPropertyList)
+	{
+	  plist = [self propertyListForType: type];
+	}
+      else
+	{
+	  plist = [self dataForType: type];
+	}
+      if (plist != nil)
+	{
+	  object = AUTORELEASE([[c alloc] initWithPasteboardPropertyList: plist
+								  ofType: type]);
+	}
+    }
+  if (object != nil)
+    {
+      [result addObject: object];
+    }
+  return result;
+}
+
+/**
+ * <p>Reads objects of the first class in classArray that can read the
+ * pasteboard.  The classes must conform to NSPasteboardReading; each is
+ * tried with the types it lists, in that order.
+ * </p>
+ * <p>A GNUstep pasteboard holds one item, so this returns one object,
+ * except for NSURL from NSFilenamesPboardType, which gives one URL for
+ * each file.  Returns an empty array if no class can read the pasteboard.
+ * </p>
+ * <p>With NSPasteboardURLReadingFileURLsOnlyKey set to YES in options,
+ * only file URLs are read.  NSPasteboardURLReadingContentsConformToTypesKey
+ * is ignored.
+ * </p>
+ */
+- (NSArray*) readObjectsForClasses: (NSArray*)classArray
+			   options: (NSDictionary*)options
+{
+  BOOL		fileURLsOnly = [[options objectForKey:
+    NSPasteboardURLReadingFileURLsOnlyKey] boolValue];
+  NSEnumerator	*e = [classArray objectEnumerator];
+  id		c;
+
+  while ((c = [e nextObject]) != nil)
+    {
+      NSEnumerator	*te;
+      NSString		*type;
+
+      if (![c respondsToSelector: @selector(readableTypesForPasteboard:)])
+	{
+	  continue;
+	}
+      te = [[c readableTypesForPasteboard: self] objectEnumerator];
+      while ((type = [te nextObject]) != nil)
+	{
+	  NSArray	*objects;
+
+	  if ([self availableTypeFromArray:
+	    [NSArray arrayWithObject: type]] == nil)
+	    {
+	      continue;
+	    }
+	  objects = [self _objectsOfClass: c ofType: type options: options];
+	  if (fileURLsOnly && [c isSubclassOfClass: [NSURL class]])
+	    {
+	      NSMutableArray	*files = [NSMutableArray array];
+	      NSEnumerator	*oe = [objects objectEnumerator];
+	      NSURL		*u;
+
+	      while ((u = [oe nextObject]) != nil)
+		{
+		  if ([u isFileURL])
+		    {
+		      [files addObject: u];
+		    }
+		}
+	      objects = files;
+	    }
+	  if ([objects count] > 0)
+	    {
+	      return objects;
+	    }
+	}
+    }
+  return [NSArray array];
+}
+
+/**
+ * Returns YES if -readObjectsForClasses:options: would return objects.
+ */
+- (BOOL) canReadObjectForClasses: (NSArray*)classArray
+			 options: (NSDictionary*)options
+{
+  return [[self readObjectsForClasses: classArray options: options] count] > 0;
 }
 
 /**
@@ -2345,6 +2596,99 @@ description, [cmd stringByDeletingLastPathComponent]);
 
   [pasteBoard setString: abs forType: NSURLPboardType];
   [pasteBoard setString: abs forType: NSStringPboardType];
+}
+
+@end
+
+@implementation NSString (NSPasteboardSupport)
+
++ (NSArray*) readableTypesForPasteboard: (NSPasteboard*)pasteboard
+{
+  return [NSArray arrayWithObject: NSStringPboardType];
+}
+
++ (NSPasteboardReadingOptions) readingOptionsForType: (NSString*)type
+					  pasteboard: (NSPasteboard*)pasteboard
+{
+  return NSPasteboardReadingAsString;
+}
+
+- (id) initWithPasteboardPropertyList: (id)propertyList
+			       ofType: (NSString*)type
+{
+  if ([propertyList isKindOfClass: [NSString class]])
+    {
+      return [self initWithString: propertyList];
+    }
+  RELEASE(self);
+  return nil;
+}
+
+- (NSArray*) writableTypesForPasteboard: (NSPasteboard*)pasteboard
+{
+  return [NSArray arrayWithObject: NSStringPboardType];
+}
+
+- (id) pasteboardPropertyListForType: (NSString*)type
+{
+  if ([type isEqualToString: NSStringPboardType])
+    {
+      return AUTORELEASE([self copy]);
+    }
+  return nil;
+}
+
+@end
+
+@implementation NSURL (NSPasteboardSupport)
+
++ (NSArray*) readableTypesForPasteboard: (NSPasteboard*)pasteboard
+{
+  return [NSArray arrayWithObjects: NSPasteboardTypeFileURL,
+    NSURLPboardType, nil];
+}
+
++ (NSPasteboardReadingOptions) readingOptionsForType: (NSString*)type
+					  pasteboard: (NSPasteboard*)pasteboard
+{
+  return NSPasteboardReadingAsString;
+}
+
+- (id) initWithPasteboardPropertyList: (id)propertyList
+			       ofType: (NSString*)type
+{
+  if ([propertyList isKindOfClass: [NSString class]]
+    && [propertyList length] > 0)
+    {
+      return [self initWithString: propertyList];
+    }
+  RELEASE(self);
+  return nil;
+}
+
+- (NSArray*) writableTypesForPasteboard: (NSPasteboard*)pasteboard
+{
+  if ([self isFileURL])
+    {
+      return [NSArray arrayWithObjects: NSFilenamesPboardType,
+	NSURLPboardType, NSStringPboardType, nil];
+    }
+  return [NSArray arrayWithObjects: NSURLPboardType,
+    NSStringPboardType, nil];
+}
+
+- (id) pasteboardPropertyListForType: (NSString*)type
+{
+  if ([type isEqualToString: NSFilenamesPboardType])
+    {
+      return [self isFileURL] ? [NSArray arrayWithObject: [self path]] : nil;
+    }
+  if ([type isEqualToString: NSURLPboardType]
+    || [type isEqualToString: NSStringPboardType])
+    {
+      return [self absoluteString];
+    }
+  return nil;
 }
 
 @end

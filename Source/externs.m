@@ -299,6 +299,11 @@ APPKIT_DECLARE NSString *const NSPasteboardTypeHTML = @"NSHTMLPboardType";
 APPKIT_DECLARE NSString *const NSHTMLPboardType = @"NSHTMLPboardType";
 
 APPKIT_DECLARE NSString *const NSPasteboardTypeFileURL = @"public.file-url";
+APPKIT_DECLARE NSString *const
+  NSPasteboardURLReadingFileURLsOnlyKey = @"NSPasteboardURLReadingFileURLsOnlyKey";
+APPKIT_DECLARE NSString *const
+  NSPasteboardURLReadingContentsConformToTypesKey
+  = @"NSPasteboardURLReadingContentsConformToTypesKey";
 APPKIT_DECLARE NSString *NSPasteboardTypePNG = @"NSPasteboardTypePNG";
 APPKIT_DECLARE NSString *NSPasteboardTypeSound = @"NSPasteboardTypeSound";
 APPKIT_DECLARE NSString *NSPasteboardTypeMultipleTextSelection = @"NSPasteboardTypeMultipleTextSelection";
