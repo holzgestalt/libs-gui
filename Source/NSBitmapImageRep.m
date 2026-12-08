@@ -40,6 +40,7 @@
 #import <Foundation/NSFileManager.h>
 #import <Foundation/NSValue.h>
 #import "AppKit/AppKitExceptions.h"
+#import "AppKit/NSColorSpace.h"
 #import "AppKit/NSGraphics.h"
 #import "AppKit/NSGraphicsContext.h"
 #import "AppKit/NSPasteboard.h"
@@ -1819,6 +1820,112 @@ _set_bit_value(unsigned char *base, long msb_off, int bit_width,
 - (id)valueForProperty:(NSString *)property
 {
   return [_properties objectForKey: property];
+}
+
+/* The colour space model that goes with a colour space name. */
+static NSColorSpaceModel
+GSModelForColorSpaceName(NSString *name)
+{
+  if ([name isEqualToString: NSDeviceRGBColorSpace]
+    || [name isEqualToString: NSCalibratedRGBColorSpace])
+    return NSRGBColorSpaceModel;
+  if ([name isEqualToString: NSDeviceWhiteColorSpace]
+    || [name isEqualToString: NSDeviceBlackColorSpace]
+    || [name isEqualToString: NSCalibratedWhiteColorSpace]
+    || [name isEqualToString: NSCalibratedBlackColorSpace])
+    return NSGrayColorSpaceModel;
+  if ([name isEqualToString: NSDeviceCMYKColorSpace])
+    return NSCMYKColorSpaceModel;
+  return NSUnknownColorSpaceModel;
+}
+
+/**
+ * Returns the colour space of the pixels.  If the NSImageColorSyncProfileData
+ * property has an ICC profile, it is the colour space of that profile:
+ * +[NSColorSpace sRGBColorSpace] for GNUstep's sRGB profile.  Otherwise it
+ * goes with the colour space name: a device space for a device name, a
+ * generic one for a calibrated name.  Returns nil for other names.
+ */
+- (NSColorSpace *) colorSpace
+{
+  NSData	*icc = [_properties objectForKey: NSImageColorSyncProfileData];
+  BOOL		device = [_colorSpace hasPrefix: @"NSDevice"];
+
+  if ([icc isKindOfClass: [NSData class]] && [icc length] > 0)
+    {
+      NSColorSpace	*srgb = [NSColorSpace sRGBColorSpace];
+      NSColorSpace	*generic = [NSColorSpace genericRGBColorSpace];
+
+      /* The same profile object comes back as the same colour space. */
+      if (icc == [generic ICCProfileData])
+	return generic;
+      if (icc == [srgb ICCProfileData] || [icc isEqual: [srgb ICCProfileData]])
+	return srgb;
+      return AUTORELEASE([[NSColorSpace alloc] initWithICCProfileData: icc]);
+    }
+  switch (GSModelForColorSpaceName(_colorSpace))
+    {
+      case NSRGBColorSpaceModel:
+	return device ? [NSColorSpace deviceRGBColorSpace]
+	  : [NSColorSpace genericRGBColorSpace];
+      case NSGrayColorSpaceModel:
+	return device ? [NSColorSpace deviceGrayColorSpace]
+	  : [NSColorSpace genericGrayColorSpace];
+      case NSCMYKColorSpaceModel:
+	return [NSColorSpace deviceCMYKColorSpace];
+      default:
+	return nil;
+    }
+}
+
+/**
+ * Returns a copy of the receiver with the same pixels, tagged with
+ * newSpace: its ICC profile data, if it has any, goes in the
+ * NSImageColorSyncProfileData property, and the colour space name becomes
+ * a device name for the device colour spaces and a calibrated one
+ * otherwise.  Returns nil if newSpace has another colour space model than
+ * the receiver.
+ */
+- (NSBitmapImageRep *) bitmapImageRepByRetaggingWithColorSpace:
+  (NSColorSpace *)newSpace
+{
+  NSColorSpaceModel	model = GSModelForColorSpaceName(_colorSpace);
+  BOOL			device;
+  BOOL			black;
+  NSString		*name;
+  NSData		*icc;
+  NSBitmapImageRep	*rep;
+
+  if (newSpace == nil || model == NSUnknownColorSpaceModel
+    || [newSpace colorSpaceModel] != model)
+    {
+      return nil;
+    }
+  device = (newSpace == [NSColorSpace deviceRGBColorSpace]
+    || newSpace == [NSColorSpace deviceGrayColorSpace]
+    || newSpace == [NSColorSpace deviceCMYKColorSpace]);
+  black = [_colorSpace hasSuffix: @"BlackColorSpace"];
+  switch (model)
+    {
+      case NSRGBColorSpaceModel:
+	name = device ? NSDeviceRGBColorSpace : NSCalibratedRGBColorSpace;
+	break;
+      case NSGrayColorSpaceModel:
+	if (black)
+	  name = device ? NSDeviceBlackColorSpace : NSCalibratedBlackColorSpace;
+	else
+	  name = device ? NSDeviceWhiteColorSpace : NSCalibratedWhiteColorSpace;
+	break;
+      default:
+	name = NSDeviceCMYKColorSpace;
+	break;
+    }
+
+  rep = AUTORELEASE([self copy]);
+  [rep setColorSpaceName: name];
+  icc = [newSpace ICCProfileData];
+  [rep setProperty: NSImageColorSyncProfileData withValue: icc];
+  return rep;
 }
 
 // NSCopying protocol

@@ -100,6 +100,13 @@ APPKIT_EXPORT_CLASS
  * Returns the generic RGB color space.
  */
 + (NSColorSpace *)genericRGBColorSpace;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/**
+ * Returns the sRGB colour space, with GNUstep's sRGB profile as its ICC
+ * profile data.
+ */
++ (NSColorSpace *)sRGBColorSpace;
+#endif
 
 /**
  * Returns the color space model associated with this instance.

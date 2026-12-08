@@ -40,6 +40,7 @@
 @class NSMutableData;
 @class NSMutableDictionary;
 @class NSColor;
+@class NSColorSpace;
 
 typedef NSString *NSBitmapImageRepPropertyKey;
 
@@ -264,6 +265,19 @@ APPKIT_EXPORT_CLASS
 #if OS_API_VERSION(GS_API_MACOSX, GS_API_LATEST)
 - (void)setProperty:(NSString *)property withValue:(id)value;
 - (id)valueForProperty:(NSString *)property;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** The colour space of the pixels: the one of the ICC profile in
+ * NSImageColorSyncProfileData if there is one, else the one that goes with
+ * the colour space name.  Nil for named and pattern colour spaces.
+ */
+- (NSColorSpace *) colorSpace;
+/** Returns a copy of the receiver with the same pixels in newSpace, or nil
+ * if newSpace has another colour space model.
+ */
+- (NSBitmapImageRep *) bitmapImageRepByRetaggingWithColorSpace:
+  (NSColorSpace *)newSpace;
 #endif
 
 @end

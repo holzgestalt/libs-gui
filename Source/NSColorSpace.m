@@ -27,6 +27,8 @@
    Boston, MA 02110-1301, USA.
 */ 
 
+#include <string.h>
+
 #import <Foundation/NSBundle.h>
 #import <Foundation/NSCoder.h>
 #import <Foundation/NSData.h>
@@ -103,6 +105,18 @@
   return csp;
 }
 
++ (NSColorSpace *) sRGBColorSpace
+{
+  static NSColorSpace *csp = nil;
+
+  if (!csp)
+    {
+      csp = [[self alloc] _initWithColorSpaceModel: NSRGBColorSpaceModel];
+      [csp _loadICCProfileNamed: @"sRGB2014"];
+    }
+  return csp;
+}
+
 - (id) initWithColorSyncProfile: (void *)prof
 {
   if ((self = [super init]))
@@ -119,6 +133,20 @@
     {
       ASSIGN(_iccData, iccData);
       _colorSpaceModel = NSUnknownColorSpaceModel;
+      /* The colour space signature in the profile's 128 byte header. */
+      if ([iccData length] >= 128)
+        {
+          const char *sig = (const char *)[iccData bytes] + 16;
+
+          if (memcmp(sig, "RGB ", 4) == 0)
+            _colorSpaceModel = NSRGBColorSpaceModel;
+          else if (memcmp(sig, "GRAY", 4) == 0)
+            _colorSpaceModel = NSGrayColorSpaceModel;
+          else if (memcmp(sig, "CMYK", 4) == 0)
+            _colorSpaceModel = NSCMYKColorSpaceModel;
+          else if (memcmp(sig, "Lab ", 4) == 0)
+            _colorSpaceModel = NSLABColorSpaceModel;
+        }
     }
   return self;
 }
