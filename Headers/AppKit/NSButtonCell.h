@@ -107,7 +107,31 @@ typedef enum _NSBezelStyle {
   NSPushButtonBezelStyle,
   NSSmallIconButtonBezelStyle,
   NSMediumIconButtonBezelStyle,
-  NSLargeIconButtonBezelStyle
+  NSLargeIconButtonBezelStyle,
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_14, GS_API_LATEST)
+  // The names since macOS 10.14
+  NSBezelStyleRounded = NSRoundedBezelStyle,
+  NSBezelStyleRegularSquare = NSRegularSquareBezelStyle,
+  NSBezelStyleDisclosure = NSDisclosureBezelStyle,
+  NSBezelStyleShadowlessSquare = NSShadowlessSquareBezelStyle,
+  NSBezelStyleCircular = NSCircularBezelStyle,
+  NSBezelStyleTexturedSquare = NSTexturedSquareBezelStyle,
+  NSBezelStyleHelpButton = NSHelpButtonBezelStyle,
+  NSBezelStyleSmallSquare = NSSmallSquareBezelStyle,
+  NSBezelStyleTexturedRounded = NSTexturedRoundedBezelStyle,
+  NSBezelStyleRoundRect = NSRoundRectBezelStyle,
+  NSBezelStyleRecessed = NSRecessedBezelStyle,
+  NSBezelStyleRoundedDisclosure = NSRoundedDisclosureBezelStyle,
+#endif
+#if OS_API_VERSION(MAC_OS_VERSION_14_0, GS_API_LATEST)
+  // The names since macOS 14
+  NSBezelStylePush = NSRoundedBezelStyle,
+  NSBezelStyleFlexiblePush = NSRegularSquareBezelStyle,
+  NSBezelStyleToolbar = NSTexturedRoundedBezelStyle,
+  NSBezelStyleAccessoryBarAction = NSRoundRectBezelStyle,
+  NSBezelStyleAccessoryBar = NSRecessedBezelStyle,
+  NSBezelStylePushDisclosure = NSRoundedDisclosureBezelStyle,
+#endif
 } NSBezelStyle;
 
 typedef enum _NSGradientType {
