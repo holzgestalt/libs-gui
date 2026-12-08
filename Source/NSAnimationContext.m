@@ -36,6 +36,7 @@
 #import <Foundation/NSThread.h>
 
 #import <AppKit/NSAnimationContext.h>
+#import <AppKit/NSSplitViewItem.h>
 #import <AppKit/NSView.h>
 #import <AppKit/NSWindow.h>
 
@@ -328,6 +329,35 @@ animationOf(id object, NSString *key)
 @end
 
 @implementation NSWindow (NSAnimatablePropertyContainer)
+
+- (instancetype) animator
+{
+  return animatorFor(self);
+}
+
+- (NSDictionary *) animations
+{
+  return animationsOf(self);
+}
+
+- (void) setAnimations: (NSDictionary *)animations
+{
+  setAnimationsOf(self, animations);
+}
+
+- (id) animationForKey: (NSString *)key
+{
+  return animationOf(self, key);
+}
+
++ (id) defaultAnimationForKey: (NSString *)key
+{
+  return nil;
+}
+
+@end
+
+@implementation NSSplitViewItem (NSAnimatablePropertyContainer)
 
 - (instancetype) animator
 {

@@ -26,7 +26,9 @@
 #define _NSSplitViewItem_h_GNUSTEP_GUI_INCLUDE
 
 #import <Foundation/NSObject.h>
+#import <Foundation/NSGeometry.h>
 #import <AppKit/AppKitDefines.h>
+#import <AppKit/NSAnimationContext.h>
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
 
@@ -145,6 +147,9 @@ APPKIT_EXPORT_CLASS
 /** Returns the layout priority used to hold the receiver's size. */
 - (/* NSLayoutPriority */ CGFloat) holdingPriority;
 
+/** Sets the layout priority used to hold the receiver's size. */
+- (void) setHoldingPriority: (/* NSLayoutPriority */ CGFloat)priority;
+
 /** Returns whether the receiver can be collapsed. */
 - (BOOL) canCollapse;
 - (void) setCanCollapse: (BOOL)flag;
@@ -181,6 +186,13 @@ APPKIT_EXPORT_CLASS
 
 /** Sets the view controller managed by the receiver. */
 - (void) setViewController: (NSViewController *)vc;
+@end
+
+/** As on macOS, a split view item's properties can be set through its
+ * -animator, sidebarItem.animator.collapsed = YES for example.
+ */
+@interface NSSplitViewItem (NSAnimatablePropertyContainer)
+  <NSAnimatablePropertyContainer>
 @end
 
 /** Value used to indicate that a split view item dimension is unspecified. */
