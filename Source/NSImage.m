@@ -552,6 +552,36 @@ fixupImageNameAndType(NSString **name, NSString **type)
   return path;
 }
 
+/* As on macOS, only the bundle is searched, not the theme or the system
+ * images, and the image is new each time and has no name.
+ */
+- (NSImage *) imageForResource: (NSString *)name
+{
+  NSString      *ext = nil;
+  NSString      *path;
+  NSImage       *image;
+
+  if ([name length] == 0)
+    {
+      return nil;
+    }
+  fixupImageNameAndType(&name, &ext);
+  path = [self _pathForImageNamed: name
+                           ofType: ext
+                     subdirectory: nil
+                         inBundle: self];
+  if ([path length] == 0)
+    {
+      return nil;
+    }
+  image = [[[[GSTheme theme] imageClass] alloc] initByReferencingFile: path];
+  if ([name hasSuffix: @"Template"])
+    {
+      [image setTemplate: YES];
+    }
+  return AUTORELEASE(image);
+}
+
 @end
 
 @interface GSRepData : NSObject

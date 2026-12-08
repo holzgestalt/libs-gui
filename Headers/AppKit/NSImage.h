@@ -549,6 +549,14 @@ APPKIT_EXPORT_CLASS
 
 - (NSString*) pathForImageResource: (NSString*)name;
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/** Returns a new image from the bundle's image resource name, with or
+ * without its extension, or nil when the bundle has none.  Unlike
+ * +[NSImage imageNamed:] it searches only this bundle and doesn't cache
+ * the image.  A name ending in Template gives a template image. */
+- (NSImage*) imageForResource: (NSString*)name;
+#endif
+
 @end
 
 #if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
