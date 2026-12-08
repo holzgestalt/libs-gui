@@ -64,7 +64,7 @@ APPKIT_EXPORT_CLASS
     NSMenu		*_recent_documents_menu;
 }
 
-+ (id) sharedDocumentController;
++ (GS_KINDOF(NSDocumentController)) sharedDocumentController;
 
 /*" document creation "*/
 // doesn't create the windowControllers
@@ -173,12 +173,12 @@ DEFINE_BLOCK_TYPE(GSCompletionBlock3, void, NSInteger);
 				  contextInfo: (void*)contextInfo;
 - (NSArray*) documents;
 - (BOOL) hasEditedDocuments;
-- (id) currentDocument;
+- (GS_KINDOF(NSDocument)) currentDocument;
 - (NSString*) currentDirectory;
-- (id) documentForWindow: (NSWindow*)window;
-- (id) documentForFileName: (NSString*)fileName;
+- (GS_KINDOF(NSDocument)) documentForWindow: (NSWindow*)window;
+- (GS_KINDOF(NSDocument)) documentForFileName: (NSString*)fileName;
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST) 
-- (id) documentForURL: (NSURL*)url;
+- (GS_KINDOF(NSDocument)) documentForURL: (NSURL*)url;
 #endif 
 
 
