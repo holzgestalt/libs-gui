@@ -25,6 +25,7 @@
 #ifndef _NSSplitViewController_h_GNUSTEP_GUI_INCLUDE
 #define _NSSplitViewController_h_GNUSTEP_GUI_INCLUDE
 
+#import <Foundation/NSArray.h>
 #import <Foundation/NSGeometry.h>
 #import <AppKit/NSViewController.h>
 #import <AppKit/NSUserInterfaceValidation.h>
@@ -54,8 +55,8 @@ APPKIT_EXPORT_CLASS
 - (void) setMinimumThicknessForInlineSidebars: (CGFloat)value;
   
 // manage splitview items...
-- (NSArray *) splitViewItems;
-- (void) setSplitViewItems: (NSArray *)items;
+- (GS_GENERIC_CLASS(NSArray, NSSplitViewItem*) *) splitViewItems;
+- (void) setSplitViewItems: (GS_GENERIC_CLASS(NSArray, NSSplitViewItem*) *)items;
 - (void) addSplitViewItem: (NSSplitViewItem *)item;
 - (void) insertSplitViewItem: (NSSplitViewItem *)item atIndex: (NSInteger)index;
 - (void) removeSplitViewItem: (NSSplitViewItem *)item;
