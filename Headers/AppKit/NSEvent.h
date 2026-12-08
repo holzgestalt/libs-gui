@@ -415,6 +415,29 @@ enum
 
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
+/** The values -[NSEvent subtype] returns.  Several share a value: which
+ * one is meant depends on the type of the event.
+ */
+typedef short NSEventSubtype;
+enum
+{
+  /* NSAppKitDefined events */
+  NSEventSubtypeWindowExposed = NSWindowExposedEventType,
+  NSEventSubtypeApplicationActivated = NSApplicationActivatedEventType,
+  NSEventSubtypeApplicationDeactivated = NSApplicationDeactivatedEventType,
+  NSEventSubtypeWindowMoved = NSWindowMovedEventType,
+  NSEventSubtypeScreenChanged = NSScreenChangedEventType,
+  /* NSSystemDefined events */
+  NSEventSubtypePowerOff = NSPowerOffEventType,
+  /* Mouse events */
+  NSEventSubtypeMouseEvent = NSMouseEventSubtype,
+  NSEventSubtypeTabletPoint = NSTabletPointEventSubtype,
+  NSEventSubtypeTabletProximity = NSTabletProximityEventSubtype,
+  NSEventSubtypeTouch = 3
+};
+#endif
+
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
 enum {
   NSEventPhaseNone = 0,
