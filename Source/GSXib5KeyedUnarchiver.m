@@ -301,6 +301,7 @@ static NSArray      *XmlBoolDefaultYes  = nil;
                                            @"segments", @"NSSegmentImages",
                                            @"label", @"NSSegmentItemLabel",
                                            @"image", @"NSSegmentItemImage",
+                                           @"imageScaling", @"NSSegmentItemImageScaling",
                                            @"editable", @"NSIsEditable",
                                            @"objectValues", @"NSPopUpListData",
                                            @"prototypeCellViews", @"NSPrototypeCellViews",
@@ -3461,6 +3462,20 @@ didStartElement: (NSString*)elementName
      The generic key alias would otherwise return the name string verbatim. */
   if ([key isEqualToString: @"NSSegmentItemImage"])
     return [self decodeSegmentItemImageForElement: currentElement];
+  /* A segment's imageScaling is a name in XML. */
+  if ([key isEqualToString: @"NSSegmentItemImageScaling"])
+    {
+      NSString *scaling = [currentElement attributeForKey: @"imageScaling"];
+      NSImageScaling value = NSImageScaleNone;
+
+      if ([scaling isEqualToString: @"proportionallyDown"])
+        value = NSImageScaleProportionallyDown;
+      else if ([scaling isEqualToString: @"axesIndependently"])
+        value = NSImageScaleAxesIndependently;
+      else if ([scaling isEqualToString: @"proportionallyUpOrDown"])
+        value = NSImageScaleProportionallyUpOrDown;
+      return [NSNumber numberWithInteger: value];
+    }
   if ([key isEqualToString: @"NSConstraints"])
     {
       GSXibElement *array = [currentElement elementForKey: @"constraints"];

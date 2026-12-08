@@ -88,6 +88,14 @@ APPKIT_EXPORT_CLASS
 - (NSString *) toolTipForSegment: (NSInteger)segment;
 - (void) setTag: (NSInteger)tag forSegment: (NSInteger)segment;
 - (NSInteger) tagForSegment: (NSInteger)segment;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Sets how the segment's image is scaled to fit it.  The default is
+ * NSImageScaleNone; a segment that doesn't exist is ignored. */
+- (void) setImageScaling: (NSImageScaling)scaling
+	      forSegment: (NSInteger)segment;
+/** Returns how the segment's image is scaled to fit it. */
+- (NSImageScaling) imageScalingForSegment: (NSInteger)segment;
+#endif
 
 // Drawing custom content
 - (void) drawSegment: (NSInteger)segment 

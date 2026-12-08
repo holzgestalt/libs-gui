@@ -48,6 +48,7 @@
   NSImage *_image;
   NSRect _frame;
   NSToolTipTag _toolTipTag; // Tooltip rectangle in the control view, 0 if none
+  NSImageScaling _imageScaling;
 }
 
 - (BOOL) isSelected;
@@ -70,6 +71,8 @@
 - (void) setFrame: (NSRect)frame;
 - (NSToolTipTag) toolTipTag;
 - (void) setToolTipTag: (NSToolTipTag)tag;
+- (NSImageScaling) imageScaling;
+- (void) setImageScaling: (NSImageScaling)scaling;
 @end
 
 @implementation NSSegmentItem
@@ -81,8 +84,19 @@
     return nil;
 
   _enabled = YES;
+  _imageScaling = NSImageScaleNone;
  
   return self;
+}
+
+- (NSImageScaling) imageScaling
+{
+  return _imageScaling;
+}
+
+- (void) setImageScaling: (NSImageScaling)scaling
+{
+  _imageScaling = scaling;
 }
 
 - (void) dealloc
@@ -215,6 +229,8 @@
         [aCoder encodeFloat: _width forKey: @"NSSegmentItemWidth"];
       if (_tag != 0)
         [aCoder encodeInt: _tag forKey: @"NSSegmentItemTag"];
+      if (_imageScaling != NSImageScaleNone)
+        [aCoder encodeInt: _imageScaling forKey: @"NSSegmentItemImageScaling"];
     }
   else
     {
@@ -250,6 +266,8 @@
         _width = [aDecoder decodeFloatForKey: @"NSSegmentItemWidth"];
       if ([aDecoder containsValueForKey: @"NSSegmentItemTag"])
 	_tag = [aDecoder decodeIntForKey: @"NSSegmentItemTag"];
+      if ([aDecoder containsValueForKey: @"NSSegmentItemImageScaling"])
+	_imageScaling = [aDecoder decodeIntForKey: @"NSSegmentItemImageScaling"];
     }
   else
     {
@@ -498,6 +516,29 @@
   return [segment image];
 }
 
+/* As on macOS, a segment that doesn't exist is ignored, and its scaling
+ * is NSImageScaleNone. */
+- (void) setImageScaling: (NSImageScaling)scaling forSegment: (NSInteger)seg
+{
+  if (seg >= 0 && seg < (NSInteger)[_items count])
+    {
+      [[_items objectAtIndex: seg] setImageScaling: scaling];
+      if ([self controlView] != nil)
+        {
+          [[self controlView] setNeedsDisplay: YES];
+        }
+    }
+}
+
+- (NSImageScaling) imageScalingForSegment: (NSInteger)seg
+{
+  if (seg >= 0 && seg < (NSInteger)[_items count])
+    {
+      return [[_items objectAtIndex: seg] imageScaling];
+    }
+  return NSImageScaleNone;
+}
+
 - (void) setLabel: (NSString *)label forSegment: (NSInteger)seg
 {
   id segment = [_items objectAtIndex: seg];
@@ -571,6 +612,37 @@
 }
 
 // Drawing custom content
+/* The size an image of size is drawn at in a segment of size available,
+ * for the image scaling scaling.
+ */
+static NSSize
+scaledImageSize(NSSize size, NSSize available, NSImageScaling scaling)
+{
+  CGFloat	factor;
+
+  if (size.width <= 0.0 || size.height <= 0.0)
+    {
+      return size;
+    }
+  switch (scaling)
+    {
+      case NSImageScaleAxesIndependently:
+	return available;
+      case NSImageScaleProportionallyDown:
+	if (size.width <= available.width && size.height <= available.height)
+	  {
+	    return size;
+	  }
+	/* Fall through to scale it down. */
+      case NSImageScaleProportionallyUpOrDown:
+	factor = MIN(available.width / size.width,
+	  available.height / size.height);
+	return NSMakeSize(size.width * factor, size.height * factor);
+      default:
+	return size;
+    }
+}
+
 - (void) drawSegment: (NSInteger)seg 
              inFrame: (NSRect)frame 
             withView: (NSView *)view
@@ -625,7 +697,8 @@
 
   if (segmentImage)
     {
-      NSSize size = [segmentImage size];
+      NSSize size = scaledImageSize([segmentImage size], frame.size,
+        [segment imageScaling]);
       NSPoint position;
       NSRect destinationRect;
  

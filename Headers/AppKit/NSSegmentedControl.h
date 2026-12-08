@@ -27,6 +27,7 @@
 #define _GNUstep_H_NSSegmentedControl
 
 #import <AppKit/NSControl.h>
+#import <AppKit/NSCell.h>
 
 #if OS_API_VERSION(GS_API_MACOSX, GS_API_LATEST)
 typedef enum _NSSegmentStyle {
@@ -84,6 +85,14 @@ APPKIT_EXPORT_CLASS
 - (CGFloat) widthForSegment: (NSInteger)segment;
 - (void) setImage: (NSImage *)image forSegment: (NSInteger)segment;
 - (NSImage *) imageForSegment: (NSInteger)segment;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Sets how the segment's image is scaled to fit it.  The default is
+ * NSImageScaleNone; a segment that doesn't exist is ignored. */
+- (void) setImageScaling: (NSImageScaling)scaling
+	      forSegment: (NSInteger)segment;
+/** Returns how the segment's image is scaled to fit it. */
+- (NSImageScaling) imageScalingForSegment: (NSInteger)segment;
+#endif
 - (void) setLabel: (NSString *)label forSegment: (NSInteger)segment;
 - (NSString *) labelForSegment: (NSInteger)segment;
 - (void) setMenu: (NSMenu *)menu forSegment: (NSInteger)segment;

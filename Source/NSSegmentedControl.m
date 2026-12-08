@@ -153,6 +153,17 @@ static Class segmentedControlCellClass;
   return [_cell imageForSegment: segment];
 }
 
+- (void) setImageScaling: (NSImageScaling)scaling
+	      forSegment: (NSInteger)segment
+{
+  [_cell setImageScaling: scaling forSegment: segment];
+}
+
+- (NSImageScaling) imageScalingForSegment: (NSInteger)segment
+{
+  return [_cell imageScalingForSegment: segment];
+}
+
 - (void) setLabel: (NSString *)label forSegment: (NSInteger)segment
 {
   [_cell setLabel: label forSegment: segment];
