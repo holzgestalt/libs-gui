@@ -445,6 +445,20 @@ PACKAGE_SCOPE
  */
 - (NSRect) convertRectToScreen: (NSRect)aRect;
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
+/**
+ * Converts aPoint from the screen coordinate system to the coordinate
+ * system of the window, as -convertScreenToBase: does.
+ */
+- (NSPoint) convertPointFromScreen: (NSPoint)aPoint;
+
+/**
+ * Converts aPoint from the coordinate system of the window to the screen
+ * coordinate system, as -convertBaseToScreen: does.
+ */
+- (NSPoint) convertPointToScreen: (NSPoint)aPoint;
+#endif
+
 /**
  * Returns the frame of the receiver ... the rectangular area that the window
  * (including any border, title, and other decorations) occupies on screen.

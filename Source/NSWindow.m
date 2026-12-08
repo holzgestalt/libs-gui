@@ -2698,6 +2698,16 @@ titleWithRepresentedFilename(NSString *representedFilename)
   return result;
 }
 
+- (NSPoint) convertPointFromScreen: (NSPoint)aPoint
+{
+  return [self convertScreenToBase: aPoint];
+}
+
+- (NSPoint) convertPointToScreen: (NSPoint)aPoint
+{
+  return [self convertBaseToScreen: aPoint];
+}
+
 /*
  * Managing the display
  */
