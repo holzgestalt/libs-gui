@@ -999,4 +999,18 @@ APPKIT_EXPORT NSString *NSViewGlobalFrameDidChangeNotification;
 @end
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/**
+ * A layer's delegate implements this to be asked whether the layer takes
+ * the backing scale of its window.  GNUstep never asks, since its layers
+ * don't draw.
+ */
+@protocol NSViewLayerContentScaleDelegate <NSObject>
+@optional
+- (BOOL) layer: (CALayer *)layer
+  shouldInheritContentsScale: (CGFloat)newScale
+                  fromWindow: (NSWindow *)window;
+@end
+#endif
+
 #endif // _GNUstep_H_NSView
