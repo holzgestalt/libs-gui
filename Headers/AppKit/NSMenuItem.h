@@ -397,6 +397,7 @@ APPKIT_EXPORT_CLASS
   NSView *_view;
   NSString *_identifier;
   BOOL _hidden;
+  NSAttributedString *_attributedTitle;
 }
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)

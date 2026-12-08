@@ -31,6 +31,7 @@
 #import <AppKit/AppKitDefines.h>
 
 #import <Foundation/NSObject.h>
+#import <Foundation/NSArray.h>
 #import <Foundation/NSGeometry.h>
 
 #import <AppKit/NSMenuItem.h>
@@ -576,7 +577,7 @@ APPKIT_EXPORT_CLASS
 /**
  * Returns an array containing all menu items in this menu.
  */
-- (NSArray*) itemArray;
+- (GS_GENERIC_CLASS(NSArray, NSMenuItem*) *) itemArray;
 
 /** Returns an item located at index.
  */

@@ -188,6 +188,7 @@ static Class imageClass;
   [_view _setEnclosingMenuItem: nil];
   TEST_RELEASE(_view);
   TEST_RELEASE(_identifier);
+  TEST_RELEASE(_attributedTitle);
   [super dealloc];
 }
 
@@ -584,14 +585,25 @@ static Class imageClass;
 
 - (NSAttributedString *)attributedTitle
 {
-  // FIXME
-  return nil;
+  return _attributedTitle;
 }
 
+/* As on macOS, the title becomes the string of the attributed title.
+   Setting the title later keeps the attributed title, and setting it to
+   nil keeps the title. */
 -(void) setAttributedTitle: (NSAttributedString *)title
 {
-  // FIXME
-  [self setTitle: [title string]];
+  if (title == _attributedTitle)
+    return;
+  ASSIGNCOPY(_attributedTitle, title);
+  if (title != nil && NO == [_title isEqualToString: [title string]])
+    {
+      [self setTitle: [title string]];
+    }
+  else
+    {
+      [_menu itemChanged: self];
+    }
 }
 
 - (NSInteger)indentationLevel
@@ -721,6 +733,7 @@ static Class imageClass;
   copy->_submenu = [_submenu copy];
   copy->_toolTip = RETAIN(_toolTip);
   copy->_identifier = [_identifier copyWithZone: zone];
+  copy->_attributedTitle = [_attributedTitle copyWithZone: zone];
   copy->_target = _target;
   // A view can only be in one menu: as on OS X, the copy gets its own.
   copy->_view = nil;
@@ -751,6 +764,10 @@ static Class imageClass;
           [aCoder encodeBool: YES forKey: @"GSIsSectionHeader"];
         }
       [aCoder encodeObject: _title forKey: @"NSTitle"];
+      if (_attributedTitle != nil)
+        {
+          [aCoder encodeObject: _attributedTitle forKey: @"NSAttributedTitle"];
+        }
       [aCoder encodeObject: NSStringFromSelector(_action) forKey: @"NSAction"];
       [aCoder encodeObject: _keyEquivalent forKey: @"NSKeyEquiv"];
       [aCoder encodeObject: _onStateImage forKey: @"NSOnImage"];
@@ -911,6 +928,11 @@ static Class imageClass;
       if ([aDecoder containsValueForKey: @"NSIsHidden"])
         {
           _hidden = [aDecoder decodeBoolForKey: @"NSIsHidden"];
+        }
+      if ([aDecoder containsValueForKey: @"NSAttributedTitle"])
+        {
+          ASSIGNCOPY(_attributedTitle,
+            [aDecoder decodeObjectForKey: @"NSAttributedTitle"]);
         }
       if ([aDecoder containsValueForKey: @"NSTag"])
         {
