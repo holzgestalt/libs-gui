@@ -80,7 +80,19 @@ typedef enum _NSSaveOperationType {
     NSSaveAsOperation		= 1,
     NSSaveToOperation		= 2,
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
-    NSAutosaveOperation		= 3
+    NSAutosaveOperation		= 3,
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+    /** Autosaving to a separate file; the newer name of
+     * NSAutosaveOperation. */
+    NSAutosaveElsewhereOperation	= 3,
+    /** Autosaving to the document's own file, for a class that
+     * autosaves in place. */
+    NSAutosaveInPlaceOperation	= 4,
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_8, GS_API_LATEST)
+    /** Autosaving to a new file that becomes the document's file. */
+    NSAutosaveAsOperation		= 5,
 #endif
 } NSSaveOperationType;
 
@@ -572,6 +584,20 @@ originalContentsURL:(NSURL *)orig
       contextInfo:(void *)contextInfo;
 
 /* Autosaving */
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/** Returns whether autosaving writes a document that has a file to that
+ * file rather than to a separate autosave file.  NO by default; a
+ * subclass returns YES to opt in, as on macOS. */
++ (BOOL)autosavesInPlace;
+/** Returns whether old versions of documents are kept.  NO; GNUstep keeps
+ * no versions. */
++ (BOOL)preservesVersions;
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_8, GS_API_LATEST)
+/** Returns whether new documents are autosaved as drafts.  NO by
+ * default. */
++ (BOOL)autosavesDrafts;
+#endif
 - (NSURL *)autosavedContentsFileURL;
 - (void)setAutosavedContentsFileURL:(NSURL *)url;
 - (void)autosaveDocumentWithDelegate:(id)delegate

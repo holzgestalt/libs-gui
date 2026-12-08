@@ -60,6 +60,26 @@ create_error(int code, NSString* desc)
                                 NSLocalizedDescriptionKey, nil]];
 }
 
+/* The operation that the methods from before autosaving in place get
+ * for op: an autosave to a separate file is a save to, an autosave in
+ * place a save and an autosave as a save as.
+ */
+static NSSaveOperationType
+legacySaveOperation(NSSaveOperationType op)
+{
+  switch ((NSInteger)op)
+    {
+      case NSAutosaveElsewhereOperation:
+	return NSSaveToOperation;
+      case NSAutosaveInPlaceOperation:
+	return NSSaveOperation;
+      case NSAutosaveAsOperation:
+	return NSSaveAsOperation;
+      default:
+	return op;
+    }
+}
+
 @implementation NSDocument
 
 + (NSArray *) readableTypes
@@ -911,13 +931,9 @@ withContentsOfURL: (NSURL *)url
       
   if (OVERRIDDEN(writeWithBackupToFile:ofType:saveOperation:))
     {
-      BOOL isAutosave = NO;
+      BOOL isAutosave = (op == NSAutosaveElsewhereOperation);
 
-      if (op == NSAutosaveOperation)
-        {
-          op = NSSaveToOperation;
-          isAutosave = YES;
-        }
+      op = legacySaveOperation(op);
 
       if (error)
 	*error = nil; 
@@ -951,7 +967,7 @@ withContentsOfURL: (NSURL *)url
       return NO;
     }
   
-  if (op == NSSaveOperation)
+  if (op == NSSaveOperation || op == NSAutosaveInPlaceOperation)
     {
       if ([url isFileURL])
         {
@@ -1068,10 +1084,7 @@ originalContentsURL: (NSURL *)orig
 {
   if (OVERRIDDEN(writeToFile:ofType:originalFile:saveOperation:))
     {
-      if (op == NSAutosaveOperation)
-        {
-          op = NSSaveToOperation;
-        }
+      op = legacySaveOperation(op);
 
       if (error)
 	*error = nil; 
@@ -1853,12 +1866,42 @@ originalContentsURL: (NSURL *)orig
       _recordAutosavedDocument: self];
 }
 
++ (BOOL) autosavesInPlace
+{
+  return NO;
+}
+
++ (BOOL) preservesVersions
+{
+  return NO;
+}
+
++ (BOOL) autosavesDrafts
+{
+  return NO;
+}
+
 - (void) autosaveDocumentWithDelegate: (id)delegate
                   didAutosaveSelector: (SEL)didAutosaveSelector
                           contextInfo: (void *)context
 {
   NSURL *url = [self autosavedContentsFileURL];
   NSString *type = [self autosavingFileType];
+
+  /* A document that autosaves in place and has a file is saved to it,
+   * with NSAutosaveInPlaceOperation, which leaves it unedited and removes
+   * any autosave file.
+   */
+  if ([[self class] autosavesInPlace] && [self fileURL] != nil)
+    {
+      [self saveToURL: [self fileURL]
+               ofType: [self fileType]
+     forSaveOperation: NSAutosaveInPlaceOperation
+             delegate: delegate
+      didSaveSelector: didAutosaveSelector
+          contextInfo: context];
+      return;
+    }
 
   if (url == nil)
     {
