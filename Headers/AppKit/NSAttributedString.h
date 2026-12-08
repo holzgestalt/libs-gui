@@ -85,6 +85,10 @@ APPKIT_EXPORT NSString *NSToolTipAttributeName;
 APPKIT_EXPORT NSString *NSUnderlineColorAttributeName;
 APPKIT_EXPORT NSString *NSUnderlineStyleAttributeName;
 
+/** Marks the clauses of marked text from an input method: an NSNumber
+ * with the clause's index. */
+APPKIT_EXPORT NSString *NSMarkedClauseSegmentAttributeName;
+
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_8, GS_API_LATEST)
 APPKIT_EXPORT NSString *NSTextAlternativesAttributeName;
 #endif
