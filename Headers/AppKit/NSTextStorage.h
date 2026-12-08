@@ -60,6 +60,10 @@ enum
 };
 
 typedef NSUInteger NSTextStorageEditedOptions;
+/** The name macOS uses for the edited mask since 10.11. */
+typedef NSUInteger NSTextStorageEditActions;
+
+@class NSTextStorage;
 
 /* 
  * The NSTextStorage 
@@ -170,7 +174,32 @@ APPKIT_EXPORT_CLASS
 
 /****  NSTextStorage delegate methods ****/
 
+/** The methods a text storage's delegate may implement.  As on macOS,
+ * -processEditing calls the first after posting
+ * NSTextStorageWillProcessEditingNotification, when the delegate may still
+ * change the characters or attributes, and the second after the
+ * attributes are fixed and NSTextStorageDidProcessEditingNotification is
+ * posted, when it may change attributes only.
+ */
+@protocol NSTextStorageDelegate <NSObject>
+#if GS_PROTOCOLS_HAVE_OPTIONAL
+@optional
+#else
+@end
 @interface NSObject (NSTextStorageDelegate)
+#endif
+- (void) textStorage: (NSTextStorage *)textStorage
+  willProcessEditing: (NSTextStorageEditActions)editedMask
+	       range: (NSRange)editedRange
+      changeInLength: (NSInteger)delta;
+- (void) textStorage: (NSTextStorage *)textStorage
+   didProcessEditing: (NSTextStorageEditActions)editedMask
+	       range: (NSRange)editedRange
+      changeInLength: (NSInteger)delta;
+@end
+
+/* The older delegate methods, from before macOS 10.11. */
+@interface NSObject (NSDeprecatedTextStorageDelegateInterface)
 
 /*
  * The delegate is automatically registered to receive the

@@ -204,6 +204,14 @@ static NSNotificationCenter *nc = nil;
   _editCount++;
   [nc postNotificationName: NSTextStorageWillProcessEditingNotification
 		    object: self];
+  if ([_delegate respondsToSelector:
+    @selector(textStorage:willProcessEditing:range:changeInLength:)])
+    {
+      [_delegate textStorage: self
+	  willProcessEditing: _editedMask
+		       range: _editedRange
+	      changeInLength: _editedDelta];
+    }
 
   /* Very important: we save the current _editedRange */
   r = _editedRange;
@@ -226,6 +234,14 @@ static NSNotificationCenter *nc = nil;
 
   [nc postNotificationName: NSTextStorageDidProcessEditingNotification
                     object: self];
+  if ([_delegate respondsToSelector:
+    @selector(textStorage:didProcessEditing:range:changeInLength:)])
+    {
+      [_delegate textStorage: self
+	   didProcessEditing: _editedMask
+		       range: _editedRange
+	      changeInLength: _editedDelta];
+    }
   _editCount--;
 
   /*
