@@ -422,9 +422,15 @@ PACKAGE_SCOPE
 /*
  * Hidding Views
  */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isHidden) BOOL hidden;
+@property (readonly, getter=isHiddenOrHasHiddenAncestor)
+  BOOL hiddenOrHasHiddenAncestor;
+#else
 - (void) setHidden: (BOOL)flag;
 - (BOOL) isHidden;
 - (BOOL) isHiddenOrHasHiddenAncestor;
+#endif
 - (void) viewDidHide;
 - (void) viewDidUnhide;
 #endif
