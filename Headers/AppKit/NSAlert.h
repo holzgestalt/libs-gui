@@ -99,7 +99,11 @@
 enum _NSAlertStyle {
   NSWarningAlertStyle = 0,
   NSInformationalAlertStyle = 1,
-  NSCriticalAlertStyle = 2
+  NSCriticalAlertStyle = 2,
+  /** The macOS 10.12 names. */
+  NSAlertStyleWarning = NSWarningAlertStyle,
+  NSAlertStyleInformational = NSInformationalAlertStyle,
+  NSAlertStyleCritical = NSCriticalAlertStyle
 };
 typedef NSUInteger NSAlertStyle;
 
