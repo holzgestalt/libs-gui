@@ -980,7 +980,7 @@ APPKIT_EXPORT NSString *NSViewGlobalFrameDidChangeNotification;
  * a view's layer only keeps the values it is given, and nothing is drawn
  * from it.  See CALayer.
  */
-@interface NSView (CALayer)
+@interface NSView (CALayer) <CALayerDelegate>
 /** Setting it makes the view's layer with -makeBackingLayer if it has
  * none, and clearing it removes the layer.
  */

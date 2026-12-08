@@ -322,12 +322,12 @@
   ASSIGNCOPY(_name, name);
 }
 
-- (id) delegate
+- (id<CALayerDelegate>) delegate
 {
   return _delegate;
 }
 
-- (void) setDelegate: (id)delegate
+- (void) setDelegate: (id<CALayerDelegate>)delegate
 {
   _delegate = delegate;
 }

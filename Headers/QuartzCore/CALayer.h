@@ -34,6 +34,30 @@
 #import <Foundation/Foundation.h>
 
 typedef struct CGColor *CGColorRef;
+typedef struct CGContext *CGContextRef;
+
+@class CALayer;
+
+/** An action a layer runs when one of its properties changes.  The
+ * stand-in CALayer runs none.
+ */
+@protocol CAAction
+- (void) runActionForKey: (NSString *)event
+                  object: (id)anObject
+               arguments: (NSDictionary *)dict;
+@end
+
+/** The methods a layer's delegate can implement.  The stand-in CALayer
+ * calls none of them, since it doesn't draw.
+ */
+@protocol CALayerDelegate <NSObject>
+@optional
+- (void) displayLayer: (CALayer *)layer;
+- (void) drawLayer: (CALayer *)layer inContext: (CGContextRef)ctx;
+- (void) layerWillDraw: (CALayer *)layer;
+- (void) layoutSublayersOfLayer: (CALayer *)layer;
+- (id<CAAction>) actionForLayer: (CALayer *)layer forKey: (NSString *)event;
+@end
 
 /**
  * <p>GNUstep's views draw themselves without layers, so this CALayer only
@@ -112,7 +136,7 @@ typedef struct CGColor *CGColorRef;
 
 @property (copy) NSString *name;
 /** Not retained, as in Core Animation. */
-@property (assign) id delegate;
+@property (assign) id<CALayerDelegate> delegate;
 
 /* The layer tree. */
 @property (readonly) CALayer *superlayer;
