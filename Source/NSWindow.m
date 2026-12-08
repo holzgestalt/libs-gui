@@ -1392,6 +1392,16 @@ many times.
   GSRestorableStateInvalidate();
 }
 
+- (NSWindowToolbarStyle) toolbarStyle
+{
+  return (NSWindowToolbarStyle)_toolbarStyle;
+}
+
+- (void) setToolbarStyle: (NSWindowToolbarStyle)style
+{
+  _toolbarStyle = style;
+}
+
 - (NSString *) subtitle { return _subtitle ?: @""; }
 - (void) setSubtitle: (NSString *)subtitle
 {

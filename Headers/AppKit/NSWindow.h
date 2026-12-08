@@ -205,6 +205,18 @@ enum _NSWindowButton
 typedef NSUInteger NSWindowButton;
 #endif
 
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+/** How a window's toolbar is laid out with its title. */
+typedef NS_ENUM(NSInteger, NSWindowToolbarStyle)
+{
+  NSWindowToolbarStyleAutomatic,
+  NSWindowToolbarStyleExpanded,
+  NSWindowToolbarStylePreference,
+  NSWindowToolbarStyleUnified,
+  NSWindowToolbarStyleUnifiedCompact
+};
+#endif
+
 APPKIT_EXPORT NSSize NSIconSize;
 APPKIT_EXPORT NSSize NSTokenSize;
 
@@ -279,6 +291,7 @@ PACKAGE_SCOPE
   NSImage       *_miniaturizedImage;
   NSString      *_windowTitle;
   NSString      *_subtitle;
+  NSInteger     _toolbarStyle;
   NSAppearance  *_appearance;
   NSUserInterfaceItemIdentifier _identifier;
   Class         _restorationClass;
@@ -731,6 +744,14 @@ PACKAGE_SCOPE
 - (void) setTitle: (NSString*)aString;
 - (NSString *) subtitle;
 - (void) setSubtitle: (NSString *)subtitle;
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+/** Returns how the toolbar is laid out with the title,
+ * NSWindowToolbarStyleAutomatic unless it was set.  The theme decides
+ * what each style looks like; GNUstep's default theme draws them alike. */
+- (NSWindowToolbarStyle) toolbarStyle;
+/** Sets how the toolbar is laid out with the title. */
+- (void) setToolbarStyle: (NSWindowToolbarStyle)style;
+#endif
 - (void) setTitleWithRepresentedFilename: (NSString*)aString;
 - (NSString*) title;
 
