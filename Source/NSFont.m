@@ -193,6 +193,34 @@ newKeyForFont(NSString *name, const CGFloat *matrix, BOOL screenFont, int role)
 
   </unit> */
   
+/* Returns base's family in the weight closest to weight (an NSFontWeight
+ * value), with traits added, or nil when the font manager has none.
+ */
+static NSFont *
+weightedFont(NSFont *base, CGFloat weight, NSFontTraitMask traits)
+{
+  static const CGFloat weights[]
+    = {-0.8, -0.6, -0.4, 0.0, 0.23, 0.3, 0.4, 0.56, 0.62};
+  static const int managerWeights[] = {1, 2, 3, 5, 6, 7, 9, 12, 13};
+  NSUInteger closest = 0;
+  NSUInteger i;
+
+  for (i = 1; i < sizeof(weights) / sizeof(weights[0]); i++)
+    {
+      if (fabs(weight - weights[i]) < fabs(weight - weights[closest]))
+        closest = i;
+    }
+  if (weight >= NSFontWeightSemibold)
+    {
+      traits |= NSBoldFontMask;
+    }
+  return [[NSFontManager sharedFontManager]
+    fontWithFamily: [base familyName]
+	    traits: traits
+	    weight: managerWeights[closest]
+	      size: [base pointSize]];
+}
+
 @implementation NSFont
 
 /* Class variables*/
@@ -504,6 +532,31 @@ static void setNSFont(NSString *key, NSFont *font)
   return getNSFont(fontSize, RoleSystemFont);
 }
 
+/** Returns the system font in the weight closest to weight, one of the
+ * NSFontWeight... values.  The font's family is used; when it has no
+ * such weight, the plain system font is returned.
+ */
++ (NSFont*) systemFontOfSize: (CGFloat)fontSize
+                      weight: (NSFontWeight)weight
+{
+  NSFont *base = [self systemFontOfSize: fontSize];
+  NSFont *font = weightedFont(base, weight, 0);
+
+  return font != nil ? font : base;
+}
+
+/** Returns the system font in the weight closest to weight, for showing
+ * numbers that change, such as counters.  On macOS its digits all have
+ * the same width.  The backend can't turn on font features, so this is
+ * the font from +systemFontOfSize:weight:, whose digits have the same
+ * width only if the family's do, as in DejaVu Sans and Noto Sans.
+ */
++ (NSFont*) monospacedDigitSystemFontOfSize: (CGFloat)fontSize
+                                     weight: (NSFontWeight)weight
+{
+  return [self systemFontOfSize: fontSize weight: weight];
+}
+
 /**<p>Returns the default fixed pitch font for use in locations other
    than standard gui components.  If fontSize is &lt;= 0, the default
    size is used.</p><p>See Also: +setUserFixedPitchFont: +userFontOfSize: 
@@ -513,21 +566,8 @@ static void setNSFont(NSString *key, NSFont *font)
                               weight: (CGFloat)weight
 {
   NSFont *base = [self userFixedPitchFontOfSize: fontSize];
-  const CGFloat weights[] = {-0.8, -0.6, -0.4, 0.0, 0.23, 0.3, 0.4, 0.56, 0.62};
-  const int managerWeights[] = {1, 2, 3, 5, 6, 7, 9, 12, 13};
-  NSUInteger closest = 0;
-  NSUInteger i;
-  NSFont *font;
+  NSFont *font = weightedFont(base, weight, NSFixedPitchFontMask);
 
-  for (i = 1; i < sizeof(weights) / sizeof(weights[0]); i++)
-    {
-      if (fabs(weight - weights[i]) < fabs(weight - weights[closest]))
-        closest = i;
-    }
-  font = [[NSFontManager sharedFontManager]
-    fontWithFamily: [base familyName]
-    traits: NSFixedPitchFontMask | (weight >= NSFontWeightSemibold ? NSBoldFontMask : 0)
-    weight: managerWeights[closest] size: [base pointSize]];
   return font != nil && [font isFixedPitch] ? font : base;
 }
 

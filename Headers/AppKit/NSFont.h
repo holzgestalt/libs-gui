@@ -222,6 +222,20 @@ APPKIT_EXPORT_CLASS
 + (NSFont*) monospacedSystemFontOfSize: (CGFloat)fontSize
                               weight: (CGFloat)weight;
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
+/** Returns the system font at the size, in the weight closest to weight,
+ * one of the NSFontWeight... values. */
++ (NSFont*) systemFontOfSize: (CGFloat)fontSize
+                      weight: (NSFontWeight)weight;
+
+/** Returns the system font for numbers that change.  On macOS its digits
+ * all have the same width.  Here it is the font from
+ * +systemFontOfSize:weight:, whose digits have the same width only when
+ * the family's do, since the backend can't turn on font features. */
++ (NSFont*) monospacedDigitSystemFontOfSize: (CGFloat)fontSize
+                                     weight: (NSFontWeight)weight;
+#endif
+
 /**
  * Returns the user's preferred proportional font at the specified size.
  * This font reflects the user's personal preference for general text display
