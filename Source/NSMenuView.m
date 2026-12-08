@@ -777,6 +777,10 @@ static float menuBarHeight = 0.0;
     {
       NSMenuItem *item = [cell menuItem];
       
+      if ([item isHidden])
+	{
+	  return 0;
+	}
       if ([item isSeparatorItem])
 	{
 	  return [[GSTheme theme] menuSeparatorHeight];
@@ -835,7 +839,12 @@ static float menuBarHeight = 0.0;
 
       rect = [self rectOfItemAtIndex: i];
       if (NSIsEmptyRect(rect))
-        continue;
+        {
+          // The item is hidden: so is its view.
+          if ([itemView superview] == self)
+            [itemView removeFromSuperview];
+          continue;
+        }
 
       frame = [itemView frame];
       frame.origin = rect.origin;
@@ -888,8 +897,16 @@ static float menuBarHeight = 0.0;
         {
           GSCellRect elem;
           NSMenuItemCell *aCell = [self menuItemCellForItemAtIndex: i];
-          CGFloat titleWidth = [aCell titleWidth];
+          CGFloat titleWidth;
 
+          if ([[aCell menuItem] isHidden])
+            {
+              /* A hidden item takes no room.  */
+              elem.rect = NSMakeRect (currentX, 0, 0, 0);
+              GSIArrayAddItem(cellRects, (GSIArrayItem)elem);
+              continue;
+            }
+          titleWidth = [aCell titleWidth];
 	  titleWidth = [[GSTheme theme] proposedTitleWidth: titleWidth
 					       forMenuView: self];
 
@@ -956,6 +973,10 @@ static float menuBarHeight = 0.0;
           NSMenuItemCell *aCell = [self menuItemCellForItemAtIndex: i];
           NSView *itemView = [[aCell menuItem] view];
 
+          if ([[aCell menuItem] isHidden])
+            {
+              continue;
+            }
           if (itemView != nil)
             {
               neededViewWidth = MAX(neededViewWidth,
@@ -1180,6 +1201,12 @@ static float menuBarHeight = 0.0;
       return NSZeroRect;
     }
 
+  // A hidden item isn't shown, so it has no place.
+  if ([[[self menuItemCellForItemAtIndex: index] menuItem] isHidden])
+    {
+      return NSZeroRect;
+    }
+
   if (_horizontal == YES)
     {
       GSCellRect aRect;
@@ -1214,6 +1241,9 @@ static float menuBarHeight = 0.0;
   for (i = 0; i < howMany; i++)
     {
       NSRect aRect = [self rectOfItemAtIndex: i];
+
+      if (NSIsEmptyRect(aRect))
+        continue;
       
       //NSLog(@"indexOfItemAtPoint called for %@ %@ %d %@", self, NSStringFromPoint(point), i, NSStringFromRect(aRect));
       aRect.origin.x -= _leftBorderOffset;

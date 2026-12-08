@@ -645,6 +645,40 @@ static Class imageClass;
   return _view;
 }
 
+- (BOOL) isHidden
+{
+  return _hidden;
+}
+
+- (void) setHidden: (BOOL)hidden
+{
+  hidden = hidden ? YES : NO;
+  if (hidden == _hidden)
+    return;
+  _hidden = hidden;
+  [_menu itemChanged: self];
+}
+
+- (BOOL) isHiddenOrHasHiddenAncestor
+{
+  NSMenuItem *item = self;
+
+  while (item != nil)
+    {
+      NSMenu *menu;
+      NSMenu *supermenu;
+      NSInteger index;
+
+      if ([item isHidden])
+        return YES;
+      menu = [item menu];
+      supermenu = [menu supermenu];
+      index = [supermenu indexOfItemWithSubmenu: menu];
+      item = index >= 0 ? (NSMenuItem *)[supermenu itemAtIndex: index] : nil;
+    }
+  return NO;
+}
+
 - (BOOL) isHighlighted
 {
   id rep = [_menu menuRepresentation];
@@ -737,6 +771,10 @@ static Class imageClass;
       [aCoder encodeInt: _mnemonicLocation forKey: @"NSMnemonicLoc"];
       [aCoder encodeInt: _state forKey: @"NSState"];
       [aCoder encodeBool: ![self isEnabled] forKey: @"NSIsDisabled"];
+      if (_hidden)
+        {
+          [aCoder encodeBool: YES forKey: @"NSIsHidden"];
+        }
       if (_tag)
         {
           [aCoder encodeInt: _tag forKey: @"NSTag"];
@@ -869,6 +907,10 @@ static Class imageClass;
         {
           BOOL flag = [aDecoder decodeBoolForKey: @"NSIsDisabled"];
           [self setEnabled: !flag];
+        }
+      if ([aDecoder containsValueForKey: @"NSIsHidden"])
+        {
+          _hidden = [aDecoder decodeBoolForKey: @"NSIsHidden"];
         }
       if ([aDecoder containsValueForKey: @"NSTag"])
         {

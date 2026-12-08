@@ -276,6 +276,7 @@ static NSArray      *XmlBoolDefaultYes  = nil;
                                            @"horizontalCompressionResistancePriority", @"NSHorizontalCompressionResistancePriority",
                                            @"verticalCompressionResistancePriority", @"NSVerticalCompressionResistancePriority",
                                            @"isSeparatorItem", @"NSIsSeparator",
+                                           @"hidden", @"NSIsHidden",
                                            @"customClass", @"NSClassName",
                                            @"catalog", @"NSCatalogName",
                                            @"name" , @"NSColorName",

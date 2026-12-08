@@ -396,6 +396,7 @@ APPKIT_EXPORT_CLASS
   NSString *_toolTip;
   NSView *_view;
   NSString *_identifier;
+  BOOL _hidden;
 }
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
@@ -425,6 +426,33 @@ APPKIT_EXPORT_CLASS
    </p>
  */
 @property (readonly, getter=isHighlighted) BOOL highlighted;
+
+/**
+   <p>
+   Hides or shows the item.  A hidden item takes no room in its menu and
+   can't be chosen with the mouse, but its key equivalent still works, as
+   do those of the items in its submenu.
+   </p>
+ */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isHidden) BOOL hidden;
+#else
+- (BOOL) isHidden;
+- (void) setHidden: (BOOL)hidden;
+#endif
+
+/**
+   <p>
+   Returns YES when the item is hidden, or the item whose submenu holds
+   its menu is, or one of that item's.
+   </p>
+ */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (readonly, getter=isHiddenOrHasHiddenAncestor)
+  BOOL hiddenOrHasHiddenAncestor;
+#else
+- (BOOL) isHiddenOrHasHiddenAncestor;
+#endif
 #endif
 
 #if OS_API_VERSION(MAC_OS_VERSION_14_0, GS_API_LATEST)
