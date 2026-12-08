@@ -4462,6 +4462,16 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 	    forType: NSPDFPboardType];
 }
 
+/* The title of the job printing the receiver: that of the operation,
+ * else -printJobTitle.
+ */
+- (NSString *) _printOperationJobTitle
+{
+  NSString *title = [[NSPrintOperation currentOperation] jobTitle];
+
+  return title != nil ? title : [self printJobTitle];
+}
+
 - (NSString *) printJobTitle
 {
   id doc;
@@ -4778,7 +4788,7 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 - (NSAttributedString *) pageHeader
 {
   return [[[NSAttributedString alloc] initWithString: 
-		  [NSString stringWithFormat:@"%@ %@", [self printJobTitle], 
+		  [NSString stringWithFormat:@"%@ %@", [self _printOperationJobTitle], 
 			    [[NSCalendarDate calendarDate] description]]] autorelease];
 }
 
@@ -4835,7 +4845,7 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 		    fonts: nil
 	          forWhom: NSUserName()
 		    pages: pages
-	            title: [self printJobTitle]];
+	            title: [self _printOperationJobTitle]];
   [self endHeaderComments];
 
   [ctxt printerProlog];

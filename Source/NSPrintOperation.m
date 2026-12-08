@@ -315,6 +315,7 @@ static NSString *NSPrintOperationThreadKey = @"NSPrintOperationThreadKey";
   TEST_RELEASE(_accessory_view);  
   TEST_RELEASE(_path);  
   TEST_RELEASE(_job_style_hint);  
+  TEST_RELEASE(_job_title);
 
   [super dealloc];
 }
@@ -564,6 +565,16 @@ static NSString *NSPrintOperationThreadKey = @"NSPrintOperationThreadKey";
 - (void)setCanSpawnSeparateThread:(BOOL)flag
 {
   _flags.can_spawn_separate_thread = flag;
+}
+
+- (NSString *) jobTitle
+{
+  return _job_title;
+}
+
+- (void) setJobTitle: (NSString *)title
+{
+  ASSIGNCOPY(_job_title, title);
 }
 
 - (NSString *) jobStyleHint

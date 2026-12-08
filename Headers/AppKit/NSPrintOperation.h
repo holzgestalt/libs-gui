@@ -79,6 +79,7 @@ APPKIT_EXPORT_CLASS
       unsigned int RESERVED:29;
   } _flags;
   int  _currentPage;
+  NSString *_job_title;
 }
 
 //
@@ -186,6 +187,17 @@ APPKIT_EXPORT_CLASS
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_2, GS_API_LATEST)
 - (NSString *) jobStyleHint;
 - (void)setJobStyleHint:(NSString *)hint;
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Returns the title of the print job, or nil when the view's
+ * -[NSView printJobTitle] is used.
+ */
+- (NSString *) jobTitle;
+/** Sets the title of the print job: the name the printer's queue shows,
+ * the title of the PostScript document and the one in the page headers.
+ * With nil, the view's -[NSView printJobTitle] is used.
+ */
+- (void) setJobTitle: (NSString *)title;
 #endif
 
 //

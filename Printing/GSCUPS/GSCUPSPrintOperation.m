@@ -80,15 +80,20 @@
 
 - (BOOL) _deliverSpooledResult
 {
-  NSString *name, *status;
+  NSString *name, *status, *title;
   
   name = [[[self printInfo] printer] name];
   status = [NSString stringWithFormat: _(@"Spooling to printer %@."), name];
   [[self printPanel] _setStatusStringValue: status];
 
+  title = [self jobTitle];
+  if (title == nil)
+    title = [[self view] printJobTitle];
+  if ([title length] == 0)
+    title = _path;
   cupsPrintFile( [name UTF8String], 
                  [_path UTF8String], 
-                 [_path UTF8String], 
+                 [title UTF8String], 
                  0, NULL );
   return YES;
 }

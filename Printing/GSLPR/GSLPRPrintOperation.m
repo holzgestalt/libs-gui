@@ -87,7 +87,7 @@
   int copies;
   NSDictionary *dict;
   NSTask *task;
-  NSString *name, *status;
+  NSString *name, *status, *title;
   NSMutableArray *args;
   
   name = [[[self printInfo] printer] name];
@@ -103,6 +103,14 @@
     {
       [args addObject: @"-P"];
       [args addObject: name];
+    }
+  title = [self jobTitle];
+  if (title == nil)
+    title = [[self view] printJobTitle];
+  if ([title length] > 0)
+    {
+      [args addObject: @"-J"];
+      [args addObject: title];
     }
   [args addObject: _path];
 
