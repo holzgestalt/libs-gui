@@ -40,6 +40,16 @@
 #import <Foundation/Foundation.h>
 
 //
+// CoreGraphics, which AppKit brings in on macOS: CGPointEqualToPoint(),
+// CGRectZero and the rest.  On GNUstep it is Opal, where it is installed.
+//
+#if defined(__has_include)
+#if __has_include(<CoreGraphics/CoreGraphics.h>)
+#import <CoreGraphics/CoreGraphics.h>
+#endif
+#endif
+
+//
 // GNUstep GUI Library functions
 //
 #import <AppKit/AppKitErrors.h>
