@@ -36,9 +36,47 @@
 #import <AppKit/NSTokenFieldCell.h>
 
 @class NSCharacterSet;
+@class NSTokenField;
 
+/**
+ * The delegate of a token field: the methods of NSTokenFieldCellDelegate,
+ * as tokenField:..., with the field.
+ */
+@protocol NSTokenFieldDelegate <NSTextFieldDelegate>
+@optional
+- (NSArray *) tokenField: (NSTokenField *)tokenField
+ completionsForSubstring: (NSString *)substring
+            indexOfToken: (NSInteger)tokenIndex
+     indexOfSelectedItem: (NSInteger *)selectedIndex;
+- (NSArray *) tokenField: (NSTokenField *)tokenField
+        shouldAddObjects: (NSArray *)tokens
+                 atIndex: (NSUInteger)index;
+- (NSString *) tokenField: (NSTokenField *)tokenField
+ displayStringForRepresentedObject: (id)representedObject;
+- (NSString *) tokenField: (NSTokenField *)tokenField
+ editingStringForRepresentedObject: (id)representedObject;
+- (id) tokenField: (NSTokenField *)tokenField
+ representedObjectForEditingString: (NSString *)editingString;
+- (BOOL) tokenField: (NSTokenField *)tokenField
+ writeRepresentedObjects: (NSArray *)objects
+       toPasteboard: (NSPasteboard *)pboard;
+- (NSArray *) tokenField: (NSTokenField *)tokenField
+      readFromPasteboard: (NSPasteboard *)pboard;
+- (NSMenu *) tokenField: (NSTokenField *)tokenField
+ menuForRepresentedObject: (id)representedObject;
+- (BOOL) tokenField: (NSTokenField *)tokenField
+ hasMenuForRepresentedObject: (id)representedObject;
+- (NSTokenStyle) tokenField: (NSTokenField *)tokenField
+  styleForRepresentedObject: (id)representedObject;
+@end
+
+/**
+ * A text field whose value is an array of objects, shown as tokens. See
+ * NSTokenFieldCell.
+ */
 APPKIT_EXPORT_CLASS
 @interface NSTokenField : NSTextField
+
 // Style...
 - (NSTokenStyle)tokenStyle;
 - (void)setTokenStyle:(NSTokenStyle)style;
@@ -52,6 +90,6 @@ APPKIT_EXPORT_CLASS
 + (NSCharacterSet *)defaultTokenizingCharacterSet;
 - (void)setTokenizingCharacterSet:(NSCharacterSet *)characterSet;
 - (NSCharacterSet *)tokenizingCharacterSet;
-@end;
+@end
 
 #endif // _GNUstep_H_NSTokenField

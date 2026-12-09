@@ -34,22 +34,77 @@
 #import <Foundation/NSDate.h>
 #import <AppKit/NSTextFieldCell.h>
 
+@class NSArray;
 @class NSCharacterSet;
+@class NSMenu;
+@class NSPasteboard;
+@class NSTokenFieldCell;
 
 typedef enum _NSTokenStyle
 {  
-  NSDefaultTokenStyle = 0,
-  NSPlainTextTokenStyle,
-  NSRoundedTokenStyle
+  NSTokenStyleDefault = 0,
+  NSTokenStyleNone = 1,
+  NSTokenStyleRounded = 2,
+  NSTokenStyleSquared = 3,
+  NSTokenStylePlainSquared = 4,
+  NSDefaultTokenStyle = NSTokenStyleDefault,
+  NSPlainTextTokenStyle = NSTokenStyleNone,
+  NSRoundedTokenStyle = NSTokenStyleRounded
 } NSTokenStyle;
 
+/**
+ * The delegate of a token field cell turns the text the user types into
+ * the objects the tokens represent, and back. A token field's delegate
+ * has the same methods, as tokenField:..., in NSTokenFieldDelegate.
+ */
+@protocol NSTokenFieldCellDelegate <NSObject>
+@optional
+- (NSArray *) tokenFieldCell: (NSTokenFieldCell *)tokenFieldCell
+     completionsForSubstring: (NSString *)substring
+                indexOfToken: (NSInteger)tokenIndex
+         indexOfSelectedItem: (NSInteger *)selectedIndex;
+/** Returns the objects to add, of the ones the user typed or pasted at
+ * index; the default adds all of them. */
+- (NSArray *) tokenFieldCell: (NSTokenFieldCell *)tokenFieldCell
+            shouldAddObjects: (NSArray *)tokens
+                     atIndex: (NSUInteger)index;
+/** The title of the token of representedObject; the default is the object
+ * itself if it is a string, else its description. */
+- (NSString *) tokenFieldCell: (NSTokenFieldCell *)tokenFieldCell
+ displayStringForRepresentedObject: (id)representedObject;
+- (NSString *) tokenFieldCell: (NSTokenFieldCell *)tokenFieldCell
+ editingStringForRepresentedObject: (id)representedObject;
+/** The object of a token the user typed; the default is the string. */
+- (id) tokenFieldCell: (NSTokenFieldCell *)tokenFieldCell
+ representedObjectForEditingString: (NSString *)editingString;
+- (BOOL) tokenFieldCell: (NSTokenFieldCell *)tokenFieldCell
+ writeRepresentedObjects: (NSArray *)objects
+           toPasteboard: (NSPasteboard *)pboard;
+- (NSArray *) tokenFieldCell: (NSTokenFieldCell *)tokenFieldCell
+          readFromPasteboard: (NSPasteboard *)pboard;
+/** The menu of a token, shown when it is clicked. */
+- (NSMenu *) tokenFieldCell: (NSTokenFieldCell *)tokenFieldCell
+   menuForRepresentedObject: (id)representedObject;
+- (BOOL) tokenFieldCell: (NSTokenFieldCell *)tokenFieldCell
+ hasMenuForRepresentedObject: (id)representedObject;
+- (NSTokenStyle) tokenFieldCell: (NSTokenFieldCell *)tokenFieldCell
+      styleForRepresentedObject: (id)representedObject;
+@end
 
+/**
+ * A text field cell whose value is an array of objects, each shown as a
+ * token. While the cell is edited, the tokens are attachments in the field
+ * editor's text: the text typed between them becomes tokens when a
+ * character of the tokenizing character set or Return is typed, and when
+ * the value is read.
+ */
 APPKIT_EXPORT_CLASS
 @interface NSTokenFieldCell : NSTextFieldCell <NSCoding>
 {
   NSTokenStyle tokenStyle;
   NSTimeInterval completionDelay;
   NSCharacterSet *tokenizingCharacterSet;
+  id _delegate;
 }
 
 // Style...
@@ -65,6 +120,10 @@ APPKIT_EXPORT_CLASS
 + (NSCharacterSet *)defaultTokenizingCharacterSet;
 - (void)setTokenizingCharacterSet:(NSCharacterSet *)characterSet;
 - (NSCharacterSet *)tokenizingCharacterSet;
+
+// Delegate...
+- (id<NSTokenFieldCellDelegate>) delegate;
+- (void) setDelegate: (id<NSTokenFieldCellDelegate>)delegate;
 @end
 
 #endif // _GNUstep_H_NSTokenFieldCell
