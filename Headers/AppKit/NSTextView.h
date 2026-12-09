@@ -158,6 +158,13 @@ APPKIT_EXPORT_CLASS
     unsigned uses_find_panel:1;
     unsigned accepts_glyph_info:1;
     unsigned allows_document_background_color_change:1;
+    unsigned automatic_quote_substitution:1;
+    unsigned automatic_link_detection:1;
+    unsigned automatic_dash_substitution:1;
+    unsigned automatic_text_replacement:1;
+    unsigned automatic_spelling_correction:1;
+    unsigned automatic_data_detection:1;
+    unsigned automatic_text_completion:1;
   } _tf;
 
 
@@ -348,6 +355,78 @@ to the set of non-range taking varieties. */
 -(void) setAllowsUndo: (BOOL)flag; /* mosx */
 -(BOOL) smartInsertDeleteEnabled;
 -(void) setSmartInsertDeleteEnabled: (BOOL)flag;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Whether straight quotes are replaced with typographic ones as the user types.
+ * GNUstep stores this setting but doesn't act on it yet. */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isAutomaticQuoteSubstitutionEnabled) BOOL automaticQuoteSubstitutionEnabled;
+#else
+- (BOOL) isAutomaticQuoteSubstitutionEnabled;
+- (void) setAutomaticQuoteSubstitutionEnabled: (BOOL)flag;
+#endif
+- (void) toggleAutomaticQuoteSubstitution: (id)sender;
+/** Whether URLs are turned into links as the user types.
+ * GNUstep stores this setting but doesn't act on it yet. */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isAutomaticLinkDetectionEnabled) BOOL automaticLinkDetectionEnabled;
+#else
+- (BOOL) isAutomaticLinkDetectionEnabled;
+- (void) setAutomaticLinkDetectionEnabled: (BOOL)flag;
+#endif
+- (void) toggleAutomaticLinkDetection: (id)sender;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** Whether double hyphens are replaced with dashes as the user types.
+ * GNUstep stores this setting but doesn't act on it yet. */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isAutomaticDashSubstitutionEnabled) BOOL automaticDashSubstitutionEnabled;
+#else
+- (BOOL) isAutomaticDashSubstitutionEnabled;
+- (void) setAutomaticDashSubstitutionEnabled: (BOOL)flag;
+#endif
+- (void) toggleAutomaticDashSubstitution: (id)sender;
+/** Whether the user's text replacements are applied as the user types.
+ * GNUstep stores this setting but doesn't act on it yet. */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isAutomaticTextReplacementEnabled) BOOL automaticTextReplacementEnabled;
+#else
+- (BOOL) isAutomaticTextReplacementEnabled;
+- (void) setAutomaticTextReplacementEnabled: (BOOL)flag;
+#endif
+- (void) toggleAutomaticTextReplacement: (id)sender;
+/** Whether misspelled words are corrected as the user types.
+ * GNUstep stores this setting but doesn't act on it yet. */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isAutomaticSpellingCorrectionEnabled) BOOL automaticSpellingCorrectionEnabled;
+#else
+- (BOOL) isAutomaticSpellingCorrectionEnabled;
+- (void) setAutomaticSpellingCorrectionEnabled: (BOOL)flag;
+#endif
+- (void) toggleAutomaticSpellingCorrection: (id)sender;
+/** Whether dates, addresses and the like are detected as the user types.
+ * GNUstep stores this setting but doesn't act on it yet. */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isAutomaticDataDetectionEnabled) BOOL automaticDataDetectionEnabled;
+#else
+- (BOOL) isAutomaticDataDetectionEnabled;
+- (void) setAutomaticDataDetectionEnabled: (BOOL)flag;
+#endif
+- (void) toggleAutomaticDataDetection: (id)sender;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
+/** Whether completions are offered while typing as the user types.
+ * GNUstep stores this setting but doesn't act on it yet. */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isAutomaticTextCompletionEnabled) BOOL automaticTextCompletionEnabled;
+#else
+- (BOOL) isAutomaticTextCompletionEnabled;
+- (void) setAutomaticTextCompletionEnabled: (BOOL)flag;
+#endif
+- (void) toggleAutomaticTextCompletion: (id)sender;
+#endif
 
 
 /* These methods are like paste: (from NSResponder) but they restrict

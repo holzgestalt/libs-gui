@@ -1641,6 +1641,130 @@ to make sure syncing is handled properly in all cases.
   _tf.smart_insert_delete = flag;
 }
 
+/* Automatic substitutions.  As on macOS a field editor starts with quote
+ * and dash substitution off; GNUstep substitutes nothing yet, so the
+ * others start off too.
+ */
+
+- (BOOL) isAutomaticQuoteSubstitutionEnabled
+{
+  return _tf.automatic_quote_substitution;
+}
+
+- (void) setAutomaticQuoteSubstitutionEnabled: (BOOL)flag
+{
+  NSTEXTVIEW_SYNC;
+  _tf.automatic_quote_substitution = flag;
+}
+
+- (void) toggleAutomaticQuoteSubstitution: (id)sender
+{
+  [self setAutomaticQuoteSubstitutionEnabled:
+    ![self isAutomaticQuoteSubstitutionEnabled]];
+}
+
+- (BOOL) isAutomaticLinkDetectionEnabled
+{
+  return _tf.automatic_link_detection;
+}
+
+- (void) setAutomaticLinkDetectionEnabled: (BOOL)flag
+{
+  NSTEXTVIEW_SYNC;
+  _tf.automatic_link_detection = flag;
+}
+
+- (void) toggleAutomaticLinkDetection: (id)sender
+{
+  [self setAutomaticLinkDetectionEnabled:
+    ![self isAutomaticLinkDetectionEnabled]];
+}
+
+- (BOOL) isAutomaticDashSubstitutionEnabled
+{
+  return _tf.automatic_dash_substitution;
+}
+
+- (void) setAutomaticDashSubstitutionEnabled: (BOOL)flag
+{
+  NSTEXTVIEW_SYNC;
+  _tf.automatic_dash_substitution = flag;
+}
+
+- (void) toggleAutomaticDashSubstitution: (id)sender
+{
+  [self setAutomaticDashSubstitutionEnabled:
+    ![self isAutomaticDashSubstitutionEnabled]];
+}
+
+- (BOOL) isAutomaticTextReplacementEnabled
+{
+  return _tf.automatic_text_replacement;
+}
+
+- (void) setAutomaticTextReplacementEnabled: (BOOL)flag
+{
+  NSTEXTVIEW_SYNC;
+  _tf.automatic_text_replacement = flag;
+}
+
+- (void) toggleAutomaticTextReplacement: (id)sender
+{
+  [self setAutomaticTextReplacementEnabled:
+    ![self isAutomaticTextReplacementEnabled]];
+}
+
+- (BOOL) isAutomaticSpellingCorrectionEnabled
+{
+  return _tf.automatic_spelling_correction;
+}
+
+- (void) setAutomaticSpellingCorrectionEnabled: (BOOL)flag
+{
+  NSTEXTVIEW_SYNC;
+  _tf.automatic_spelling_correction = flag;
+}
+
+- (void) toggleAutomaticSpellingCorrection: (id)sender
+{
+  [self setAutomaticSpellingCorrectionEnabled:
+    ![self isAutomaticSpellingCorrectionEnabled]];
+}
+
+- (BOOL) isAutomaticDataDetectionEnabled
+{
+  return _tf.automatic_data_detection;
+}
+
+- (void) setAutomaticDataDetectionEnabled: (BOOL)flag
+{
+  NSTEXTVIEW_SYNC;
+  _tf.automatic_data_detection = flag;
+}
+
+- (void) toggleAutomaticDataDetection: (id)sender
+{
+  [self setAutomaticDataDetectionEnabled:
+    ![self isAutomaticDataDetectionEnabled]];
+}
+
+- (BOOL) isAutomaticTextCompletionEnabled
+{
+  return _tf.automatic_text_completion;
+}
+
+- (void) setAutomaticTextCompletionEnabled: (BOOL)flag
+{
+  NSTEXTVIEW_SYNC;
+  _tf.automatic_text_completion = flag;
+}
+
+- (void) toggleAutomaticTextCompletion: (id)sender
+{
+  [self setAutomaticTextCompletionEnabled:
+    ![self isAutomaticTextCompletionEnabled]];
+}
+
 
 /* Undo */
 
