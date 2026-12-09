@@ -1634,6 +1634,19 @@ places where we switch.
   return r->font;
 }
 
+- (NSUInteger) glyphIndexForCharacterAtIndex: (NSUInteger)charIndex
+{
+  NSUInteger length = [_textStorage length];
+
+  if (charIndex >= length)
+    {
+      /* As in Cocoa: past the end, count on from the last glyph. */
+      return [self numberOfGlyphs] + (charIndex - length);
+    }
+  return [self glyphRangeForCharacterRange: NSMakeRange(charIndex, 1)
+		      actualCharacterRange: NULL].location;
+}
+
 /**
  * GNUstep extension
  */

@@ -240,6 +240,12 @@ invalid (extends beyond the end of glyphs). */
 (NSRangeException?) */
 - (unsigned int) characterIndexForGlyphAtIndex: (unsigned int)glyphIndex;
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
+/* Return the first glyph for the character at charIndex.  Past the end of
+the text, this is the index the glyph would have if the text went on. */
+- (NSUInteger) glyphIndexForCharacterAtIndex: (NSUInteger)charIndex;
+#endif
+
 /**
  * GNUstep extension
  */
