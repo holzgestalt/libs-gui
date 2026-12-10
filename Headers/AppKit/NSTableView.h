@@ -556,6 +556,14 @@ dataCellForTableColumn: (NSTableColumn *)aTableColumn
                      row: (NSInteger)row
            mouseLocation: (NSPoint)mouse;
 #endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Cocoa asks this before it shows the full contents of a truncated
+ * cell in an expansion tool tip. GNUstep shows no expansion tool tips
+ * and doesn't call it. */
+- (BOOL) tableView: (NSTableView *)tableView
+shouldShowCellExpansionForTableColumn: (NSTableColumn *)tableColumn
+               row: (NSInteger)row;
+#endif
 
 // NSTableCellView based table methods...
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
