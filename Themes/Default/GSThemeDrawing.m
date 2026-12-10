@@ -65,6 +65,7 @@
 #import "AppKit/NSView.h"
 #import "AppKit/NSTabView.h"
 #import "AppKit/NSTabViewItem.h"
+#import "GNUstepGUI/GSTabBar.h"
 #import "AppKit/PSOperators.h"
 #import "AppKit/NSSliderCell.h"
 #import "AppKit/NSPathCell.h"
@@ -2186,4 +2187,156 @@ NSRect r=[(NSSliderCell *)cell knobRectFlipped:[[cell controlView] isFlipped]];
 {
   return [NSImage imageNamed: @"common_3DArrowRightH"];
 }
+@end
+
+/* GSTabBar: flat tabs separated by thin lines, as in Xcode. The selected
+ * tab is lighter; the close button sits at the start of a tab and the
+ * title is centred. */
+@implementation GSDefaultTheme (GSTabBar)
+
+- (CGFloat) tabBarHeight
+{
+  return 28;
+}
+
+- (CGFloat) tabBarMargin
+{
+  return 0;
+}
+
+- (CGFloat) tabBarItemSpacing
+{
+  return 1;
+}
+
+- (CGFloat) tabBarAddButtonWidth
+{
+  return 28;
+}
+
+- (NSRect) tabBarCloseButtonRectForItemRect: (NSRect)itemRect
+                                     inView: (GSTabBar *)bar
+{
+  return NSMakeRect(NSMinX(itemRect) + 6, floor(NSMidY(itemRect) - 8), 16, 16);
+}
+
+- (void) drawTabBarBackgroundInRect: (NSRect)rect
+                             inView: (GSTabBar *)bar
+{
+  NSUInteger i, count = [bar numberOfItems];
+
+  [MacGray(0.9) set];
+  NSRectFill(rect);
+  /* The separators: the spacing between tabs, and the line below. */
+  [MacGray(0.8) set];
+  for (i = 0; i < count; i++)
+    {
+      NSRect tab = [bar rectForItemAtIndex: i];
+
+      NSRectFill(NSMakeRect(NSMaxX(tab), NSMinY(tab) + 5, 1, NSHeight(tab) - 10));
+    }
+  NSRectFill(NSMakeRect(NSMinX(rect), [bar isFlipped] ? NSMaxY(rect) - 1 : NSMinY(rect),
+                        NSWidth(rect), 1));
+}
+
+- (void) drawTabBarItem: (GSTabBarItem *)item
+                 inRect: (NSRect)itemRect
+                  state: (GSTabBarItemState)state
+                 inView: (GSTabBar *)bar
+{
+  BOOL     selected = (state & GSTabBarItemSelected) != 0;
+  BOOL     showsClose = (state & GSTabBarItemShowsClose) != 0;
+  BOOL     reserved = [item isClosable] || [item isEdited];
+  NSRect   close = [self tabBarCloseButtonRectForItemRect: itemRect inView: bar];
+  NSRect   body = NSMakeRect(NSMinX(itemRect), NSMinY(itemRect),
+                             NSWidth(itemRect), NSHeight(itemRect) - 1);
+  NSImage *image = [item image];
+  NSColor *textColor = (state & GSTabBarItemDisabled) ? MacGray(0.6)
+    : selected ? MacGray(0.1) : MacGray(0.35);
+  NSMutableParagraphStyle *style;
+  NSDictionary *attributes;
+  CGFloat  start = reserved ? NSMaxX(close) - NSMinX(itemRect) + 4 : 10;
+  NSRect   content = NSMakeRect(NSMinX(itemRect) + start, NSMinY(itemRect),
+                                NSWidth(itemRect) - start - 10, NSHeight(itemRect));
+  NSSize   textSize;
+  CGFloat  width;
+  CGFloat  x;
+
+  if (selected)
+    {
+      [MacGray(0.98) set];
+      NSRectFill(body);
+    }
+  else if (state & (GSTabBarItemHovered | GSTabBarItemPressed))
+    {
+      [MacGray((state & GSTabBarItemPressed) ? 0.84 : 0.87) set];
+      NSRectFill(body);
+    }
+
+  style = [[[NSParagraphStyle defaultParagraphStyle] mutableCopy] autorelease];
+  [style setLineBreakMode: NSLineBreakByTruncatingTail];
+  attributes = [NSDictionary dictionaryWithObjectsAndKeys:
+    [NSFont systemFontOfSize: 0], NSFontAttributeName,
+    textColor, NSForegroundColorAttributeName,
+    style, NSParagraphStyleAttributeName, nil];
+  textSize = [[item title] sizeWithAttributes: attributes];
+  width = MIN(NSWidth(content), textSize.width + (image ? 20 : 0));
+  x = floor(NSMidX(content) - width / 2);
+  if (image != nil)
+    {
+      [image drawInRect: NSMakeRect(x, floor(NSMidY(itemRect) - 8), 16, 16)
+               fromRect: NSZeroRect
+              operation: NSCompositeSourceOver
+               fraction: 1.0
+         respectFlipped: YES
+                  hints: nil];
+      x += 20;
+      width -= 20;
+    }
+  [[item title] drawInRect: NSMakeRect(x, floor(NSMidY(itemRect) - textSize.height / 2),
+                                       MAX(0, width), textSize.height)
+            withAttributes: attributes];
+
+  if (showsClose || [item isEdited])
+    {
+      BOOL dot = [item isEdited] && !(state & GSTabBarItemCloseHovered);
+
+      if (showsClose && (state & (GSTabBarItemCloseHovered | GSTabBarItemClosePressed)))
+        {
+          MacRound(close, 4, MacGray((state & GSTabBarItemClosePressed) ? 0.75 : 0.83), nil);
+        }
+      if (dot || !showsClose)
+        {
+          [MacGray(0.35) set];
+          [[NSBezierPath bezierPathWithOvalInRect:
+            NSMakeRect(NSMidX(close) - 3.5, NSMidY(close) - 3.5, 7, 7)] fill];
+        }
+      else
+        {
+          NSRect r = NSInsetRect(close, 4.5, 4.5);
+
+          MacLine(NSMakePoint(NSMinX(r), NSMinY(r)), NSMakePoint(NSMaxX(r), NSMaxY(r)),
+                  MacGray(0.3), 1.5);
+          MacLine(NSMakePoint(NSMinX(r), NSMaxY(r)), NSMakePoint(NSMaxX(r), NSMinY(r)),
+                  MacGray(0.3), 1.5);
+        }
+    }
+}
+
+- (void) drawTabBarAddButtonInRect: (NSRect)rect
+                       highlighted: (BOOL)highlighted
+                            inView: (GSTabBar *)bar
+{
+  NSRect  mark = NSMakeRect(floor(NSMidX(rect)) - 5, floor(NSMidY(rect)) - 5, 10, 10);
+
+  if (highlighted)
+    {
+      MacRound(NSInsetRect(rect, 3, 4), 4, MacGray(0.8), nil);
+    }
+  MacLine(NSMakePoint(NSMidX(mark), NSMinY(mark)), NSMakePoint(NSMidX(mark), NSMaxY(mark)),
+          MacGray(0.3), 1.5);
+  MacLine(NSMakePoint(NSMinX(mark), NSMidY(mark)), NSMakePoint(NSMaxX(mark), NSMidY(mark)),
+          MacGray(0.3), 1.5);
+}
+
 @end

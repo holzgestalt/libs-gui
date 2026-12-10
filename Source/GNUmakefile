@@ -349,6 +349,7 @@ GSThemeSupport.m \
 GSThemeInspector.m \
 GSTitleView.m \
 GSToolTips.m \
+GSTabBar.m \
 GSToolbarView.m \
 GSToolbarCustomizationPalette.m \
 GSStandardWindowDecorationView.m \
@@ -695,6 +696,7 @@ GMArchiver.h \
 GSAnimator.h \
 GSTheme.h \
 GSNativeView.h \
+GSTabBar.h \
 GSFontInfo.h \
 GSMemoryPanel.h \
 GSInfoPanel.h \

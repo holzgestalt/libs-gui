@@ -264,6 +264,8 @@
 @class NSPathComponentCell;
 @class GSDrawTiles;
 @class GSTitleView;
+@class GSTabBar;
+@class GSTabBarItem;
 
 @protocol GSNativeTableView <NSObject>
 - (BOOL) update;
@@ -426,6 +428,22 @@ typedef enum {
   GSTabUnSelectedFill,
   GSTabBackgroundFill
 } GSTabPart;
+
+/**
+ * The state of a GSTabBar tab, for -drawTabBarItem:inRect:state:inView:.
+ * The bar shows a close button on a closable tab while it is selected or
+ * the mouse is over it.
+ */
+enum {
+  GSTabBarItemSelected = 1,       /** The selected tab */
+  GSTabBarItemHovered = 2,        /** The mouse is over the tab */
+  GSTabBarItemPressed = 4,        /** The tab is being clicked or dragged */
+  GSTabBarItemShowsClose = 8,     /** Draw the close button */
+  GSTabBarItemCloseHovered = 16,  /** The mouse is over the close button */
+  GSTabBarItemClosePressed = 32,  /** The close button is being clicked */
+  GSTabBarItemDisabled = 64       /** The bar is disabled */
+};
+typedef NSUInteger GSTabBarItemState;
 
 /** Notification sent when a theme has just become active.<br />
  * The notification is posted by the -activate method.<br />
@@ -1362,6 +1380,38 @@ APPKIT_EXPORT_CLASS
 		  inView: (NSView *)view
 	       withItems: (NSArray *)items
 	    selectedItem: (NSTabViewItem *)item;
+
+/* GSTabBar. The bar lays out its tabs, from left to right, each between
+ * its minimum and maximum width; the theme gives the metrics and draws. */
+
+/** The height of a tab bar. */
+- (CGFloat) tabBarHeight;
+
+/** The room before the first tab and after the last, and between tabs. */
+- (CGFloat) tabBarMargin;
+- (CGFloat) tabBarItemSpacing;
+
+/** The close button of a tab, whose rectangle is itemRect. */
+- (NSRect) tabBarCloseButtonRectForItemRect: (NSRect)itemRect
+                                     inView: (GSTabBar *)bar;
+
+/** The width of the add button, which follows the tabs. */
+- (CGFloat) tabBarAddButtonWidth;
+
+/** Draws the bar's background and its edges. */
+- (void) drawTabBarBackgroundInRect: (NSRect)rect
+                             inView: (GSTabBar *)bar;
+
+/** Draws a tab: its background, image, title and close button. */
+- (void) drawTabBarItem: (GSTabBarItem *)item
+                 inRect: (NSRect)itemRect
+                  state: (GSTabBarItemState)state
+                 inView: (GSTabBar *)bar;
+
+/** Draws the add button. */
+- (void) drawTabBarAddButtonInRect: (NSRect)rect
+                       highlighted: (BOOL)highlighted
+                            inView: (GSTabBar *)bar;
 
 /** Optional whole-widget scroller drawing, including disabled controls.
  * Return NO to retain the standard part-based drawing path. */
