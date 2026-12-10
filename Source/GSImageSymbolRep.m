@@ -4,6 +4,8 @@
 
 #include "config.h"
 
+#include <math.h>
+
 #import <Foundation/NSCoder.h>
 #import <Foundation/NSString.h>
 #import "AppKit/NSAffineTransform.h"
@@ -17,7 +19,9 @@ typedef enum
   GSSymbolChevronUp, GSSymbolChevronDown, GSSymbolChevronLeft,
   GSSymbolChevronRight, GSSymbolXmark, GSSymbolPlus, GSSymbolMinus,
   GSSymbolCheckmark, GSSymbolCircle, GSSymbolSquare, GSSymbolSearch,
-  GSSymbolHammer, GSSymbolEraser, GSSymbolSliders, GSSymbolPlay, GSSymbolStop
+  GSSymbolHammer, GSSymbolEraser, GSSymbolSliders, GSSymbolPlay, GSSymbolStop,
+  GSSymbolFilterCircle, GSSymbolFilterCircleFill, GSSymbolExclamationOctagon,
+  GSSymbolExclamationOctagonFill, GSSymbolDocText
 } GSSymbolShape;
 
 static const struct
@@ -41,7 +45,12 @@ static const struct
   { @"eraser", GSSymbolEraser },
   { @"slider.horizontal.3", GSSymbolSliders },
   { @"play.fill", GSSymbolPlay },
-  { @"stop.fill", GSSymbolStop }
+  { @"stop.fill", GSSymbolStop },
+  { @"line.3.horizontal.decrease.circle", GSSymbolFilterCircle },
+  { @"line.3.horizontal.decrease.circle.fill", GSSymbolFilterCircleFill },
+  { @"exclamationmark.octagon", GSSymbolExclamationOctagon },
+  { @"exclamationmark.octagon.fill", GSSymbolExclamationOctagonFill },
+  { @"doc.text", GSSymbolDocText }
 };
 
 static void
@@ -51,12 +60,42 @@ addLine(NSBezierPath *path, NSPoint start, NSPoint end)
   [path lineToPoint: end];
 }
 
+/* An octagon with a flat top, around the centre of the 16-unit square. */
+static void
+addOctagon(NSBezierPath *path, CGFloat radius)
+{
+  for (NSInteger i = 0; i < 8; i++)
+    {
+      CGFloat angle = M_PI / 8 + i * M_PI / 4;
+      NSPoint point = NSMakePoint(8 + radius * cos(angle), 8 + radius * sin(angle));
+
+      if (i == 0)
+        [path moveToPoint: point];
+      else
+        [path lineToPoint: point];
+    }
+  [path closePath];
+}
+
+/* An exclamation mark's bar and dot, as shapes to fill. */
+static void
+addExclamationMark(NSBezierPath *path, CGFloat width)
+{
+  [path appendBezierPathWithRoundedRect: NSMakeRect(8 - width / 2, 7 - width / 2,
+                                                    width, 4 + width)
+                                 xRadius: width / 2 yRadius: width / 2];
+  [path appendBezierPathWithOvalInRect: NSMakeRect(8 - width * 0.6, 4.4 - width * 0.6,
+                                                   width * 1.2, width * 1.2)];
+}
+
 /* Draw in a 16-unit square and scale to the image's point size. */
 static void
 drawSymbol(GSSymbolShape shape, CGFloat strokeWidth)
 {
   NSBezierPath *path = [NSBezierPath bezierPath];
   BOOL filled = NO;
+  BOOL stroked = YES;
+  NSBezierPath *marks = nil;
 
   switch (shape)
     {
@@ -135,6 +174,54 @@ drawSymbol(GSSymbolShape shape, CGFloat strokeWidth)
                                        xRadius: 1.25 yRadius: 1.25];
         filled = YES;
         break;
+      case GSSymbolFilterCircle:
+        /* Three lines, each shorter than the one above, in a circle. */
+        [path appendBezierPathWithOvalInRect: NSMakeRect(1.5, 1.5, 13, 13)];
+        for (NSInteger row = 0; row < 3; row++)
+          {
+            CGFloat y = 10.6 - row * 2.6;
+            CGFloat half = 3.25 - row * 1.25;
+            addLine(path, NSMakePoint(8 - half, y), NSMakePoint(8 + half, y));
+          }
+        break;
+      case GSSymbolFilterCircleFill:
+        /* A filled circle, with the lines cut out of it. */
+        [path appendBezierPathWithOvalInRect: NSMakeRect(1, 1, 14, 14)];
+        for (NSInteger row = 0; row < 3; row++)
+          {
+            CGFloat y = 10.6 - row * 2.6;
+            CGFloat half = 3.25 - row * 1.25;
+            CGFloat width = strokeWidth;
+            [path appendBezierPathWithRoundedRect:
+                    NSMakeRect(8 - half - width / 2, y - width / 2,
+                               2 * half + width, width)
+                                           xRadius: width / 2 yRadius: width / 2];
+          }
+        [path setWindingRule: NSEvenOddWindingRule];
+        filled = YES;
+        stroked = NO;
+        break;
+      case GSSymbolExclamationOctagon:
+        addOctagon(path, 6.6);
+        marks = [NSBezierPath bezierPath];
+        addExclamationMark(marks, strokeWidth);
+        break;
+      case GSSymbolExclamationOctagonFill:
+        /* A filled octagon, with the mark cut out of it. */
+        addOctagon(path, 7.2);
+        addExclamationMark(path, strokeWidth);
+        [path setWindingRule: NSEvenOddWindingRule];
+        filled = YES;
+        stroked = NO;
+        break;
+      case GSSymbolDocText:
+        /* A page, and lines of text on it. */
+        [path appendBezierPathWithRoundedRect: NSMakeRect(3, 1.5, 10, 13)
+                                       xRadius: 2 yRadius: 2];
+        addLine(path, NSMakePoint(6, 10.5), NSMakePoint(10, 10.5));
+        addLine(path, NSMakePoint(6, 8), NSMakePoint(10, 8));
+        addLine(path, NSMakePoint(6, 5.5), NSMakePoint(8.5, 5.5));
+        break;
     }
 
   [path setLineCapStyle: NSRoundLineCapStyle];
@@ -144,7 +231,11 @@ drawSymbol(GSSymbolShape shape, CGFloat strokeWidth)
     {
       [path fill];
     }
-  [path stroke];
+  if (stroked)
+    {
+      [path stroke];
+    }
+  [marks fill];
 }
 
 @implementation GSImageSymbolRep
