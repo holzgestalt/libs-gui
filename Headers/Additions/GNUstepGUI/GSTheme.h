@@ -1748,8 +1748,9 @@ withRepeatedImage: (NSImage*)image
                                   message: (NSString *)message
                                   buttons: (NSArray *)buttons
                                    result: (NSInteger *)result;
-/** Optional modal alert provider. Return NO to use AppKit. On YES, result is
- * a zero-based button index. Dismissal must select cancelButton. */
+/** Optional modal alert provider. Return NO to use AppKit. Button indices
+ * are zero-based. Use -1 for no default or cancel button. On YES, result is
+ * the selected index, or cancelButton if the alert was dismissed. */
 - (BOOL) runNativeAlertWithTitle: (NSString *)title
                        message: (NSString *)message
                        buttons: (NSArray *)buttons

@@ -2159,6 +2159,74 @@ NSRunAlertPanelRelativeToWindow(NSString *title,
     }
 }
 
+- (BOOL) _runNativeModal
+{
+  NSMutableArray *titles;
+  NSMutableArray *responses;
+  NSInteger defaultButton = -1;
+  NSInteger cancelButton = -1;
+  NSInteger selected = -1;
+
+  if (NSApp == nil || _window != nil || _icon != nil
+      || _style != NSWarningAlertStyle || _shows_help
+      || _shows_suppression_button)
+    {
+      return NO;
+    }
+
+  if ([_buttons count] == 0)
+    {
+      [self addButtonWithTitle: _(@"OK")];
+    }
+  titles = [NSMutableArray arrayWithCapacity: [_buttons count]];
+  responses = [NSMutableArray arrayWithCapacity: [_buttons count]];
+  for (NSButton *button in _buttons)
+    {
+      NSString *key = [button keyEquivalent];
+      NSInteger index = [titles count];
+
+      if (![button isEnabled] || [button image] != nil)
+        {
+          return NO;
+        }
+      if ([key length] > 0)
+        {
+          if ([button keyEquivalentModifierMask] != 0)
+            {
+              return NO;
+            }
+          if ([key isEqualToString: @"\r"] && defaultButton == -1)
+            {
+              defaultButton = index;
+            }
+          else if ([key isEqualToString: @"\033"] && cancelButton == -1)
+            {
+              cancelButton = index;
+            }
+          else
+            {
+              return NO;
+            }
+        }
+      [titles addObject: [button title]];
+      [responses addObject: @([button tag])];
+    }
+
+  if (![[GSTheme theme] runNativeAlertWithTitle: _message_text ?: _(@"Alert")
+                                      message: _informative_text ?: _(@"No information")
+                                      buttons: titles
+                                defaultButton: defaultButton
+                                 cancelButton: cancelButton
+                                       result: &selected])
+    {
+      return NO;
+    }
+
+  _result = (selected >= 0 && (NSUInteger)selected < [responses count])
+    ? [[responses objectAtIndex: selected] integerValue] : NSModalResponseAbort;
+  return YES;
+}
+
 - (NSInteger) runModal
 {
   if (GSCurrentThread() != GSAppKitThread)
@@ -2170,6 +2238,10 @@ NSRunAlertPanelRelativeToWindow(NSString *title,
     }
   else
     {
+      if ([self _runNativeModal])
+        {
+          return _result;
+        }
       [self _setupPanel];
       [NSApp runModalForWindow: _window];
       [_window orderOut: self];
