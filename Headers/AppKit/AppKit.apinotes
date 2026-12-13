@@ -190,6 +190,17 @@ Classes:
   - Selector: 'phonemesFromText:'
     MethodKind: Instance
     SwiftName: 'phonemes(from:)'
+- Name: NSTableView
+  Methods:
+  - Selector: 'makeViewWithIdentifier:owner:'
+    MethodKind: Instance
+    SwiftName: 'makeView(withIdentifier:owner:)'
+    ResultType: 'NSView * _Nullable'
+    Parameters:
+    - Position: 0
+      Nullability: 'N'
+    - Position: 1
+      Nullability: 'O'
 - Name: NSView
   Methods:
   - Selector: 'acceptsFirstMouse:'
@@ -210,3 +221,6 @@ Classes:
     Parameters:
     - Position: 0
       Nullability: 'O'
+Typedefs:
+- Name: NSUserInterfaceItemIdentifier
+  SwiftWrapper: 'struct'
