@@ -638,6 +638,8 @@ APPKIT_DECLARE NSString *NSToolbarShowColorsItemIdentifier = @"NSToolbarShowColo
 APPKIT_DECLARE NSString *NSToolbarShowFontsItemIdentifier = @"NSToolbarShowFontsItem";
 APPKIT_DECLARE NSString *NSToolbarCustomizeToolbarItemIdentifier = @"NSToolbarCustomizeToolbarItem";
 APPKIT_DECLARE NSString *NSToolbarPrintItemIdentifier = @"NSToolbarPrintItem";
+APPKIT_DECLARE NSString *NSToolbarSidebarTrackingSeparatorItemIdentifier =
+  @"NSToolbarSidebarTrackingSeparatorItemIdentifier";
 
 APPKIT_DECLARE NSString *NSImageNameTrashEmpty = @"NSImageTrashEmpty";
 APPKIT_DECLARE NSString *NSImageNameTrashFull = @"NSImageTrashFull";

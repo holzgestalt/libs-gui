@@ -57,6 +57,9 @@ APPKIT_EXPORT NSString *NSToolbarShowColorsItemIdentifier;
 APPKIT_EXPORT NSString *NSToolbarShowFontsItemIdentifier;
 APPKIT_EXPORT NSString *NSToolbarCustomizeToolbarItemIdentifier;
 APPKIT_EXPORT NSString *NSToolbarPrintItemIdentifier;
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+APPKIT_EXPORT NSString *NSToolbarSidebarTrackingSeparatorItemIdentifier;
+#endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
 enum _NSToolbarItemVisibilityPriority {
