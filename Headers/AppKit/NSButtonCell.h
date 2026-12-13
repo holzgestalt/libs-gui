@@ -82,6 +82,19 @@ typedef enum _NSButtonType {
   NSAcceleratorButton,
   NSMultiLevelAcceleratorButton,
 #endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_14, GS_API_LATEST)
+  // The names since macOS 10.14
+  NSButtonTypeMomentaryLight = NSMomentaryLightButton,
+  NSButtonTypePushOnPushOff = NSPushOnPushOffButton,
+  NSButtonTypeToggle = NSToggleButton,
+  NSButtonTypeSwitch = NSSwitchButton,
+  NSButtonTypeRadio = NSRadioButton,
+  NSButtonTypeMomentaryChange = NSMomentaryChangeButton,
+  NSButtonTypeOnOff = NSOnOffButton,
+  NSButtonTypeMomentaryPushIn = NSMomentaryPushInButton,
+  NSButtonTypeAccelerator = NSAcceleratorButton,
+  NSButtonTypeMultiLevelAccelerator = NSMultiLevelAcceleratorButton,
+#endif
   // These are old names
   NSMomentaryLight = NSMomentaryPushInButton,
   NSMomentaryPushButton = NSMomentaryLightButton
