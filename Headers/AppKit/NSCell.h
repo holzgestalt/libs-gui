@@ -127,12 +127,19 @@ typedef NSUInteger NSCellStateValue;
 /*
  * Control state values as of 10.13
  */
-enum {
-  NSControlStateValueMixed = -1,
-  NSControlStateValueOff   =  0,
-  NSControlStateValueOn    =  1
-};
 typedef NSInteger NSControlStateValue;
+#if defined(__swift__)
+/* The Swift importer uses the constants' type to make them members of StateValue. */
+static const NSControlStateValue NSControlStateValueMixed = NSMixedState;
+static const NSControlStateValue NSControlStateValueOff = NSOffState;
+static const NSControlStateValue NSControlStateValueOn = NSOnState;
+#else
+enum {
+  NSControlStateValueMixed = NSMixedState,
+  NSControlStateValueOff   = NSOffState,
+  NSControlStateValueOn    = NSOnState
+};
+#endif
 #endif
 
 /**

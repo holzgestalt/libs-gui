@@ -222,5 +222,8 @@ Classes:
     - Position: 0
       Nullability: 'O'
 Typedefs:
+- Name: NSControlStateValue
+  SwiftName: 'NSControl.StateValue'
+  SwiftWrapper: 'struct'
 - Name: NSUserInterfaceItemIdentifier
   SwiftWrapper: 'struct'
