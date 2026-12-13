@@ -1346,6 +1346,11 @@ to this method from the text container or layout manager.
   return _textStorage;
 }
 
+- (NSAttributedString *) attributedString
+{
+  return [self textStorage];
+}
+
 
 /**** Managing shared attributes ****/
 

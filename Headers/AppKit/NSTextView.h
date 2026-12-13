@@ -308,6 +308,10 @@ and replacing it with the new one. */
 -(NSLayoutManager *) layoutManager;
 -(NSTextStorage *) textStorage;
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Returns the text view's live attributed contents. */
+- (NSAttributedString *) attributedString;
+#endif
 
 
 /*
