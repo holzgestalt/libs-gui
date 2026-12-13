@@ -429,6 +429,7 @@ UTType.h
 
 APPKIT_HEADERS = \
 module.modulemap \
+AppKit.apinotes \
 AppKit.h \
 AppKitDefines.h \
 AppKitErrors.h \

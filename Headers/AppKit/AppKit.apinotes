@@ -1,0 +1,212 @@
+# AppKit Swift names for Objective-C methods.
+---
+Name: AppKit
+Classes:
+- Name: NSArrayController
+  Methods:
+  - Selector: 'addObjects:'
+    MethodKind: Instance
+    SwiftName: 'add(contentsOf:)'
+  - Selector: 'removeObjects:'
+    MethodKind: Instance
+    SwiftName: 'remove(contentsOf:)'
+- Name: NSBrowser
+  Methods:
+  - Selector: 'frameOfInsideOfColumn:'
+    MethodKind: Instance
+    SwiftName: 'frame(ofInsideOfColumn:)'
+- Name: NSButton
+  Methods:
+  - Selector: 'performKeyEquivalent:'
+    MethodKind: Instance
+    SwiftName: 'performKeyEquivalent(with:)'
+- Name: NSButtonCell
+  Methods:
+  - Selector: 'mouseEntered:'
+    MethodKind: Instance
+    SwiftName: 'mouseEntered(with:)'
+  - Selector: 'mouseExited:'
+    MethodKind: Instance
+    SwiftName: 'mouseExited(with:)'
+- Name: NSClipView
+  Methods:
+  - Selector: 'autoscroll:'
+    MethodKind: Instance
+    SwiftName: 'autoscroll(with:)'
+- Name: NSComboBox
+  Methods:
+  - Selector: 'addItemWithObjectValue:'
+    MethodKind: Instance
+    SwiftName: 'addItem(withObjectValue:)'
+  - Selector: 'addItemsWithObjectValues:'
+    MethodKind: Instance
+    SwiftName: 'addItems(withObjectValues:)'
+  - Selector: 'indexOfItemWithObjectValue:'
+    MethodKind: Instance
+    SwiftName: 'indexOfItem(withObjectValue:)'
+  - Selector: 'insertItemWithObjectValue:atIndex:'
+    MethodKind: Instance
+    SwiftName: 'insertItem(withObjectValue:at:)'
+  - Selector: 'removeItemWithObjectValue:'
+    MethodKind: Instance
+    SwiftName: 'removeItem(withObjectValue:)'
+  - Selector: 'selectItemWithObjectValue:'
+    MethodKind: Instance
+    SwiftName: 'selectItem(withObjectValue:)'
+- Name: NSComboBoxCell
+  Methods:
+  - Selector: 'addItemWithObjectValue:'
+    MethodKind: Instance
+    SwiftName: 'addItem(withObjectValue:)'
+  - Selector: 'addItemsWithObjectValues:'
+    MethodKind: Instance
+    SwiftName: 'addItems(withObjectValues:)'
+  - Selector: 'indexOfItemWithObjectValue:'
+    MethodKind: Instance
+    SwiftName: 'indexOfItem(withObjectValue:)'
+  - Selector: 'insertItemWithObjectValue:atIndex:'
+    MethodKind: Instance
+    SwiftName: 'insertItem(withObjectValue:at:)'
+  - Selector: 'removeItemWithObjectValue:'
+    MethodKind: Instance
+    SwiftName: 'removeItem(withObjectValue:)'
+  - Selector: 'selectItemWithObjectValue:'
+    MethodKind: Instance
+    SwiftName: 'selectItem(withObjectValue:)'
+- Name: NSCursor
+  Methods:
+  - Selector: 'mouseEntered:'
+    MethodKind: Instance
+    SwiftName: 'mouseEntered(with:)'
+  - Selector: 'mouseExited:'
+    MethodKind: Instance
+    SwiftName: 'mouseExited(with:)'
+- Name: NSMatrix
+  Methods:
+  - Selector: 'acceptsFirstMouse:'
+    MethodKind: Instance
+    SwiftName: 'acceptsFirstMouse(for:)'
+  - Selector: 'performKeyEquivalent:'
+    MethodKind: Instance
+    SwiftName: 'performKeyEquivalent(with:)'
+- Name: NSMenu
+  Methods:
+  - Selector: 'helpRequested:'
+    MethodKind: Instance
+    SwiftName: 'helpRequested(with:)'
+  - Selector: 'performKeyEquivalent:'
+    MethodKind: Instance
+    SwiftName: 'performKeyEquivalent(with:)'
+- Name: NSNib
+  Methods:
+  - Selector: 'instantiateWithOwner:topLevelObjects:'
+    MethodKind: Instance
+    SwiftName: 'instantiate(withOwner:topLevelObjects:)'
+- Name: NSResponder
+  Methods:
+  - Selector: 'cursorUpdate:'
+    MethodKind: Instance
+    SwiftName: 'cursorUpdate(with:)'
+  - Selector: 'flagsChanged:'
+    MethodKind: Instance
+    SwiftName: 'flagsChanged(with:)'
+  - Selector: 'keyDown:'
+    MethodKind: Instance
+    SwiftName: 'keyDown(with:)'
+  - Selector: 'keyUp:'
+    MethodKind: Instance
+    SwiftName: 'keyUp(with:)'
+  - Selector: 'mouseDown:'
+    MethodKind: Instance
+    SwiftName: 'mouseDown(with:)'
+    Parameters:
+    - Position: 0
+      Nullability: 'N'
+  - Selector: 'mouseDragged:'
+    MethodKind: Instance
+    SwiftName: 'mouseDragged(with:)'
+  - Selector: 'mouseEntered:'
+    MethodKind: Instance
+    SwiftName: 'mouseEntered(with:)'
+  - Selector: 'mouseExited:'
+    MethodKind: Instance
+    SwiftName: 'mouseExited(with:)'
+  - Selector: 'mouseMoved:'
+    MethodKind: Instance
+    SwiftName: 'mouseMoved(with:)'
+  - Selector: 'mouseUp:'
+    MethodKind: Instance
+    SwiftName: 'mouseUp(with:)'
+  - Selector: 'otherMouseDown:'
+    MethodKind: Instance
+    SwiftName: 'otherMouseDown(with:)'
+  - Selector: 'otherMouseDragged:'
+    MethodKind: Instance
+    SwiftName: 'otherMouseDragged(with:)'
+  - Selector: 'otherMouseUp:'
+    MethodKind: Instance
+    SwiftName: 'otherMouseUp(with:)'
+  - Selector: 'performKeyEquivalent:'
+    MethodKind: Instance
+    SwiftName: 'performKeyEquivalent(with:)'
+  - Selector: 'rightMouseDown:'
+    MethodKind: Instance
+    SwiftName: 'rightMouseDown(with:)'
+  - Selector: 'rightMouseDragged:'
+    MethodKind: Instance
+    SwiftName: 'rightMouseDragged(with:)'
+  - Selector: 'rightMouseUp:'
+    MethodKind: Instance
+    SwiftName: 'rightMouseUp(with:)'
+  - Selector: 'scrollWheel:'
+    MethodKind: Instance
+    SwiftName: 'scrollWheel(with:)'
+  - Selector: 'tabletPoint:'
+    MethodKind: Instance
+    SwiftName: 'tabletPoint(with:)'
+  - Selector: 'tabletProximity:'
+    MethodKind: Instance
+    SwiftName: 'tabletProximity(with:)'
+- Name: NSRulerMarker
+  Methods:
+  - Selector: 'trackMouse:adding:'
+    MethodKind: Instance
+    SwiftName: 'trackMouse(with:adding:)'
+- Name: NSScroller
+  Methods:
+  - Selector: 'trackKnob:'
+    MethodKind: Instance
+    SwiftName: 'trackKnob(with:)'
+  - Selector: 'trackScrollButtons:'
+    MethodKind: Instance
+    SwiftName: 'trackScrollButtons(with:)'
+- Name: NSSlider
+  Methods:
+  - Selector: 'acceptsFirstMouse:'
+    MethodKind: Instance
+    SwiftName: 'acceptsFirstMouse(for:)'
+- Name: NSSpeechSynthesizer
+  Methods:
+  - Selector: 'phonemesFromText:'
+    MethodKind: Instance
+    SwiftName: 'phonemes(from:)'
+- Name: NSView
+  Methods:
+  - Selector: 'acceptsFirstMouse:'
+    MethodKind: Instance
+    SwiftName: 'acceptsFirstMouse(for:)'
+  - Selector: 'autoscroll:'
+    MethodKind: Instance
+    SwiftName: 'autoscroll(with:)'
+  - Selector: 'performKeyEquivalent:'
+    MethodKind: Instance
+    SwiftName: 'performKeyEquivalent(with:)'
+  - Selector: 'rotateByAngle:'
+    MethodKind: Instance
+    SwiftName: 'rotate(byDegrees:)'
+  - Selector: 'viewWillMoveToWindow:'
+    MethodKind: Instance
+    SwiftName: 'viewWillMove(toWindow:)'
+    Parameters:
+    - Position: 0
+      Nullability: 'O'
