@@ -90,6 +90,7 @@
 #import "GNUstepGUI/GSTheme.h"
 #import "GNUstepGUI/GSServicesManager.h"
 #import "GSGuiPrivate.h"
+#import "NSWindowPrivate.h"
 #import "GSRestorableState.h"
 #import "GNUstepGUI/GSInfoPanel.h"
 #import "GNUstepGUI/GSVersion.h"
@@ -421,6 +422,10 @@ struct _NSModalSession {
 
 @interface NSMenu (HorizontalPrivate)
 - (void) _organizeMenu;
+@end
+
+@interface NSMenu (NibCompatibility)
+- (void) _setMain: (BOOL)isMain;
 @end
 
 /*
@@ -3113,17 +3118,16 @@ image.</p><p>See Also: -applicationIconImage</p>
   return _main_menu;
 }
 
-/**
- * Sets the main menu of the receiver.  This is sent update messages by the
- * main event loop.
- */ 
-- (void) setMainMenu: (NSMenu*)aMenu
+- (void) _setMainMenu: (NSMenu *)aMenu fromNib: (BOOL)fromNib
 {
+  NSMenu *previousMenu;
+
   if (_main_menu == aMenu)
     {
       return;
     }
 
+  previousMenu = RETAIN(_main_menu);
   if (_main_menu != nil)
     {
       [_main_menu setMain: NO];
@@ -3131,7 +3135,12 @@ image.</p><p>See Also: -applicationIconImage</p>
 
   ASSIGN(_main_menu, aMenu);
 
-  if (_main_menu != nil)
+  // Archived menus use the nib loader's menu normalization.
+  if (fromNib)
+    {
+      [_main_menu _setMain: YES];
+    }
+  else if (_main_menu != nil)
     {
       if ([[_main_menu title] length] == 0)
         {
@@ -3139,6 +3148,22 @@ image.</p><p>See Also: -applicationIconImage</p>
         }
       [_main_menu setMain: YES];
     }
+  GSUpdateWindowApplicationMenus(previousMenu);
+  RELEASE(previousMenu);
+}
+
+/**
+ * Sets the main menu of the receiver.  This is sent update messages by the
+ * main event loop.
+ */
+- (void) setMainMenu: (NSMenu *)aMenu
+{
+  [self _setMainMenu: aMenu fromNib: NO];
+}
+
+- (void) _setMainMenu: (NSMenu *)aMenu
+{
+  [self _setMainMenu: aMenu fromNib: YES];
 }
 
 /*

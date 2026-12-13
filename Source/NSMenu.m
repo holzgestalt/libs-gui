@@ -64,6 +64,7 @@
 #import "AppKit/NSAttributedString.h"
 
 #import "GSGuiPrivate.h"
+#import "NSWindowPrivate.h"
 #import "NSDocumentFrameworkPrivate.h"
 #import "GNUstepGUI/GSTheme.h"
 
@@ -1088,11 +1089,16 @@ static BOOL menuBarVisible = YES;
 
   if (_menu.mainMenuChanged)
     {
-      if (NSInterfaceStyleForKey(@"NSMenuInterfaceStyle", nil) == NSWindows95InterfaceStyle)
-        {
-          [[GSTheme theme] updateAllWindowsWithMenu: self];
-        }
+      // Refresh the native representations of windows that already use this menu.
       _menu.mainMenuChanged = NO;
+      if (self == [NSApp mainMenu]
+          && NSInterfaceStyleForKey(@"NSMenuInterfaceStyle", nil)
+             == NSWindows95InterfaceStyle)
+        {
+          for (NSWindow *window in [NSApp windows])
+            if ([window menu] == self)
+              [[GSTheme theme] updateMenu: self forWindow: window];
+        }
     }
 
   if (_menu.needsSizing && [self _isVisible])
@@ -1730,11 +1736,6 @@ static BOOL menuBarVisible = YES;
 
 - (void) applicationDidFinishLaunching:(NSNotification *)notification
 {
-  if (NSInterfaceStyleForKey(@"NSMenuInterfaceStyle", nil) == 
-      NSWindows95InterfaceStyle)
-    {
-      [[GSTheme theme] updateAllWindowsWithMenu: [NSApp mainMenu]];
-    }
   [self _showTornOffMenuIfAny: notification];
 
   if ([NSApp mainMenu] == self)
@@ -2021,12 +2022,6 @@ static BOOL menuBarVisible = YES;
         {
           NSMenuView *newRep;
 
-          if (oldStyle == NSWindows95InterfaceStyle)
-            {
-              /* Remove the menu from all main windows.
-               */
-              [[GSTheme theme] updateAllWindowsWithMenu: nil];
-            }
           if (newStyle == NSWindows95InterfaceStyle)
             {
               [self close];
@@ -2045,12 +2040,8 @@ static BOOL menuBarVisible = YES;
           [self setMenuRepresentation: newRep];
           [self _organizeMenu];
           RELEASE(newRep);
-          if (newStyle == NSWindows95InterfaceStyle)
-            {
-              /* Put menu in all main windows for microsoft style.
-               */
-              [[GSTheme theme] updateAllWindowsWithMenu: self];
-            }
+          if (self == [NSApp mainMenu])
+            GSUpdateWindowApplicationMenus(nil);
         }
       
       /* Adjust the menu window to suit the menu view unless the menu

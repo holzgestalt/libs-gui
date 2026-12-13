@@ -25,6 +25,8 @@
 
 #import "AppKit/NSWindow.h"
 
+void GSUpdateWindowApplicationMenus(NSMenu *previousMenu);
+
 @interface NSWindow (NSConstraintBasedLayoutCorePrivateMethods)
 
 - (GSAutoLayoutEngine*) _layoutEngine;

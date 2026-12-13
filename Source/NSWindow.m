@@ -73,6 +73,7 @@
 #import "AppKit/NSHelpManager.h"
 #import "AppKit/NSKeyValueBinding.h"
 #import "AppKit/NSImage.h"
+#import "AppKit/NSInterfaceStyle.h"
 #import "AppKit/NSMenu.h"
 #import "AppKit/NSPasteboard.h"
 #import "AppKit/NSScreen.h"
@@ -180,6 +181,10 @@ static GSWindowAnimationDelegate *animationDelegate;
 - (NSView *) _borderView;
 - (NSScreen *) _screenForFrame: (NSRect)frame;
 - (void) _moveChildWindowsByOffset: (NSSize)offset;
+@end
+
+@interface NSWindow (Menu)
+- (void) _updateApplicationMenuReplacingMenu: (NSMenu *)previousMenu;
 @end
 
 @interface NSDrawer (GNUstepPrivate)
@@ -2137,6 +2142,7 @@ titleWithRepresentedFilename(NSString *representedFilename)
             [srv setinputfocus: _windowNum];
         }
       _f.visible = YES;
+      [self _updateApplicationMenuReplacingMenu: nil];
     }
   else if ([self isOneShot])
     {
@@ -6480,6 +6486,25 @@ current key view.<br />
 
 @implementation NSWindow (Menu)
 
+- (void) _updateApplicationMenuReplacingMenu: (NSMenu *)previousMenu
+{
+  NSMenu *mainMenu = [NSApp mainMenu];
+  NSMenu *current = [self menu];
+  NSMenu *wanted = nil;
+
+  // Keep a window-specific menu supplied by the application.
+  if (current != nil && current != mainMenu && current != previousMenu)
+    return;
+
+  if (mainMenu != nil && [self canBecomeMainWindow]
+      && NSInterfaceStyleForKey(@"NSMenuInterfaceStyle", nil)
+         == NSWindows95InterfaceStyle)
+    wanted = mainMenu;
+
+  if (current != wanted)
+    [[GSTheme theme] updateMenu: wanted forWindow: self];
+}
+
 - (void) setMenu: (NSMenu *)menu
 {
   // Do theme specific logic...
@@ -6492,6 +6517,13 @@ current key view.<br />
 }
 
 @end
+
+// The main menu or its presentation style changed while windows were open.
+void GSUpdateWindowApplicationMenus(NSMenu *previousMenu)
+{
+  for (NSWindow *window in [NSApp windows])
+    [window _updateApplicationMenuReplacingMenu: previousMenu];
+}
 
 /*
  * GNUstep backend methods

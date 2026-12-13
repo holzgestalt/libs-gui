@@ -219,28 +219,6 @@ static BOOL _isInInterfaceBuilder = NO;
 }
 @end
 
-@implementation NSApplication (NibCompatibility)
-- (void) _setMainMenu: (NSMenu*)aMenu
-{
-  if (_main_menu == aMenu)
-    {
-      return;
-    }
-
-  if (_main_menu != nil)
-    {
-      [_main_menu setMain: NO];
-    }
-
-  ASSIGN(_main_menu, aMenu);
-
-  if (_main_menu != nil)
-    {
-      [_main_menu _setMain: YES];
-    }
-}
-@end
-
 @implementation NSView (NibCompatibility)
 - (void) _setWindow: (id) w
 {
