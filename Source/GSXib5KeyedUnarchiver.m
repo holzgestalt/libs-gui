@@ -314,6 +314,8 @@ static NSArray      *XmlBoolDefaultYes  = nil;
                                            @"allowedToolbarItems", @"NSToolbarIBAllowedItems",
                                            @"defaultToolbarItems", @"NSToolbarIBDefaultItems",
                                            @"implicitItemIdentifier", @"NSToolbarItemIdentifier",
+                                           @"bordered", @"NSToolbarItemBordered",
+                                           @"navigational", @"NSToolbarItemNavigational",
                                            @"bordered", @"NSIsBordered",
                                            @"altersStateOfSelectedItem", @"NSAltersState",
                                            @"string", @"NS.relative",

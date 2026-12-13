@@ -72,6 +72,8 @@ APPKIT_EXPORT_CLASS
 {
   // externally visible variables
   BOOL _autovalidates;
+  BOOL _bordered;
+  BOOL _navigational;
   NSString *_itemIdentifier;
   NSString *_label;
   NSString *_paletteLabel;
@@ -131,6 +133,12 @@ APPKIT_EXPORT_CLASS
 - (void) setAutovalidates: (BOOL)autovalidates;
 - (NSInteger) visibilityPriority;
 - (void) setVisibilityPriority: (NSInteger)visibilityPriority;
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_15, GS_API_LATEST)
+@property (getter=isBordered) BOOL bordered;
+#endif
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+@property (getter=isNavigational) BOOL navigational;
 #endif
 
 @end /* interface of NSToolbarItem */

@@ -1177,6 +1177,9 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
 
 + (void) initialize
 {
+  if (self == [NSToolbarItem class])
+    [self setVersion: 1];
+
   // This used to be size 11.
   NormalFont = RETAIN([NSFont systemFontOfSize: [NSFont systemFontSize]]);
   // [NSFont smallSystemFontSize] or better should be NSControlContentFontSize
@@ -1277,6 +1280,19 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
   return NO;
 }
 
+- (BOOL) isBordered
+{
+  if ([_view respondsToSelector: @selector(isBordered)])
+    return [_view isBordered];
+
+  return _bordered;
+}
+
+- (BOOL) isNavigational
+{
+  return _navigational;
+}
+
 - (BOOL) isEnabled
 {
   return [(GSToolbarButton*)_backView isEnabled];
@@ -1346,6 +1362,30 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
   [(GSToolbarButton *)_backView setAction: action];
         
   [self setEnabled: (action != NULL)];
+}
+
+- (void) setBordered: (BOOL)bordered
+{
+  _bordered = bordered;
+  if (_view == nil)
+    {
+      GSToolbarButton *button = (GSToolbarButton *)_backView;
+
+      [button setBordered: bordered];
+      if (!bordered)
+        [[button cell] setBezeled: YES];
+    }
+  else if ([_view respondsToSelector: @selector(setBordered:)]
+           && (![_view respondsToSelector: @selector(isBordered)]
+               || [_view isBordered] != bordered))
+    {
+      [_view setBordered: bordered];
+    }
+}
+
+- (void) setNavigational: (BOOL)navigational
+{
+  _navigational = navigational;
 }
 
 - (void) setEnabled: (BOOL)enabled
@@ -1452,6 +1492,8 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
     {
       RELEASE(_backView);
       _backView = [[GSToolbarButton alloc] initWithToolbarItem: self];
+      if (_bordered)
+        [(GSToolbarButton *)_backView setBordered: YES];
       [_backView setToolTip: _toolTip];
     }
 }
@@ -1669,6 +1711,7 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
   [new setMaxSize: [self maxSize]];
   [new setAutovalidates: [self autovalidates]];
   [new setVisibilityPriority: [self visibilityPriority]];
+  [new setNavigational: [self isNavigational]];
   item = [[self menuFormRepresentation] copyWithZone: zone];
   [new setMenuFormRepresentation: item];
   RELEASE(item);
@@ -1692,6 +1735,7 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
       [superview addSubview: [self view]];
     }
 
+  [new setBordered: [self isBordered]];
   return new;
 }
 
@@ -1733,6 +1777,10 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
 	    [self setVisibilityPriority: [aCoder decodeIntForKey:@"NSToolbarItemVisibilityPriority"]];
 	  if ([aCoder containsValueForKey: @"NSToolbarItemView"])
 	    [self setView: [aCoder decodeObjectForKey: @"NSToolbarItemView"]];
+	  if ([aCoder containsValueForKey: @"NSToolbarItemBordered"])
+	    [self setBordered: [aCoder decodeBoolForKey: @"NSToolbarItemBordered"]];
+	  if ([aCoder containsValueForKey: @"NSToolbarItemNavigational"])
+	    [self setNavigational: [aCoder decodeBoolForKey: @"NSToolbarItemNavigational"]];
 	}
     }
   else
@@ -1755,6 +1803,16 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
 	  [aCoder decodeValueOfObjCType: @encode(BOOL) at: &_autovalidates];
 	  [aCoder decodeValueOfObjCType: @encode(NSInteger) at: &_visibilityPriority];
 	  [self setView: [aCoder decodeObject]];
+	  if ([aCoder versionForClassName: @"NSToolbarItem"] >= 1)
+	    {
+	      BOOL bordered;
+	      BOOL navigational;
+
+	      [aCoder decodeValueOfObjCType: @encode(BOOL) at: &bordered];
+	      [aCoder decodeValueOfObjCType: @encode(BOOL) at: &navigational];
+	      [self setBordered: bordered];
+	      [self setNavigational: navigational];
+	    }
 	}
     }
 
@@ -1779,6 +1837,8 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
       [aCoder encodeBool: _autovalidates forKey: @"NSToolbarItemAutovalidates"];
       [aCoder encodeInt: _visibilityPriority forKey: @"NSToolbarItemVisibilityPriority"];
       [aCoder encodeObject: _view forKey: @"NSToolbarItemView"];
+      [aCoder encodeBool: [self isBordered] forKey: @"NSToolbarItemBordered"];
+      [aCoder encodeBool: [self isNavigational] forKey: @"NSToolbarItemNavigational"];
     }
   else
     {
@@ -1797,6 +1857,10 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
       [aCoder encodeValueOfObjCType: @encode(BOOL) at: &_autovalidates];
       [aCoder encodeValueOfObjCType: @encode(NSInteger) at: &_visibilityPriority];
       [aCoder encodeObject: _view];
+      BOOL bordered = [self isBordered];
+      BOOL navigational = [self isNavigational];
+      [aCoder encodeValueOfObjCType: @encode(BOOL) at: &bordered];
+      [aCoder encodeValueOfObjCType: @encode(BOOL) at: &navigational];
     }
 }
 
