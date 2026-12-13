@@ -32,6 +32,7 @@
 #import <Foundation/NSKeyedArchiver.h>
 #import <Foundation/NSString.h>
 #import <Foundation/NSMapTable.h>
+#import <Foundation/NSValue.h>
 
 #import "AppKit/NSKeyValueBinding.h"
 #import "AppKit/NSNib.h"
@@ -41,6 +42,10 @@
 #import "AppKit/NSStoryboard.h"
 #import "AppKit/NSWindow.h"
 #import "AppKit/NSWindowController.h"
+
+@interface NSWindow (GSPreferredContentSize)
+- (void) _preferredContentSizeDidChangeForViewController: (NSViewController *)controller;
+@end
 
 @implementation NSViewController
 
@@ -87,6 +92,7 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
   DESTROY(_editors);
   DESTROY(_autounbinder);
   DESTROY(_designNibBundleIdentifier);
+  DESTROY(_reserved);
   [self setView: nil];
   DESTROY(_segueMap);
 
@@ -139,6 +145,26 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
 
 - (void) viewDidDisappear
 {
+}
+
+- (NSSize) preferredContentSize
+{
+  return _reserved == nil ? NSZeroSize : [_reserved sizeValue];
+}
+
+- (void) setPreferredContentSize: (NSSize)size
+{
+  NSSize oldSize = _reserved == nil ? NSZeroSize : [_reserved sizeValue];
+  NSWindow *window;
+
+  if (NSEqualSizes(oldSize, size))
+    return;
+
+  ASSIGN(_reserved, [NSValue valueWithSize: size]);
+  window = [view window];
+  if ([window respondsToSelector:
+        @selector(_preferredContentSizeDidChangeForViewController:)])
+    [window _preferredContentSizeDidChangeForViewController: self];
 }
 
 - (void) updateViewConstraints

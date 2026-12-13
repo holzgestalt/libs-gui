@@ -39,6 +39,8 @@
 #import "AppKit/NSStoryboard.h"
 #import "AppKit/NSGraphics.h"
 
+#include <math.h>
+
 // Popover private classes
 
 @interface GSPopoverView : NSView
@@ -68,6 +70,10 @@
   NSDrawColorTiledRects(bounds, bounds, sides, colors, 4);
 }
 
+@end
+
+@interface NSPopover (GSPreferredContentSize)
+- (void) _preferredContentSizeDidChangeForViewController: (NSViewController *)controller;
 @end
 
 @interface GSPopoverPanel : NSPanel
@@ -126,6 +132,13 @@
   return [subviews objectAtIndex: 0];
 }
 
+- (void) _preferredContentSizeDidChangeForViewController: (NSViewController *)controller
+{
+  NSPopover *popover = (NSPopover *)[self delegate];
+
+  [popover _preferredContentSizeDidChangeForViewController: controller];
+}
+
 @end
 
 /* Class */
@@ -139,6 +152,14 @@
       _animates = YES;
     }
   return self;
+}
+
+- (void) dealloc
+{
+  [_realPanel setDelegate: nil];
+  [_realPanel close];
+  RELEASE(_contentViewController);
+  [super dealloc];
 }
 
 /* Properties */
@@ -245,13 +266,33 @@
 - (void) close
 {
   [_realPanel close];
-  _shown = NO;
 }
 
 - (IBAction) performClose: (id)sender
 {
   [_realPanel performClose: sender];
-  _shown = NO;
+}
+
+static BOOL
+GSIsValidPopoverSize(NSSize size)
+{
+  return isfinite(size.width) && isfinite(size.height)
+    && size.width > 0 && size.height > 0;
+}
+
+- (void) _preferredContentSizeDidChangeForViewController: (NSViewController *)controller
+{
+  if (_shown && controller == _contentViewController && [_realPanel isVisible])
+    {
+      NSSize size = [controller preferredContentSize];
+
+      if (GSIsValidPopoverSize(size))
+        {
+          _contentSize = size;
+          [_realPanel setContentSize: size];
+          [[_realPanel contentView] setFrameSize: size];
+        }
+    }
 }
 
 - (void) showRelativeToRect: (NSRect)positioningRect
@@ -262,8 +303,9 @@
   NSRect screenRect;
   NSRect windowFrame;
   NSRect viewFrame;
+  NSSize preferredSize;
+  BOOL usesPreferredSize;
 
-  [_contentViewController loadView];
   view = [_contentViewController view];
   viewFrame = [view frame];
 
@@ -283,8 +325,15 @@
       [_realPanel setContentView: view];
     }
 
+  preferredSize = [_contentViewController preferredContentSize];
+  usesPreferredSize = view != nil && GSIsValidPopoverSize(preferredSize);
+  if (usesPreferredSize)
+    viewFrame.size = preferredSize;
+
   screenRect = [[positioningView window] convertRectToScreen:positioningRect];
   windowFrame = [_realPanel frame];
+  if (usesPreferredSize)
+    windowFrame.size = [_realPanel frameRectForContentRect: viewFrame].size;
   windowFrame.origin = screenRect.origin;
 
   if(NSMinXEdge == preferredEdge)
@@ -305,6 +354,11 @@
     }
 
   [_realPanel setFrame: windowFrame display: YES];
+  if (usesPreferredSize)
+    {
+      _contentSize = preferredSize;
+      [view setFrameSize: preferredSize];
+    }
   [_realPanel makeKeyAndOrderFront:self];
 
   NSDebugLog(@"Showing relative to in window %@",NSStringFromRect(positioningRect));
@@ -334,6 +388,12 @@
   NSNotification *note = [NSNotification
     notificationWithName: NSPopoverWillCloseNotification object: self];
 
+  if ([notification object] == _realPanel)
+    {
+      [_realPanel setDelegate: nil];
+      _realPanel = nil;
+      _shown = NO;
+    }
   if ([_delegate respondsToSelector: @selector(popoverWillClose:)])
     {
       [_delegate popoverWillClose: note];

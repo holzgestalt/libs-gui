@@ -26,6 +26,7 @@ Boston, MA 02110-1301, USA.
 #define _GNUstep_H_NSViewController
 #import <AppKit/AppKitDefines.h>
 
+#import <Foundation/NSGeometry.h>
 #import <AppKit/NSNibDeclarations.h>
 #import <AppKit/NSResponder.h>
 #import <AppKit/NSSeguePerforming.h>
@@ -74,7 +75,7 @@ APPKIT_EXPORT_CLASS
       unsigned int view_is_visible:1;
       unsigned int RESERVED:29;
     } _vcFlags;
-  id                   _reserved;
+  id                   _reserved;  // NSValue holding the preferred content size.
 }
 
 - (id)initWithNibName:(NSString *)nibNameOrNil
@@ -111,6 +112,8 @@ APPKIT_EXPORT_CLASS
 - (void) viewDidAppear;
 - (void) viewWillDisappear;
 - (void) viewDidDisappear;
+/** The size the controller would like its container to use for its view. */
+@property NSSize preferredContentSize;
 - (void) updateViewConstraints;
 - (void) viewWillLayout;
 - (void) viewDidLayout;
