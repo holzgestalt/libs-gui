@@ -118,8 +118,7 @@
       if ([_relationship isEqualToString: @"window.shadowedContentViewController"])
 	{
 	  NSWindow *w = [_sourceController window];
-	  NSView *v = [_destinationController view];
-	  [w setContentView: v];
+	  [_sourceController setContentViewController: _destinationController];
 	  [w setTitle: [_destinationController title]];
 	  [_sourceController showWindow: self];
 	}

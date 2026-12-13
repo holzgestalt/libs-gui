@@ -157,6 +157,7 @@ setDocumentRestorationClass(NSWindow *window, NSDocument *document)
   RELEASE(_window_frame_autosave_name);
   RELEASE(_top_level_objects);
   RELEASE(_segueMap);
+  RELEASE(_pendingContentViewController);
   [super dealloc];
 }
 
@@ -361,6 +362,7 @@ setDocumentRestorationClass(NSWindow *window, NSDocument *document)
     {
       NSResponder *responder;
 
+      ASSIGN(_pendingContentViewController, [_window contentViewController]);
       [nc removeObserver: self
           name: NSWindowWillCloseNotification
           object: _window];
@@ -411,6 +413,32 @@ setDocumentRestorationClass(NSWindow *window, NSDocument *document)
         {
           [_window setFrameAutosaveName: _window_frame_autosave_name];
         }
+
+      if (_pendingContentViewController != nil)
+        {
+          NSViewController *controller = AUTORELEASE(_pendingContentViewController);
+
+          _pendingContentViewController = nil;
+          [_window setContentViewController: controller];
+        }
+    }
+}
+
+- (NSViewController *) contentViewController
+{
+  return _window != nil ? [_window contentViewController]
+                        : _pendingContentViewController;
+}
+
+- (void) setContentViewController: (NSViewController *)controller
+{
+  if (_window != nil)
+    {
+      [_window setContentViewController: controller];
+    }
+  else
+    {
+      ASSIGN(_pendingContentViewController, controller);
     }
 }
 

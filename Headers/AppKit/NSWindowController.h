@@ -37,6 +37,7 @@
 @class NSDocument;
 @class NSMapTable;
 @class NSStoryboard;
+@class NSViewController;
 
 APPKIT_EXPORT_CLASS
 @interface NSWindowController : NSResponder <NSCoding, NSSeguePerforming>
@@ -58,7 +59,7 @@ APPKIT_EXPORT_CLASS
       unsigned int nib_is_loaded:1;
       unsigned int RESERVED:29;
     } _wcFlags;
-    void                *_reserved1;
+    NSViewController    *_pendingContentViewController;
     void                *_reserved2;
 }
 
@@ -73,6 +74,11 @@ APPKIT_EXPORT_CLASS
 - (BOOL) isWindowLoaded;
 - (NSWindow *) window;
 - (void) setWindow: (NSWindow *)aWindow;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
+/** The content view controller of the current window. A controller set before
+ * the window is supplied is installed when the window is set. */
+@property (retain) NSViewController * _Nullable contentViewController;
+#endif
 - (void) windowDidLoad;
 - (void) windowWillLoad;
 

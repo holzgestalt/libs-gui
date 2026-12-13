@@ -364,7 +364,8 @@ PACKAGE_SCOPE
   } _f;
 @protected 
   NSToolbar     *_toolbar;
-  void          *_reserved_1;
+@private
+  NSViewController *_contentViewController;
 }
 
 /*
@@ -828,6 +829,11 @@ PACKAGE_SCOPE
  */
 - (GS_KINDOF(NSView)) contentView;
 - (void) setContentView: (NSView*)aView;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
+/** Setting the content controller installs its view as the window's content
+ * view. Replacing the content view directly clears the controller. */
+@property (retain) NSViewController * _Nullable contentViewController;
+#endif
 - (void) setBackgroundColor: (NSColor*)color;
 - (NSColor*) backgroundColor;
 - (NSUInteger) styleMask;

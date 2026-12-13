@@ -788,7 +788,7 @@ static NSNotificationCenter *nc = nil;
                                                 backing: NSBackingStoreBuffered
                                                   defer: NO];
   [window setTitle: title];
-  [window setContentView: view];
+  [window setContentViewController: viewController];
   [view setNeedsDisplay: YES];
   AUTORELEASE(window);
   return window;
@@ -953,6 +953,7 @@ many times.
   /* Clean references to this window - important if some of the views
      are not deallocated now */
   [_wv _viewWillMoveToWindow: nil];
+  [self _detachContentViewController];
   /* NB: releasing the window view does not necessarily result in the
      deallocation of the window's views ! - some of them might be
      retained for some other reason by the programmer or by other
@@ -1352,6 +1353,73 @@ many times.
     {
       [_layoutEngine pinContentView: _contentView];
       [_wv setContentView: _contentView];
+    }
+}
+
+- (void) _detachContentViewController
+{
+  if (_contentViewController != nil)
+    {
+      if ([_contentView nextResponder] == _contentViewController)
+        {
+          [_contentView setNextResponder: _wv];
+        }
+      if ([_contentViewController nextResponder] == _wv)
+        {
+          [_contentViewController setNextResponder: nil];
+        }
+      DESTROY(_contentViewController);
+    }
+}
+
+/* The decoration view calls this when the content view leaves its hierarchy. */
+- (void) _clearContentView
+{
+  // Keep the controller alive through its view's removal callbacks.
+  AUTORELEASE(RETAIN(_contentViewController));
+  [self _detachContentViewController];
+  _contentView = nil;
+}
+
+- (NSViewController *) contentViewController
+{
+  return _contentViewController;
+}
+
+- (void) setContentViewController: (NSViewController *)controller
+{
+  NSView *view;
+  NSSize oldSize;
+  NSSize viewSize;
+
+  if (controller == _contentViewController)
+    {
+      return;
+    }
+
+  oldSize = [[self contentView] frame].size;
+  if (controller != nil)
+    {
+      view = [controller view];
+    }
+  else
+    {
+      view = AUTORELEASE([[NSView alloc] initWithFrame:
+        NSMakeRect(0, 0, oldSize.width, oldSize.height)]);
+    }
+
+  viewSize = [view frame].size;
+  [self setContentView: view];
+  [self _detachContentViewController];
+  ASSIGN(_contentViewController, controller);
+  if (controller != nil)
+    {
+      [controller setNextResponder: [view nextResponder]];
+      [view setNextResponder: controller];
+      if (!NSEqualSizes(oldSize, viewSize))
+        {
+          [self setContentSize: viewSize];
+        }
     }
 }
 

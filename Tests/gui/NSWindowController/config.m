@@ -3,6 +3,8 @@
 #import <Foundation/NSGeometry.h>
 #import <Foundation/NSURL.h>
 #import <AppKit/NSApplication.h>
+#import <AppKit/NSView.h>
+#import <AppKit/NSViewController.h>
 #import <AppKit/NSWindow.h>
 #import <AppKit/NSWindowController.h>
 #import <AppKit/NSDocument.h>
@@ -58,7 +60,7 @@ main(int argc, const char **argv)
       NSWindowController *manual = AUTORELEASE([[NSWindowController alloc] initWithWindow: nil]);
       NSWindow *other = AUTORELEASE([[NSWindow alloc]
         initWithContentRect: NSMakeRect(0, 0, 100, 100)
-        styleMask: NSTitledWindowMask backing: NSBackingStoreBuffered defer: NO]);
+        styleMask: NSTitledWindowMask backing: NSBackingStoreBuffered defer: YES]);
       [manual setWindow: other];
       PASS([manual isWindowLoaded], "assigning an existing window reports it loaded");
       NSDocument *document = AUTORELEASE([NSDocument new]);
@@ -71,6 +73,35 @@ main(int argc, const char **argv)
       [document removeWindowController: manual];
       [manual setWindow: nil];
       PASS(![manual isWindowLoaded], "clearing the window reports it unloaded");
+
+      NSViewController *content = AUTORELEASE([NSViewController new]);
+      NSView *view = AUTORELEASE([[NSView alloc]
+        initWithFrame: NSMakeRect(0, 0, 160, 90)]);
+      [content setView: view];
+
+      [manual setContentViewController: content];
+      PASS([manual contentViewController] == content && ![manual isWindowLoaded],
+        "content can be set before the window is supplied");
+
+      [manual setWindow: other];
+      PASS([other contentViewController] == content
+        && [manual contentViewController] == content && [other contentView] == view,
+        "the supplied window installs the content controller and its view");
+      PASS(NSEqualSizes([view frame].size, NSMakeSize(160, 90)),
+        "installing a content controller sizes the window to its view");
+      PASS([view nextResponder] == content,
+        "the content controller is in the view's responder chain");
+
+      [other setContentView: AUTORELEASE([NSView new])];
+      PASS([manual contentViewController] == nil && [other contentViewController] == nil,
+        "replacing the content view clears the controller");
+
+      NSWindow *contentWindow = [NSWindow windowWithContentViewController: content];
+      PASS([contentWindow contentViewController] == content && [contentWindow contentView] == view,
+        "the convenience constructor installs the controller and its view");
+      [contentWindow setContentViewController: nil];
+      PASS([contentWindow contentViewController] == nil && [contentWindow contentView] != view,
+        "clearing the content controller removes its view");
     }
   NS_HANDLER
     if ([[localException name] isEqualToString: NSInternalInconsistencyException]

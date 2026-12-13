@@ -44,16 +44,6 @@
 - (void)_clearContentView;
 @end
 
-@implementation NSWindow (GSWindowDecorationView)
-/* This method prevents a recursion when removing the contet view of a window. 
-   The method [NSWindow -setContentView:] would again lead to a call to -willRemoveSubview:.
-*/
-- (void)_clearContentView
-{
-  _contentView = nil;
-}
-@end
-
 @implementation GSWindowDecorationView
 
 static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
