@@ -315,7 +315,11 @@
 
 - (BOOL) windowShouldClose: (id)sender
 {
-  return [_delegate popoverShouldClose:self];
+  if ([_delegate respondsToSelector: @selector(popoverShouldClose:)])
+    {
+      return [_delegate popoverShouldClose: self];
+    }
+  return YES;
 }
 
 - (void) windowDidClose: (NSNotification *)notification
@@ -327,9 +331,14 @@
 
 - (void) windowWillClose: (NSNotification *)notification
 {
-  [[NSNotificationCenter defaultCenter] postNotificationName:NSPopoverWillCloseNotification
-						      object:self
-						    userInfo:nil];
+  NSNotification *note = [NSNotification
+    notificationWithName: NSPopoverWillCloseNotification object: self];
+
+  if ([_delegate respondsToSelector: @selector(popoverWillClose:)])
+    {
+      [_delegate popoverWillClose: note];
+    }
+  [[NSNotificationCenter defaultCenter] postNotification: note];
 }
 
 - (id) initWithCoder: (NSCoder *)coder

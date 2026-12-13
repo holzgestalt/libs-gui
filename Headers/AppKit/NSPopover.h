@@ -199,7 +199,7 @@ APPKIT_EXPORT_CLASS
 - (void)popoverDidClose:(NSNotification *)notification;
 - (void)popoverDidShow:(NSNotification *)notification;
 - (BOOL)popoverShouldClose:(NSPopover *)popover;
-- (void)popoverWillClose:(NSNotification *)notification;
+- (void)popoverWillClose:(NSNotification * _Nonnull)notification NS_SWIFT_UI_ACTOR;
 - (void)popoverWillShow:(NSNotification *)notification;
 @end
 
