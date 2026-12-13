@@ -45,6 +45,10 @@ main(int argc, const char **argv)
 
   NS_DURING
     {
+      NSView *view = AUTORELEASE([[NSView alloc] initWithFrame: NSZeroRect]);
+
+      PASS([view accessibilityPerformPress] == NO,
+        "a plain view has no accessibility press action");
       c = AUTORELEASE([[ClickCounter alloc] init]);
 
       /* A momentary button sends its action once per click. */
@@ -72,6 +76,10 @@ main(int argc, const char **argv)
       [b performClick: nil];
       PASS([b state] == NSOffState && c->count == 2,
         "clicking it again turns it off and sends the action again");
+      PASS([b accessibilityPerformPress] == YES,
+        "an enabled button accepts an accessibility press");
+      PASS([b state] == NSOnState && c->count == 3 && c->last == b,
+        "an accessibility press advances the button and sends its action");
 
       /* A disabled button ignores the click. */
       c->count = 0;
@@ -82,6 +90,8 @@ main(int argc, const char **argv)
       [b setEnabled: NO];
       [b performClick: nil];
       PASS(c->count == 0, "a disabled button does not send its action");
+      PASS([b accessibilityPerformPress] == NO && c->count == 0,
+        "a disabled button rejects an accessibility press");
     }
   NS_HANDLER
     if ([[localException name] isEqualToString: NSInternalInconsistencyException]

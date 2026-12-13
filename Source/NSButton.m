@@ -571,6 +571,17 @@ static id buttonCellClass = nil;
 //
 // Handling Events and Action Messages
 //
+- (BOOL) accessibilityPerformPress
+{
+  if ([self isEnabled] == NO)
+    {
+      return NO;
+    }
+
+  [self performClick: self];
+  return YES;
+}
+
 /**<p>Simulates the click of the button if the key equivalent and 
    its modifier mask match the event <var>anEvent</var>.
    By default the key modifier mask is NSCommandKeyMask and there is no

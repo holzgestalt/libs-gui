@@ -3889,6 +3889,11 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
   return ![self isOpaque];
 }
 
+- (BOOL) accessibilityPerformPress
+{
+  return NO;
+}
+
 - (void) removeTrackingRect: (NSTrackingRectTag)tag
 {
   NSUInteger i, j;
