@@ -90,6 +90,7 @@
 #import <Foundation/NSTask.h>
 #import <GNUstepBase/NSTask+GNUstepBase.h>
 #import <Foundation/NSException.h>
+#import <Foundation/NSFileHandle.h>
 #import <Foundation/NSFileManager.h>
 #import <Foundation/NSNotificationQueue.h>
 #import <Foundation/NSDistributedNotificationCenter.h>
@@ -1235,6 +1236,85 @@ inFileViewerRootedAtPath: (NSString*)rootFullpath
   NS_ENDHANDLER
 
   return NO;
+}
+
+#ifndef __MINGW32__
+static BOOL
+GSShowItemsWithFileManager(NSArray *fileURLs)
+{
+  NSString *launchPath = [NSTask launchPathForTool: @"gdbus"];
+  NSMutableArray *quotedURIs;
+  NSString *uriArray;
+  NSTask *task;
+  NSFileHandle *nullDevice;
+
+  if (launchPath == nil)
+    return NO;
+
+  // gdbus parses the URI array as GVariant text.
+  quotedURIs = [NSMutableArray arrayWithCapacity: [fileURLs count]];
+  for (NSURL *url in fileURLs)
+    {
+      NSString *uri = [url absoluteString];
+
+      uri = [uri stringByReplacingOccurrencesOfString: @"\\" withString: @"\\\\"];
+      uri = [uri stringByReplacingOccurrencesOfString: @"'" withString: @"\\'"];
+      [quotedURIs addObject: [NSString stringWithFormat: @"'%@'", uri]];
+    }
+  uriArray = [NSString stringWithFormat: @"[%@]",
+    [quotedURIs componentsJoinedByString: @", "]];
+
+  task = AUTORELEASE([[NSTask alloc] init]);
+  nullDevice = [NSFileHandle fileHandleWithNullDevice];
+  [task setLaunchPath: launchPath];
+  [task setArguments: [NSArray arrayWithObjects: @"call", @"--session",
+    @"--timeout", @"2", @"--dest", @"org.freedesktop.FileManager1",
+    @"--object-path", @"/org/freedesktop/FileManager1",
+    @"--method", @"org.freedesktop.FileManager1.ShowItems", uriArray, @"''", nil]];
+  [task setStandardOutput: nullDevice];
+  [task setStandardError: nullDevice];
+  if (![task launchAndReturnError: NULL])
+    return NO;
+
+  [task waitUntilExit];
+  return [task terminationStatus] == 0;
+}
+#endif
+
+- (void) activateFileViewerSelectingURLs: (NSArray *)fileURLs
+{
+  NSMutableArray *localURLs = [NSMutableArray arrayWithCapacity: [fileURLs count]];
+  NSMutableSet *openedDirectories;
+
+  for (NSURL *url in fileURLs)
+    {
+      if ([url isFileURL] && [[url path] isAbsolutePath])
+        [localURLs addObject: url];
+    }
+  if ([localURLs count] == 0)
+    return;
+
+#ifndef __MINGW32__
+  if (GSShowItemsWithFileManager(localURLs))
+    return;
+#endif
+
+  openedDirectories = [NSMutableSet set];
+  for (NSURL *url in localURLs)
+    {
+      NSString *path = [url path];
+
+      if (![self selectFile: path inFileViewerRootedAtPath: @""])
+        {
+          NSString *directory = [path stringByDeletingLastPathComponent];
+
+          if (![openedDirectories containsObject: directory])
+            {
+              [self _openUnknown: directory];
+              [openedDirectories addObject: directory];
+            }
+        }
+    }
 }
 
 /**

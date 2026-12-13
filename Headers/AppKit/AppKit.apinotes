@@ -221,6 +221,14 @@ Classes:
     Parameters:
     - Position: 0
       Nullability: 'O'
+- Name: NSWorkspace
+  Methods:
+  - Selector: 'activateFileViewerSelectingURLs:'
+    MethodKind: Instance
+    SwiftName: 'activateFileViewerSelecting(_:)'
+    Parameters:
+    - Position: 0
+      Nullability: 'N'
 Typedefs:
 - Name: NSControlStateValue
   SwiftName: 'NSControl.StateValue'

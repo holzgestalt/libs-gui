@@ -123,6 +123,9 @@ APPKIT_EXPORT_CLASS
 			  tag: (NSInteger*)tag;
 - (BOOL) selectFile: (NSString*)fullPath
   inFileViewerRootedAtPath: (NSString*)rootFullpath;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+- (void) activateFileViewerSelectingURLs: (GS_GENERIC_CLASS(NSArray, NSURL *) *)fileURLs;
+#endif
 
 //
 // Requesting Information about Files
