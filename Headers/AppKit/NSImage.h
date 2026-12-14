@@ -496,8 +496,10 @@ APPKIT_EXPORT_CLASS
 - (void) setFlipped: (BOOL)flag;
 - (BOOL) isFlipped;
 
-#if GS_HAS_DECLARED_PROPERTIES
+#if GS_HAS_DECLARED_PROPERTIES && !defined(__cplusplus)
 @property (getter=isTemplate) BOOL template;
+#elif GS_HAS_DECLARED_PROPERTIES && defined(__swift__)
+@property (setter=setTemplate:) BOOL isTemplate;
 #else
 - (void) setTemplate: (BOOL)isTemplate;
 - (BOOL) isTemplate;
