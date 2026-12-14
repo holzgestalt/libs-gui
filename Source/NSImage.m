@@ -37,8 +37,10 @@
 #import <Foundation/NSFileManager.h>
 #import <Foundation/NSKeyedArchiver.h>
 #import <Foundation/NSLock.h>
+#import <Foundation/NSMapTable.h>
 #import <Foundation/NSNotification.h>
 #import <Foundation/NSString.h>
+#import <Foundation/NSURL.h>
 #import <Foundation/NSValue.h>
 
 #import "AppKit/NSImage.h"
@@ -616,6 +618,46 @@ fixupImageNameAndType(NSString **name, NSString **type)
 /* Class variables and functions for class methods */
 static NSRecursiveLock		*imageLock = nil;
 static NSMutableDictionary	*nameDict = nil;
+// Store references outside the image so the existing ivar ABI is preserved.
+static NSMapTable *imageURLReferences = NULL;
+
+@interface GSImageURLReference : NSObject
+{
+@public
+  NSURL *url;
+  BOOL searchesBundle;
+}
+@end
+
+@implementation GSImageURLReference
+- (void) dealloc
+{
+  RELEASE(url);
+  [super dealloc];
+}
+@end
+
+static GSImageURLReference *
+image_url_reference(NSImage *image)
+{
+  GSImageURLReference *reference;
+
+  [imageLock lock];
+  reference = RETAIN((GSImageURLReference *)NSMapGet(imageURLReferences, image));
+  [imageLock unlock];
+  return AUTORELEASE(reference);
+}
+
+static void
+set_image_url_reference(NSImage *image, GSImageURLReference *reference)
+{
+  [imageLock lock];
+  if (reference != nil)
+    NSMapInsert(imageURLReferences, image, reference);
+  else
+    NSMapRemove(imageURLReferences, image);
+  [imageLock unlock];
+}
 static NSColor			*clearColor = nil;
 static Class cachedClass = 0;
 static Class bitmapClass = 0;
@@ -629,6 +671,21 @@ static NSArray *imageTypeIdentifiers = nil;
 static NSArray *imageUnfilteredTypeIdentifiers = nil;
 
 static NSArray *iterate_reps_for_types(NSArray *imageReps, SEL method);
+
+static NSArray *
+image_reps_at_url(NSURL *url, BOOL searchBundle)
+{
+  NSArray *reps = [NSImageRep imageRepsWithContentsOfURL: url];
+
+  if ([reps count] == 0 && searchBundle)
+    {
+      NSString *name = [[url absoluteString] lastPathComponent];
+      NSString *path = [[NSBundle mainBundle] pathForImageResource: name];
+
+      reps = [NSImageRep imageRepsWithContentsOfFile: path];
+    }
+  return reps;
+}
 
 /* Find the GSRepData object holding a representation */
 static GSRepData*
@@ -651,6 +708,10 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
   return nil;
 }
 
+@interface NSImage ()
+- (NSMutableArray *) _storedRepresentationsWithCachedImages: (BOOL)flag;
+@end
+
 @interface NSImage (Private)
 + (void) _clearFileTypeCaches: (NSNotification*)notif;
 + (void) _reloadCachedImages;
@@ -662,8 +723,10 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
 	  respectFlipped: (BOOL)respectFlipped
 		   hints: (NSDictionary*)hints;
 - (BOOL) _useFromFile: (NSString *)fileName;
+- (void) _useFromURL: (NSURL *)url searchBundle: (BOOL)searchBundle;
 - (BOOL) _loadFromData: (NSData *)data;
 - (BOOL) _loadFromFile: (NSString *)fileName;
+- (BOOL) _loadReferencedImage;
 - (BOOL) _resetAndUseFromFile: (NSString *)fileName;
 - (GSRepData*) _cacheForRep: (NSImageRep*)rep;
 - (NSCachedImageRep*) _doImageCache: (NSImageRep *)rep;
@@ -685,6 +748,8 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
 
       // initialize the class variables
       nameDict = [[NSMutableDictionary alloc] initWithCapacity: 10];
+      imageURLReferences = NSCreateMapTable(NSNonOwnedPointerMapKeyCallBacks,
+        NSObjectMapValueCallBacks, 0);
       path = [NSBundle pathForLibraryResource: @"nsmapping"
 				       ofType: @"strings"
 				  inDirectory: @"Images"];
@@ -883,6 +948,21 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
   return self;
 }
 
+- (instancetype) initByReferencingURL: (NSURL *)url
+{
+  if (!(self = [self init]))
+    return nil;
+
+  if ([[url absoluteString] length] == 0)
+    {
+      RELEASE(self);
+      return nil;
+    }
+  [self _useFromURL: url searchBundle: NO];
+  [self setDataRetained: YES];
+  return self;
+}
+
 - (id) initWithContentsOfFile: (NSString *)fileName
 {
   if (!(self = [self init]))
@@ -1002,6 +1082,7 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
 {
   if (_name == nil)
     {
+      set_image_url_reference(self, nil);
       RELEASE(_reps);
       TEST_RELEASE(_fileName);
       RELEASE(_color);
@@ -1018,11 +1099,15 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
 - (id) copyWithZone: (NSZone *)zone
 {
   NSImage *copy;
-  NSArray *reps = [self representations];
+  GSImageURLReference *reference = image_url_reference(self);
+  NSArray *reps = reference != nil
+    ? [self _storedRepresentationsWithCachedImages: NO] : [self representations];
   NSEnumerator *enumerator = [reps objectEnumerator];
   NSImageRep *rep;
 
   copy = (NSImage*)NSCopyObject (self, 0, zone);
+  if (reference != nil)
+    set_image_url_reference(copy, reference);
 
   copy->_name = nil;
   RETAIN(_fileName);
@@ -1247,9 +1332,7 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
 
   if (_flags.syncLoad)
     {
-      /* Make sure any images that were added with _useFromFile: are loaded
-         in and added to the representation list. */
-      if (![self _loadFromFile: _fileName])
+      if (![self _loadReferencedImage] && _flags.syncLoad)
         return NO;
       _flags.syncLoad = NO;
     }
@@ -1997,17 +2080,17 @@ static NSSize GSResolutionOfImageRep(NSImageRep *rep)
 
 - (NSMutableArray *) _representationsWithCachedImages: (BOOL)flag
 {
-  NSUInteger count;
-
   if (_flags.syncLoad)
     {
-      /* Make sure any images that were added with _useFromFile: are loaded
-         in and added to the representation list. */
-      [self _loadFromFile: _fileName];
+      [self _loadReferencedImage];
       _flags.syncLoad = NO;
     }
+  return [self _storedRepresentationsWithCachedImages: flag];
+}
 
-  count = [_reps count];
+- (NSMutableArray *) _storedRepresentationsWithCachedImages: (BOOL)flag
+{
+  NSUInteger count = [_reps count];
   if (count == 0)
     {
       return [NSMutableArray array];
@@ -2266,12 +2349,19 @@ static NSSize GSResolutionOfImageRep(NSImageRep *rep)
 - (void) encodeWithCoder: (NSCoder*)coder
 {
   BOOL        flag;
+  GSImageURLReference *reference = image_url_reference(self);
 
   if ([coder allowsKeyedCoding])
     {
       int flags = 0;
 
-      if (_flags.archiveByName == NO)
+      if (reference != nil)
+        {
+          // A representation of type 5 in an AppKit archive is a URL reference.
+          [coder encodeObject: @[@[@5, reference->url]]
+                       forKey: @"NSReps"];
+        }
+      else if (_flags.archiveByName == NO)
         {
           NSMutableArray *container = [NSMutableArray array];
           NSMutableArray *reps = [NSMutableArray array];
@@ -2322,7 +2412,7 @@ static NSSize GSResolutionOfImageRep(NSImageRep *rep)
     }
   else
     {
-      flag = _flags.archiveByName;
+      flag = _flags.archiveByName && reference == nil;
       [coder encodeValueOfObjCType: @encode(BOOL) at: &flag];
       if (flag == YES)
         {
@@ -2367,12 +2457,19 @@ static NSSize GSResolutionOfImageRep(NSImageRep *rep)
            * Now encode an array of all the image reps (excluding cache)
            */
           a = [NSMutableArray arrayWithCapacity: 2];
-          e = [[self representations] objectEnumerator];
-          while ((r = [e nextObject]) != nil)
+          if (reference != nil)
             {
-              if ([r isKindOfClass: cachedClass] == NO)
+              [a addObject: reference->url];
+            }
+          else
+            {
+              e = [[self representations] objectEnumerator];
+              while ((r = [e nextObject]) != nil)
                 {
-                  [a addObject: r];
+                  if ([r isKindOfClass: cachedClass] == NO)
+                    {
+                      [a addObject: r];
+                    }
                 }
             }
           [coder encodeValueOfObjCType: @encode(id) at: &a];
@@ -2433,46 +2530,25 @@ static NSSize GSResolutionOfImageRep(NSImageRep *rep)
           NSArray *reps;
           NSUInteger i;
 
-          /* FIXME: NSReps is in a strange format. It is a mutable array
-           * with one element which is an array with a first element 0
-           * and than the image rep.  
-           */
+          // NSReps contains an array whose first element identifies the representation type.
           reps = [coder decodeObjectForKey: @"NSReps"];
           reps = [reps objectAtIndex: 0];
-          for (i = 1; i < [reps count]; i++)
+          if ([reps count] == 2 && [[reps objectAtIndex: 0] isEqual: @5]
+              && [[reps objectAtIndex: 1] isKindOfClass: [NSURL class]])
             {
-              id rep = [reps objectAtIndex: i];
-              if ([rep isKindOfClass: [NSImageRep class]])
-                { 
-                  [self addRepresentation: rep];
-                }
-              else
+              [self _useFromURL: [reps objectAtIndex: 1] searchBundle: YES];
+              [self setDataRetained: YES];
+            }
+          else
+            {
+              for (i = 1; i < [reps count]; i++)
                 {
-                  if ([rep isKindOfClass: [NSURL class]])
-                    {
-                      NSURL *tmp = (NSURL*)rep;
-                      rep = [NSImageRep imageRepWithContentsOfURL: rep];
-                      
-                      /* If we are unable to resolved the URL,
-                       * try to get it from the resources folder.
-                       */
-                      if (rep == nil)
-                        {
-                          NSString *fileName;
-                          NSString *path;
+                  id rep = [reps objectAtIndex: i];
 
-                          fileName = [[tmp absoluteString] lastPathComponent];
-                          path = [[NSBundle mainBundle]
-                            pathForImageResource: fileName];
-                          rep = [NSImageRep imageRepWithContentsOfFile: path];
-                        }
-                      
-                      // If the representation was found, add it...
-                      if (rep != nil)
-                        {
-                          [self addRepresentation: rep];
-                        }
-                    }
+                  if ([rep isKindOfClass: [NSURL class]])
+                    rep = [image_reps_at_url(rep, YES) firstObject];
+                  if ([rep isKindOfClass: [NSImageRep class]])
+                    [self addRepresentation: rep];
                 }
             }
         }
@@ -2530,7 +2606,10 @@ static NSSize GSResolutionOfImageRep(NSImageRep *rep)
            * get the image reps and add them.
            */
           a = [coder decodeObject];
-          [self addRepresentations: a];
+          if ([a count] == 1 && [[a objectAtIndex: 0] isKindOfClass: [NSURL class]])
+            [self _useFromURL: [a objectAtIndex: 0] searchBundle: NO];
+          else
+            [self addRepresentations: a];
           if ([coder versionForClassName: @"NSImage"] >= 2)
             {
               [self setAccessibilityDescription: [coder decodeObject]];
@@ -2840,6 +2919,32 @@ iterate_reps_for_types(NSArray* imageReps, SEL method)
   return (array && ([array count] > 0)) ? YES : NO;
 }
 
+- (BOOL) _loadReferencedImage
+{
+  GSImageURLReference *reference = image_url_reference(self);
+  NSArray *reps;
+
+  if (reference == nil)
+    return [self _loadFromFile: _fileName];
+
+  _flags.syncLoad = NO;
+  reps = image_reps_at_url(reference->url, reference->searchesBundle);
+  [self addRepresentations: reps];
+  return [reps count] > 0;
+}
+
+- (void) _useFromURL: (NSURL *)url searchBundle: (BOOL)searchBundle
+{
+  GSImageURLReference *reference = [GSImageURLReference new];
+
+  reference->url = [url copy];
+  reference->searchesBundle = searchBundle;
+  set_image_url_reference(self, reference);
+  RELEASE(reference);
+  DESTROY(_fileName);
+  _flags.syncLoad = YES;
+}
+
 - (BOOL) _useFromFile: (NSString *)fileName
 {
   NSArray *array;
@@ -2859,6 +2964,7 @@ iterate_reps_for_types(NSArray* imageReps, SEL method)
     return NO;
 
   ASSIGN(_fileName, fileName);
+  set_image_url_reference(self, nil);
   _flags.syncLoad = YES;
   return YES;
 }

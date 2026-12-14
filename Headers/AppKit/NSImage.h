@@ -166,6 +166,13 @@ APPKIT_EXPORT_CLASS
  */
 - (id) initByReferencingFile: (NSString*)fileName;
 
+#if OS_API_VERSION(GS_API_MACOSX, GS_API_LATEST)
+/** Initializes an image that loads from url when first needed.
+ *  Archives store the URL so decoding the image also defers loading.
+ */
+- (instancetype) initByReferencingURL: (NSURL *)url;
+#endif
+
 /** Initializes and returns a new NSImage from the file 
  *  fileName. fileName should be an absolute path.
  *  <p>See Also:</p>
