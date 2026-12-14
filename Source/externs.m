@@ -35,6 +35,7 @@
 #import "AppKit/NSEvent.h"
 #import "AppKit/NSAppearance.h"
 #import "AppKit/NSFontCollection.h"
+#import "AppKit/NSFontDescriptor.h"
 #import "AppKit/NSTextFinder.h"
 #import "AppKit/NSCollectionView.h"
 #import "AppKit/NSDraggingItem.h"
@@ -244,6 +245,7 @@ APPKIT_DECLARE NSString *NSFontCharacterSetAttribute = @"NSCTFontCharacterSetAtt
 APPKIT_DECLARE NSString *NSFontCascadeListAttribute = @"NSCTFontCascadeListAttribute";
 APPKIT_DECLARE NSString *NSFontTraitsAttribute = @"NSCTFontTraitsAttribute";
 APPKIT_DECLARE NSString *NSFontFixedAdvanceAttribute = @"NSCTFontFixedAdvanceAttribute";
+APPKIT_DECLARE NSFontDescriptorAttributeName NSFontFeatureSettingsAttribute = @"NSCTFontFeatureSettingsAttribute";
 
 APPKIT_DECLARE NSString *NSFontSymbolicTrait = @"NSCTFontSymbolicTrait";
 APPKIT_DECLARE NSString *NSFontWeightTrait = @"NSCTFontWeightTrait";
@@ -255,6 +257,9 @@ APPKIT_DECLARE NSString *NSFontVariationAxisMinimumValueKey = @"NSCTFontVariatio
 APPKIT_DECLARE NSString *NSFontVariationAxisMaximumValueKey = @"NSCTFontVariationAxisMaximumValue";
 APPKIT_DECLARE NSString *NSFontVariationAxisDefaultValueKey = @"NSCTFontVariationAxisDefaultValue";
 APPKIT_DECLARE NSString *NSFontVariationAxisNameKey = @"NSCTFontVariationAxisName";
+
+APPKIT_DECLARE NSFontDescriptorFeatureKey NSFontFeatureTypeIdentifierKey = @"CTFeatureTypeIdentifier";
+APPKIT_DECLARE NSFontDescriptorFeatureKey NSFontFeatureSelectorIdentifierKey = @"CTFeatureSelectorIdentifier";
 
 // NSScreen Global device dictionary key strings
 APPKIT_DECLARE NSString *NSDeviceResolution = @"NSDeviceResolution";

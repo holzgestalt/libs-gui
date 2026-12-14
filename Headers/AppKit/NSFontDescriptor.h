@@ -228,6 +228,20 @@ APPKIT_EXPORT NSString *NSFontTraitsAttribute;
  */
 APPKIT_EXPORT NSString *NSFontFixedAdvanceAttribute;
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/**
+ * An array of dictionaries describing non-default font feature settings.
+ * Each dictionary contains a feature type and a feature selector.
+ */
+APPKIT_EXPORT NSFontDescriptorAttributeName NSFontFeatureSettingsAttribute;
+
+/** The NSNumber identifying the feature type in a settings dictionary. */
+APPKIT_EXPORT NSFontDescriptorFeatureKey NSFontFeatureTypeIdentifierKey;
+
+/** The NSNumber identifying the feature selector in a settings dictionary. */
+APPKIT_EXPORT NSFontDescriptorFeatureKey NSFontFeatureSelectorIdentifierKey;
+#endif
+
 /**
  * Dictionary key for font symbolic traits within the traits attribute.
  * The value is an NSNumber containing NSFontSymbolicTraits flags
