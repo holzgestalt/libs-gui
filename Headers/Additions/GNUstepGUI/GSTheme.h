@@ -237,6 +237,7 @@
 #import <AppKit/NSPageLayout.h>
 // For window decorator protocol
 #import <GNUstepGUI/GSWindowDecorationView.h>
+#import <GNUstepGUI/GSTabBar.h>
 
 #if	OS_API_VERSION(GS_API_NONE,GS_API_NONE)
 @class NSArray;
@@ -264,8 +265,6 @@
 @class NSPathComponentCell;
 @class GSDrawTiles;
 @class GSTitleView;
-@class GSTabBar;
-@class GSTabBarItem;
 
 @protocol GSNativeTableView <NSObject>
 - (BOOL) update;
@@ -428,22 +427,6 @@ typedef enum {
   GSTabUnSelectedFill,
   GSTabBackgroundFill
 } GSTabPart;
-
-/**
- * The state of a GSTabBar tab, for -drawTabBarItem:inRect:state:inView:.
- * The bar shows a close button on a closable tab while it is selected or
- * the mouse is over it.
- */
-enum {
-  GSTabBarItemSelected = 1,       /** The selected tab */
-  GSTabBarItemHovered = 2,        /** The mouse is over the tab */
-  GSTabBarItemPressed = 4,        /** The tab is being clicked or dragged */
-  GSTabBarItemShowsClose = 8,     /** Draw the close button */
-  GSTabBarItemCloseHovered = 16,  /** The mouse is over the close button */
-  GSTabBarItemClosePressed = 32,  /** The close button is being clicked */
-  GSTabBarItemDisabled = 64       /** The bar is disabled */
-};
-typedef NSUInteger GSTabBarItemState;
 
 /** Notification sent when a theme has just become active.<br />
  * The notification is posted by the -activate method.<br />

@@ -46,8 +46,44 @@
 #import "AppKit/NSTrackingArea.h"
 #import "AppKit/NSWindow.h"
 #import "GNUstepGUI/GSTabBar.h"
+#include <math.h>
+#include <objc/runtime.h>
+
+#ifdef GNUSTEP
 #import "GNUstepGUI/GSTheme.h"
 #import "GSGuiPrivate.h"
+#define GSTabBarLocalizedString(key) _(key)
+typedef GSTheme GSTabBarTheme;
+
+static GSTabBarTheme *GSTabBarCurrentTheme(void)
+{
+  return [GSTheme theme];
+}
+#else
+/* A Cocoa host uses the same Default drawing without the GNUstep theme
+ * loader or any other GNUstep AppKit classes. */
+#import <dispatch/dispatch.h>
+#import "../Themes/Default/GSDefaultDrawing.h"
+#define GSTabBarLocalizedString(key) NSLocalizedString(key, nil)
+
+@interface GSTabBarTheme : NSObject
+@end
+
+@implementation GSTabBarTheme
+#include "../Themes/Default/GSTabBarDrawing.inc"
+@end
+
+static GSTabBarTheme *GSTabBarCurrentTheme(void)
+{
+  static GSTabBarTheme *theme;
+  static dispatch_once_t once;
+
+  dispatch_once(&once, ^{
+    theme = [GSTabBarTheme new];
+  });
+  return theme;
+}
+#endif
 
 @interface GSTabBar (Private)
 - (void) _itemDidChange: (GSTabBarItem *)item;
@@ -66,7 +102,7 @@
 
 + (instancetype) itemWithTitle: (NSString *)title
 {
-  return AUTORELEASE([[self alloc] initWithTitle: title]);
+  return [[[self alloc] initWithTitle: title] autorelease];
 }
 
 - (instancetype) init
@@ -78,7 +114,7 @@
 {
   if ((self = [super init]) != nil)
     {
-      ASSIGNCOPY(_title, title ? title : @"");
+      _title = [(title ? title : @"") copy];
       _closable = YES;
     }
   return self;
@@ -86,11 +122,11 @@
 
 - (void) dealloc
 {
-  RELEASE(_title);
-  RELEASE(_toolTip);
-  RELEASE(_image);
-  RELEASE(_identifier);
-  RELEASE(_representedObject);
+  [_title release];
+  [_toolTip release];
+  [_image release];
+  [_identifier release];
+  [_representedObject release];
   [super dealloc];
 }
 
@@ -107,7 +143,10 @@
 
 - (void) setTitle: (NSString *)title
 {
-  ASSIGNCOPY(_title, title ? title : @"");
+  NSString *oldTitle = _title;
+
+  _title = [(title ? title : @"") copy];
+  [oldTitle release];
   [_tabBar _itemDidChange: self];
 }
 
@@ -118,7 +157,10 @@
 
 - (void) setToolTip: (NSString *)toolTip
 {
-  ASSIGNCOPY(_toolTip, toolTip);
+  NSString *oldToolTip = _toolTip;
+
+  _toolTip = [toolTip copy];
+  [oldToolTip release];
   [_tabBar _itemDidChange: self];
 }
 
@@ -129,7 +171,9 @@
 
 - (void) setImage: (NSImage *)image
 {
-  ASSIGN(_image, image);
+  [image retain];
+  [_image release];
+  _image = image;
   [_tabBar _itemDidChange: self];
 }
 
@@ -140,7 +184,9 @@
 
 - (void) setIdentifier: (id)identifier
 {
-  ASSIGN(_identifier, identifier);
+  [identifier retain];
+  [_identifier release];
+  _identifier = identifier;
 }
 
 - (id) representedObject
@@ -150,7 +196,9 @@
 
 - (void) setRepresentedObject: (id)object
 {
-  ASSIGN(_representedObject, object);
+  [object retain];
+  [_representedObject release];
+  _representedObject = object;
 }
 
 - (BOOL) isClosable
@@ -198,7 +246,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
 
 + (CGFloat) defaultHeight
 {
-  return [[GSTheme theme] tabBarHeight];
+  return [GSTabBarCurrentTheme() tabBarHeight];
 }
 
 - (void) _commonInit
@@ -238,7 +286,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
     {
       [[_items objectAtIndex: i] _setTabBar: nil];
     }
-  RELEASE(_items);
+  [_items release];
   [super dealloc];
 }
 
@@ -254,14 +302,14 @@ static const CGFloat GSTabBarDragThreshold = 4;
 
 - (NSSize) intrinsicContentSize
 {
-  return NSMakeSize(NSViewNoIntrinsicMetric, [[GSTheme theme] tabBarHeight]);
+  return NSMakeSize(NSViewNoIntrinsicMetric, [GSTabBarCurrentTheme() tabBarHeight]);
 }
 
 /* ---- Items --------------------------------------------------------------- */
 
 - (NSArray *) items
 {
-  return AUTORELEASE([_items copy]);
+  return [[_items copy] autorelease];
 }
 
 - (NSUInteger) numberOfItems
@@ -356,7 +404,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
 
 - (void) removeItemAtIndex: (NSUInteger)index
 {
-  GSTabBarItem *item = RETAIN([_items objectAtIndex: index]);
+  GSTabBarItem *item = [[_items objectAtIndex: index] retain];
 
   [item _setTabBar: nil];
   [_items removeObjectAtIndex: index];
@@ -369,7 +417,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
           [self selectItemAtIndex: MIN(index, [_items count] - 1)];
         }
     }
-  RELEASE(item);
+  [item release];
   [self _changed];
 }
 
@@ -395,10 +443,10 @@ static const CGFloat GSTabBarDragThreshold = 4;
     {
       return;
     }
-  item = RETAIN([_items objectAtIndex: from]);
+  item = [[_items objectAtIndex: from] retain];
   [_items removeObjectAtIndex: from];
   [_items insertObject: item atIndex: to];
-  RELEASE(item);
+  [item release];
   [self _changed];
 }
 
@@ -590,7 +638,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
  * scroll inside it. */
 - (NSRect) _tabArea
 {
-  GSTheme *theme = [GSTheme theme];
+  GSTabBarTheme *theme = GSTabBarCurrentTheme();
   NSRect   bounds = [self bounds];
   CGFloat  margin = [theme tabBarMargin];
   CGFloat  add = _showsAddButton
@@ -604,7 +652,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
 - (CGFloat) _tabWidth
 {
   NSUInteger count = [_items count];
-  CGFloat    spacing = [[GSTheme theme] tabBarItemSpacing];
+  CGFloat    spacing = [GSTabBarCurrentTheme() tabBarItemSpacing];
   CGFloat    width;
 
   if (count == 0)
@@ -624,7 +672,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
       return 0;
     }
   return count * [self _tabWidth]
-    + (count - 1) * [[GSTheme theme] tabBarItemSpacing];
+    + (count - 1) * [GSTabBarCurrentTheme() tabBarItemSpacing];
 }
 
 - (void) _clampScrollOffset
@@ -638,7 +686,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
 {
   NSRect  area = [self _tabArea];
   CGFloat width = [self _tabWidth];
-  CGFloat spacing = [[GSTheme theme] tabBarItemSpacing];
+  CGFloat spacing = [GSTabBarCurrentTheme() tabBarItemSpacing];
 
   if (index >= [_items count])
     {
@@ -664,14 +712,14 @@ static const CGFloat GSTabBarDragThreshold = 4;
     {
       return NSZeroRect;
     }
-  return [[GSTheme theme]
+  return [GSTabBarCurrentTheme()
            tabBarCloseButtonRectForItemRect: [self rectForItemAtIndex: index]
                                      inView: self];
 }
 
 - (NSRect) addButtonRect
 {
-  GSTheme *theme = [GSTheme theme];
+  GSTabBarTheme *theme = GSTabBarCurrentTheme();
   NSRect   area = [self _tabArea];
 
   if (!_showsAddButton)
@@ -774,7 +822,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
                   owner: self
                userInfo: nil];
   [self addTrackingArea: area];
-  RELEASE(area);
+  [area release];
   _canHover = YES;
 }
 
@@ -840,7 +888,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
 
 - (void) drawRect: (NSRect)rect
 {
-  GSTheme   *theme = [GSTheme theme];
+  GSTabBarTheme *theme = GSTabBarCurrentTheme();
   NSRect     area = [self _tabArea];
   NSUInteger i;
 
@@ -893,7 +941,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
 
 - (NSEvent *) _nextTrackingEvent
 {
-  return [NSApp nextEventMatchingMask: NSLeftMouseUpMask | NSLeftMouseDraggedMask
+  return [NSApp nextEventMatchingMask: NSEventMaskLeftMouseUp | NSEventMaskLeftMouseDragged
                             untilDate: [NSDate distantFuture]
                                inMode: NSEventTrackingRunLoopMode
                               dequeue: YES];
@@ -909,7 +957,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
   *flag = value;
   [self setNeedsDisplay: YES];
   while ((event = [self _nextTrackingEvent]) != nil
-         && [event type] != NSLeftMouseUp)
+         && [event type] != NSEventTypeLeftMouseUp)
     {
       NSPoint point = [self convertPoint: [event locationInWindow] fromView: nil];
       BOOL    now = NSMouseInRect(point, rect, YES);
@@ -981,7 +1029,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
     _pressedIndex = index;
     [self setNeedsDisplay: YES];
     while ((next = [self _nextTrackingEvent]) != nil
-           && [next type] != NSLeftMouseUp)
+           && [next type] != NSEventTypeLeftMouseUp)
       {
         NSPoint    now = [self convertPoint: [next locationInWindow] fromView: nil];
         NSUInteger current = [self indexOfItem: item];
@@ -1133,7 +1181,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
     {
       return YES;
     }
-  RETAIN(item);
+  [item retain];
   wasSelected = (item == _selectedItem);
   [self removeItemAtIndex: index];
   if ([_delegate respondsToSelector: @selector(tabBar:didCloseItem:)])
@@ -1152,7 +1200,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
           [_delegate tabBar: self didSelectItem: _selectedItem];
         }
     }
-  RELEASE(item);
+  [item release];
   return YES;
 }
 
@@ -1237,15 +1285,15 @@ static const CGFloat GSTabBarDragThreshold = 4;
           others = YES;
         }
     }
-  menu = AUTORELEASE([[NSMenu alloc] initWithTitle: @""]);
+  menu = [[[NSMenu alloc] initWithTitle: @""] autorelease];
   [menu setAutoenablesItems: NO];
-  menuItem = (NSMenuItem *)[menu addItemWithTitle: _(@"Close Tab")
+  menuItem = (NSMenuItem *)[menu addItemWithTitle: GSTabBarLocalizedString(@"Close Tab")
                                            action: @selector(_closeTabFromMenu:)
                                     keyEquivalent: @""];
   [menuItem setTarget: self];
   [menuItem setRepresentedObject: item];
   [menuItem setEnabled: [item isClosable]];
-  menuItem = (NSMenuItem *)[menu addItemWithTitle: _(@"Close Other Tabs")
+  menuItem = (NSMenuItem *)[menu addItemWithTitle: GSTabBarLocalizedString(@"Close Other Tabs")
                                            action: @selector(_closeOtherTabsFromMenu:)
                                     keyEquivalent: @""];
   [menuItem setTarget: self];
@@ -1258,6 +1306,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
 
 /* ==== Theme ============================================================== */
 
+#ifdef GNUSTEP
 /* The standard look, for providers that don't draw tab bars themselves:
  * raised tabs in the control colour, the selected one joined to the
  * content below. */
@@ -1379,7 +1428,7 @@ GSTabBarDrawCloseMark(NSRect rect, BOOL dot, NSColor *color)
 
   textColor = (state & GSTabBarItemDisabled) ? [NSColor disabledControlTextColor]
                                               : [NSColor controlTextColor];
-  style = AUTORELEASE([[NSParagraphStyle defaultParagraphStyle] mutableCopy]);
+  style = [[[NSParagraphStyle defaultParagraphStyle] mutableCopy] autorelease];
   [style setLineBreakMode: NSLineBreakByTruncatingTail];
   attributes = [NSDictionary dictionaryWithObjectsAndKeys:
     selected ? [NSFont boldSystemFontOfSize: 0] : [NSFont systemFontOfSize: 0],
@@ -1433,3 +1482,4 @@ GSTabBarDrawCloseMark(NSRect rect, BOOL dot, NSColor *color)
 }
 
 @end
+#endif

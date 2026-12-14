@@ -41,12 +41,30 @@
 @class GSTabBar;
 
 /**
+ * The state of a GSTabBar tab, for -drawTabBarItem:inRect:state:inView:.
+ * The bar shows a close button on a closable tab while it is selected or
+ * the mouse is over it.
+ */
+enum {
+  GSTabBarItemSelected = 1,       /** The selected tab */
+  GSTabBarItemHovered = 2,        /** The mouse is over the tab */
+  GSTabBarItemPressed = 4,        /** The tab is being clicked or dragged */
+  GSTabBarItemShowsClose = 8,     /** Draw the close button */
+  GSTabBarItemCloseHovered = 16,  /** The mouse is over the close button */
+  GSTabBarItemClosePressed = 32,  /** The close button is being clicked */
+  GSTabBarItemDisabled = 64       /** The bar is disabled */
+};
+typedef NSUInteger GSTabBarItemState;
+
+/**
  * <p>One tab of a GSTabBar. A tab shows a title, an optional image and,
  * when it is closable, a close button. An edited tab (one with unsaved
  * changes) is marked as the platform marks them.</p>
  * <p>Changing an item that belongs to a bar redraws the bar.</p>
  */
+#ifdef APPKIT_EXPORT_CLASS
 APPKIT_EXPORT_CLASS
+#endif
 @interface GSTabBarItem : NSObject
 {
   GSTabBar *_tabBar;   // not retained
@@ -128,7 +146,9 @@ APPKIT_EXPORT_CLASS
  * index.</p>
  * <p>The target receives the action when the user selects a tab.</p>
  */
+#ifdef APPKIT_EXPORT_CLASS
 APPKIT_EXPORT_CLASS
+#endif
 @interface GSTabBar : NSView
 {
   NSMutableArray *_items;
