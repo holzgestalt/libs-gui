@@ -55,6 +55,7 @@ int main(int argc, const char **argv)
 
   item = [menu addItemWithTitle: @"Item" action: @selector(go:)
                   keyEquivalent: @"k"];
+  PASS([item parentItem] == nil, "a top-level item has no parent item");
   PASS([item isHidden] == NO, "an item isn't hidden at first");
   PASS([item isHiddenOrHasHiddenAncestor] == NO,
        "nor has it a hidden ancestor");
@@ -71,6 +72,12 @@ int main(int argc, const char **argv)
   [child setSubmenu: subsub];
   grandchild = [subsub addItemWithTitle: @"Grandchild" action: @selector(go:)
                           keyEquivalent: @"j"];
+  PASS([child parentItem] == parent && [grandchild parentItem] == child,
+       "a submenu item reports its immediate parent item");
+  [parent setSubmenu: nil];
+  PASS([child parentItem] == nil && [sub supermenu] == nil,
+       "removing the submenu clears its parent item and supermenu");
+  [parent setSubmenu: sub];
   PASS([grandchild isHiddenOrHasHiddenAncestor] == NO,
        "no ancestor is hidden");
   [parent setHidden: YES];

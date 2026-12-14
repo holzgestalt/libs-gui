@@ -97,6 +97,11 @@ Classes:
   - Selector: 'performKeyEquivalent:'
     MethodKind: Instance
     SwiftName: 'performKeyEquivalent(with:)'
+- Name: NSMenuItem
+  Properties:
+  - Name: parentItem
+    PropertyKind: Instance
+    SwiftName: parent
 - Name: NSNib
   Methods:
   - Selector: 'instantiateWithOwner:topLevelObjects:'

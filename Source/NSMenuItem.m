@@ -278,6 +278,22 @@ static Class imageClass;
   return _menu;
 }
 
+static NSMenuItem *
+GSParentItemForMenu(NSMenu *menu)
+{
+  for (NSMenuItem *item in [[menu supermenu] itemArray])
+    {
+      if ([item submenu] == menu)
+        return item;
+    }
+  return nil;
+}
+
+- (NSMenuItem *) parentItem
+{
+  return GSParentItemForMenu([self menu]);
+}
+
 - (BOOL) hasSubmenu
 {
   return (_submenu == nil) ? NO : YES;
@@ -294,6 +310,8 @@ static Class imageClass;
 		   format: @"submenu (%@) already has supermenu (%@)",
 		   [submenu title], [[submenu supermenu] title]];
     }
+  if (_menu != nil && [_submenu supermenu] == _menu)
+    [_submenu setSupermenu: nil];
   ASSIGN(_submenu, submenu);
   if (submenu != nil)
     {
@@ -677,16 +695,9 @@ static Class imageClass;
 
   while (item != nil)
     {
-      NSMenu *menu;
-      NSMenu *supermenu;
-      NSInteger index;
-
       if ([item isHidden])
         return YES;
-      menu = [item menu];
-      supermenu = [menu supermenu];
-      index = [supermenu indexOfItemWithSubmenu: menu];
-      item = index >= 0 ? (NSMenuItem *)[supermenu itemAtIndex: index] : nil;
+      item = GSParentItemForMenu([item menu]);
     }
   return NO;
 }

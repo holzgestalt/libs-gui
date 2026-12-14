@@ -400,6 +400,11 @@ APPKIT_EXPORT_CLASS
   NSAttributedString *_attributedTitle;
 }
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** Returns the menu item whose submenu contains the receiver, or nil. */
+@property (readonly, assign) NSMenuItem * _Nullable parentItem;
+#endif
+
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
 /**
    <p>
