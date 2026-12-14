@@ -261,6 +261,11 @@ APPKIT_DECLARE NSString *NSFontVariationAxisNameKey = @"NSCTFontVariationAxisNam
 APPKIT_DECLARE NSFontDescriptorFeatureKey NSFontFeatureTypeIdentifierKey = @"CTFeatureTypeIdentifier";
 APPKIT_DECLARE NSFontDescriptorFeatureKey NSFontFeatureSelectorIdentifierKey = @"CTFeatureSelectorIdentifier";
 
+APPKIT_DECLARE NSFontDescriptorSystemDesign const NSFontDescriptorSystemDesignDefault = @"NSCTFontUIFontDesignDefault";
+APPKIT_DECLARE NSFontDescriptorSystemDesign const NSFontDescriptorSystemDesignSerif = @"NSCTFontUIFontDesignSerif";
+APPKIT_DECLARE NSFontDescriptorSystemDesign const NSFontDescriptorSystemDesignMonospaced = @"NSCTFontUIFontDesignMonospaced";
+APPKIT_DECLARE NSFontDescriptorSystemDesign const NSFontDescriptorSystemDesignRounded = @"NSCTFontUIFontDesignRounded";
+
 // NSScreen Global device dictionary key strings
 APPKIT_DECLARE NSString *NSDeviceResolution = @"NSDeviceResolution";
 APPKIT_DECLARE NSString *NSDeviceColorSpaceName = @"NSDeviceColorSpaceName";

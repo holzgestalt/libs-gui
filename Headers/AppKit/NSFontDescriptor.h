@@ -140,6 +140,39 @@ enum _NSFontTrait
   NSFontUIOptimizedTrait = 0x1000
 };
 
+typedef NS_OPTIONS(uint32_t, NSFontDescriptorSymbolicTraits)
+{
+  NSFontDescriptorTraitItalic = NSFontItalicTrait,
+  NSFontDescriptorTraitBold = NSFontBoldTrait,
+  NSFontDescriptorTraitExpanded = NSFontExpandedTrait,
+  NSFontDescriptorTraitCondensed = NSFontCondensedTrait,
+  NSFontDescriptorTraitMonoSpace = NSFontMonoSpaceTrait,
+  NSFontDescriptorTraitVertical = NSFontVerticalTrait,
+  NSFontDescriptorTraitUIOptimized = NSFontUIOptimizedTrait,
+  NSFontDescriptorTraitTightLeading = 1U << 15,
+  NSFontDescriptorTraitLooseLeading = 1U << 16,
+
+  NSFontDescriptorClassMask = NSFontFamilyClassMask,
+  NSFontDescriptorClassUnknown = NSFontUnknownClass,
+  NSFontDescriptorClassOldStyleSerifs = NSFontOldStyleSerifsClass,
+  NSFontDescriptorClassTransitionalSerifs = NSFontTransitionalSerifsClass,
+  NSFontDescriptorClassModernSerifs = NSFontModernSerifsClass,
+  NSFontDescriptorClassClarendonSerifs = NSFontClarendonSerifsClass,
+  NSFontDescriptorClassSlabSerifs = NSFontSlabSerifsClass,
+  NSFontDescriptorClassFreeformSerifs = NSFontFreeformSerifsClass,
+  NSFontDescriptorClassSansSerif = NSFontSansSerifClass,
+  NSFontDescriptorClassOrnamentals = NSFontOrnamentalsClass,
+  NSFontDescriptorClassScripts = NSFontScriptsClass,
+  NSFontDescriptorClassSymbolic = NSFontSymbolicClass
+};
+
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_15, GS_API_LATEST)
+APPKIT_EXPORT NSFontDescriptorSystemDesign const NSFontDescriptorSystemDesignDefault;
+APPKIT_EXPORT NSFontDescriptorSystemDesign const NSFontDescriptorSystemDesignSerif;
+APPKIT_EXPORT NSFontDescriptorSystemDesign const NSFontDescriptorSystemDesignMonospaced;
+APPKIT_EXPORT NSFontDescriptorSystemDesign const NSFontDescriptorSystemDesignRounded;
 #endif
 
 /**

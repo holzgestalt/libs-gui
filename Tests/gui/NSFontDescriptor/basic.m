@@ -3,8 +3,8 @@
  * methods.  These operate on the attribute dictionary and need no backend.
  *
  * The symbolic traits and the postscript name of an attribute-less descriptor
- * depend on resolving the descriptor against the font system, which this
- * class does not do, so they are not covered here.
+ * depend on resolving the descriptor against the font system and are not
+ * covered here.
  */
 #include "Testing.h"
 #include <math.h>
@@ -98,6 +98,18 @@ main(int argc, char **argv)
     PASS([[fam objectForKey: NSFontFamilyAttribute] isEqualToString: @"Courier"],
       "fontDescriptorWithFamily: adds the family attribute");
   END_SET("fontDescriptorWithFamily:")
+
+  START_SET("modern font descriptor constants")
+    NSFontDescriptor *fd = [NSFontDescriptor fontDescriptorWithFontAttributes: attrs];
+    NSFontDescriptorSymbolicTraits traits = NSFontDescriptorTraitItalic | NSFontDescriptorTraitBold;
+    NSFontDescriptor *styled = [fd fontDescriptorWithSymbolicTraits: traits];
+
+    PASS([styled symbolicTraits] == traits, "modern trait flags round-trip");
+    PASS((uint32_t)NSFontDescriptorTraitItalic == NSFontItalicTrait,
+      "the modern italic flag aliases the legacy bit");
+    PASS([NSFontDescriptorSystemDesignRounded isEqual: @"NSCTFontUIFontDesignRounded"],
+      "the rounded design uses the AppKit identifier");
+  END_SET("modern font descriptor constants")
 
   LEAVE_POOL
 
