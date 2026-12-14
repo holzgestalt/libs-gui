@@ -29,8 +29,11 @@
 */
 
 #import "config.h"
+#include <math.h>
+#import <Foundation/NSArray.h>
 #import <Foundation/NSString.h>
 #import <Foundation/NSArchiver.h>
+#import <Foundation/NSData.h>
 #import <Foundation/NSDictionary.h>
 #import <Foundation/NSException.h>
 #import <Foundation/NSLock.h>
@@ -38,6 +41,7 @@
 #import <Foundation/NSUserDefaults.h>
 #import <Foundation/NSBundle.h>
 #import <Foundation/NSDebug.h>
+#import <Foundation/NSJSONSerialization.h>
 #import <Foundation/NSScanner.h>
 
 #import "AppKit/NSBezierPath.h"
@@ -77,6 +81,22 @@ static Class	NSColorClass;
 		       colorName: (NSString *)colorName;
 - (void) recache;
 
+@end
+
+enum
+{
+  GSAssetColorDark = 1,
+  GSAssetColorHighContrast = 2,
+  GSAssetColorVariantCount = 4
+};
+
+@interface GSAssetColor : GSNamedColor
+{
+  NSColor *_variants[GSAssetColorVariantCount];
+}
+- (instancetype) initWithName: (NSString *)name
+                       bundle: (NSBundle *)bundle
+                     variants: (NSColor *const *)variants;
 @end
 
 @interface GSWhiteColor : NSColor
@@ -391,6 +411,117 @@ systemColorWithName(NSString *name)
  *<p>TODO NSColor description</p>
  *
  */
+static BOOL
+readAssetColorComponent(id value, CGFloat *component)
+{
+  double number;
+
+  if ([value isKindOfClass: [NSNumber class]])
+    {
+      number = [value doubleValue];
+    }
+  else if ([value isKindOfClass: [NSString class]])
+    {
+      NSScanner *scanner = [NSScanner scannerWithString: value];
+
+      if ([scanner scanString: @"0x" intoString: NULL])
+        {
+          unsigned int byte;
+
+          if (![scanner scanHexInt: &byte] || byte > 255)
+            return NO;
+          number = byte / 255.0;
+        }
+      else if (![scanner scanDouble: &number])
+        {
+          return NO;
+        }
+      if (![scanner isAtEnd])
+        return NO;
+    }
+  else
+    {
+      return NO;
+    }
+
+  if (!isfinite(number))
+    return NO;
+  *component = number;
+  return YES;
+}
+
+static NSColor *
+colorFromAssetEntry(id entry)
+{
+  NSDictionary *components;
+  id colorSpace;
+  CGFloat red, green, blue, white, alpha = 1.0;
+  id value;
+
+  if (![entry isKindOfClass: [NSDictionary class]])
+    return nil;
+  components = [entry objectForKey: @"components"];
+  if (![components isKindOfClass: [NSDictionary class]])
+    return nil;
+  value = [components objectForKey: @"alpha"];
+  if (value != nil && !readAssetColorComponent(value, &alpha))
+    return nil;
+
+  if (readAssetColorComponent([components objectForKey: @"white"], &white))
+    return [NSColor colorWithGenericGamma22White: white alpha: alpha];
+  if (!readAssetColorComponent([components objectForKey: @"red"], &red)
+    || !readAssetColorComponent([components objectForKey: @"green"], &green)
+    || !readAssetColorComponent([components objectForKey: @"blue"], &blue))
+    return nil;
+
+  colorSpace = [entry objectForKey: @"color-space"];
+  if ([colorSpace isEqual: @"display-p3"])
+    return [NSColor colorWithDisplayP3Red: red green: green blue: blue alpha: alpha];
+  return [NSColor colorWithSRGBRed: red green: green blue: blue alpha: alpha];
+}
+
+/* Find the luminosity and contrast values required by an asset variant. */
+static BOOL
+assetColorAppearance(id appearances, NSUInteger *mask, NSUInteger *value)
+{
+  *mask = *value = 0;
+  if (appearances == nil)
+    return YES;
+  if (![appearances isKindOfClass: [NSArray class]])
+    return NO;
+
+  for (id appearance in appearances)
+    {
+      id kind, setting;
+
+      if (![appearance isKindOfClass: [NSDictionary class]])
+        return NO;
+      kind = [appearance objectForKey: @"appearance"];
+      setting = [appearance objectForKey: @"value"];
+      if ([kind isEqual: @"luminosity"])
+        {
+          *mask |= GSAssetColorDark;
+          if ([setting isEqual: @"dark"])
+            *value |= GSAssetColorDark;
+          else if (![setting isEqual: @"light"])
+            return NO;
+        }
+      else if ([kind isEqual: @"contrast"])
+        {
+          *mask |= GSAssetColorHighContrast;
+          if ([setting isEqual: @"high"])
+            *value |= GSAssetColorHighContrast;
+          else if (![setting isEqual: @"normal"])
+            return NO;
+        }
+      else
+        {
+          return NO;
+        }
+    }
+  return YES;
+}
+
 @implementation NSColor
 
 //
@@ -523,6 +654,95 @@ systemColorWithName(NSString *name)
 		 colorName: colorName];
 
   return AUTORELEASE(color);
+}
+
++ (NSColor *) colorNamed: (NSString *)name
+{
+  return [self colorNamed: name bundle: nil];
+}
+
++ (NSColor *) colorNamed: (NSString *)name bundle: (NSBundle *)bundle
+{
+  NSColor *variants[GSAssetColorVariantCount] = { nil };
+  NSInteger ranks[GSAssetColorVariantCount] = { 0 };
+  NSColor *fallback = nil;
+  NSString *directory, *path;
+  NSData *data;
+  id catalog, entries;
+
+  if ([name length] == 0 || [name rangeOfString: @"\\"].location != NSNotFound)
+    return nil;
+  for (NSString *component in [name componentsSeparatedByString: @"/"])
+    {
+      if ([component length] == 0 || [component isEqualToString: @"."]
+        || [component isEqualToString: @".."])
+        return nil;
+    }
+
+  if (bundle == nil)
+    bundle = [NSBundle mainBundle];
+  directory = [@"Colors" stringByAppendingPathComponent:
+    [name stringByAppendingPathExtension: @"colorset"]];
+  path = [bundle pathForResource: @"Contents" ofType: @"json" inDirectory: directory];
+  if (path == nil)
+    return nil;
+  data = [NSData dataWithContentsOfFile: path];
+  if (data == nil)
+    return nil;
+  catalog = [NSJSONSerialization JSONObjectWithData: data options: 0 error: NULL];
+  if (![catalog isKindOfClass: [NSDictionary class]])
+    return nil;
+  entries = [catalog objectForKey: @"colors"];
+  if (![entries isKindOfClass: [NSArray class]])
+    return nil;
+
+  for (id entry in entries)
+    {
+      id idiom, gamut;
+      NSUInteger mask, value;
+      NSInteger rank;
+      NSColor *color;
+
+      if (![entry isKindOfClass: [NSDictionary class]])
+        continue;
+      idiom = [entry objectForKey: @"idiom"];
+      if (idiom != nil && ![idiom isEqual: @"universal"] && ![idiom isEqual: @"mac"])
+        continue;
+      if (!assetColorAppearance([entry objectForKey: @"appearances"], &mask, &value))
+        continue;
+      color = colorFromAssetEntry([entry objectForKey: @"color"]);
+      if (color == nil)
+        continue;
+
+      /* Prefer matching appearance variants, then desktop and standard gamut. */
+      gamut = [entry objectForKey: @"display-gamut"];
+      rank = 1 + 4 * ((mask & GSAssetColorDark) != 0)
+        + 4 * ((mask & GSAssetColorHighContrast) != 0)
+        + 2 * [idiom isEqual: @"mac"] + (gamut == nil || [gamut isEqual: @"sRGB"]);
+      if (fallback == nil)
+        fallback = color;
+      for (NSUInteger index = 0; index < GSAssetColorVariantCount; index++)
+        {
+          if ((index & mask) == value && rank > ranks[index])
+            {
+              variants[index] = color;
+              ranks[index] = rank;
+            }
+        }
+    }
+
+  if (fallback == nil)
+    return nil;
+  if (variants[0] != nil)
+    fallback = variants[0];
+  for (NSUInteger index = 0; index < GSAssetColorVariantCount; index++)
+    {
+      if (variants[index] == nil)
+        variants[index] = variants[index & GSAssetColorDark] ?: fallback;
+    }
+  return AUTORELEASE([[GSAssetColor alloc] initWithName: name
+                                               bundle: bundle
+                                             variants: variants]);
 }
 
 /**<p>Creates and returns a new NSColor in a NSDeviceCMYKColorSpace space
@@ -2310,8 +2530,11 @@ static	NSRecursiveLock		*namedColorLock = nil;
 
 + (void) initialize
 {
-  namedColorLock = [NSRecursiveLock new];
-  namedColors = [NSMutableDictionary new];
+  if (self == [GSNamedColor class])
+    {
+      namedColorLock = [NSRecursiveLock new];
+      namedColors = [NSMutableDictionary new];
+    }
 }
 
 - (NSColor*) initWithCatalogName: (NSString *)listName
@@ -2531,6 +2754,65 @@ static	NSRecursiveLock		*namedColorLock = nil;
   colorName = [aDecoder decodeObject];
   return [self initWithCatalogName: listName
 		         colorName: colorName];
+}
+
+@end
+
+@implementation GSAssetColor
+
+- (instancetype) initWithName: (NSString *)name
+                       bundle: (NSBundle *)bundle
+                     variants: (NSColor *const *)variants
+{
+  self = [super init];
+  if (self != nil)
+    {
+      _catalog_name = [[bundle bundlePath] copy];
+      _color_name = [name copy];
+      for (NSUInteger index = 0; index < GSAssetColorVariantCount; index++)
+        _variants[index] = RETAIN(variants[index]);
+    }
+  return self;
+}
+
+- (void) dealloc
+{
+  for (NSUInteger index = 0; index < GSAssetColorVariantCount; index++)
+    RELEASE(_variants[index]);
+  [super dealloc];
+}
+
+- (NSColor *) _colorForCurrentAppearance
+{
+  NSAppearance *appearance = [NSAppearance currentDrawingAppearance];
+  NSAppearanceName name = [appearance name];
+  NSUInteger index = [appearance _isDark] ? GSAssetColorDark : 0;
+
+  if ([name isEqualToString: NSAppearanceNameAccessibilityHighContrastAqua]
+    || [name isEqualToString: NSAppearanceNameAccessibilityHighContrastDarkAqua]
+    || [name isEqualToString: NSAppearanceNameAccessibilityHighContrastVibrantLight]
+    || [name isEqualToString: NSAppearanceNameAccessibilityHighContrastVibrantDark])
+    index |= GSAssetColorHighContrast;
+  return _variants[index];
+}
+
+- (NSColor *) colorUsingColorSpaceName: (NSString *)colorSpace
+                                device: (NSDictionary *)deviceDescription
+{
+  if ([colorSpace isEqualToString: NSNamedColorSpace])
+    return self;
+  return [[self _colorForCurrentAppearance] colorUsingColorSpaceName: colorSpace
+                                                              device: deviceDescription];
+}
+
+- (CGFloat) alphaComponent
+{
+  return [[self _colorForCurrentAppearance] alphaComponent];
+}
+
+- (void) encodeWithCoder: (NSCoder *)coder
+{
+  [[self _colorForCurrentAppearance] encodeWithCoder: coder];
 }
 
 @end

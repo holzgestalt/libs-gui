@@ -37,6 +37,7 @@
 
 @class NSString;
 @class NSDictionary;
+@class NSBundle;
 @class NSPasteboard;
 @class NSImage;
 @class NSColorSpace;
@@ -153,6 +154,14 @@ APPKIT_EXPORT_CLASS
  */
 + (NSColor *)colorWithCatalogName:(NSString *)listName
 			colorName:(NSString *)colorName;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_13, GS_API_LATEST)
+/** Looks up a named asset color in the main bundle. */
++ (NSColor *) colorNamed: (NSString *)name;
+/** Looks up a color set in the bundle's Colors resource directory. A nil
+ * bundle selects the main bundle. Returns nil if the color is missing.
+ */
++ (NSColor *) colorNamed: (NSString *)name bundle: (NSBundle *)bundle;
+#endif
 /**
  * Creates a color in the device CMYK color space.
  * cyan: The cyan component (0.0 to 1.0)
