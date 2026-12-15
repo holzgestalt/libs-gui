@@ -203,6 +203,8 @@ static GSAlertPanel	*criticalAlertPanel = nil;
   NSButton *suppressionButton;
   NSInteger	result;
   BOOL          isGreen;  // we were unarchived and not resized.
+@private
+  NSView *accessoryView;
 }
 
 - (id) _initWithoutGModel;
@@ -219,6 +221,7 @@ static GSAlertPanel	*criticalAlertPanel = nil;
 		 alt: (NSString*)alternateButton
 	       other: (NSString*)otherButton;
 - (void) setSuppressionButton: (NSButton *)button;
+- (void) setAccessoryView: (NSView *)view;
 - (void) setButtons: (NSArray *)buttons;
 - (void) sizePanelToFit;
 - (void) buttonAction: (id)sender;
@@ -296,6 +299,7 @@ static const float ButtonMinWidth = 72.0;
   RELEASE(messageField);
   RELEASE(scroll);
   RELEASE(suppressionButton);
+  RELEASE(accessoryView);
   [super dealloc];
 }
 
@@ -529,6 +533,17 @@ setKeyEquivalent(NSButton *button)
   [self sizePanelToFit];
 }
 
+- (void) setAccessoryView: (NSView *)view
+{
+  NSView *content = [self contentView];
+
+  if ([accessoryView superview] == content && accessoryView != view)
+    {
+      [accessoryView removeFromSuperview];
+    }
+  ASSIGN(accessoryView, view);
+}
+
 - (void) sizePanelToFit
 {
   NSRect	bounds;
@@ -539,7 +554,10 @@ setKeyEquivalent(NSButton *button)
   NSView	*content;
   NSButton	*buttons[3];
   float		position = 0.0;
-  CGFloat suppressionHeight = 0;
+  CGFloat buttonTop = 0;
+  CGFloat accessoryHeight = 0;
+  CGFloat extraHeight = 0;
+  NSSize accessorySize = NSZeroSize;
   int		numberOfButtons;
   int		i;
   BOOL		needsScroll;
@@ -619,17 +637,41 @@ setKeyEquivalent(NSButton *button)
 	{
 	  wsize.width = width;
 	}
-      wsize.height += ButtonBottom + bsize.height;
+      buttonTop = ButtonBottom + bsize.height;
+      wsize.height += buttonTop;
     }
 
   if (suppressionButton != nil)
     {
       [suppressionButton sizeToFit];
-      suppressionHeight = NSHeight([suppressionButton frame]) + MessageVertMargin;
-      wsize.height += suppressionHeight;
+      extraHeight = NSHeight([suppressionButton frame]) + MessageVertMargin;
       wsize.width = MAX(wsize.width, NSWidth([suppressionButton frame])
                          + 2 * MessageHorzMargin);
     }
+
+  if (accessoryView != nil)
+    {
+      accessorySize = [accessoryView frame].size;
+      if (accessorySize.width <= 0 || accessorySize.height <= 0)
+        {
+          NSSize fitting = [accessoryView fittingSize];
+
+          if (accessorySize.width <= 0)
+            accessorySize.width = MAX(0, fitting.width);
+          if (accessorySize.height <= 0)
+            accessorySize.height = MAX(0, fitting.height);
+        }
+      accessoryHeight = accessorySize.height + MessageVertMargin;
+      extraHeight += accessoryHeight;
+      wsize.width = MAX(wsize.width, accessorySize.width + 2 * MessageHorzMargin);
+
+      /* Keep the accessory at its requested size. Long text can still scroll. */
+      ssize.width = MAX(ssize.width, accessorySize.width + 2 * MessageHorzMargin);
+      ssize.height = MAX(ssize.height, wsize.height + extraHeight
+                         + NSHeight([MessageFont boundingRectForFont])
+                         + 2 * MessageVertMargin);
+    }
+  wsize.height += extraHeight;
 
   // Let's see the size of the messageField and how to place it.
   needsScroll = NO;
@@ -716,11 +758,24 @@ setKeyEquivalent(NSButton *button)
 	}
     }
 
+  if (accessoryView != nil)
+    {
+      NSRect rect = NSMakeRect(NSMinX(bounds) + MessageHorzMargin,
+        NSMinY(bounds) + buttonTop + MessageVertMargin,
+        accessorySize.width, accessorySize.height);
+
+      [accessoryView setFrame: rect];
+      if ([accessoryView superview] != content)
+        {
+          [content addSubview: accessoryView];
+        }
+    }
+
   if (suppressionButton != nil)
     {
       NSRect rect = [suppressionButton frame];
-      rect.origin.x = MessageHorzMargin;
-      rect.origin.y = ButtonBottom + bsize.height + MessageVertMargin;
+      rect.origin.x = NSMinX(bounds) + MessageHorzMargin;
+      rect.origin.y = NSMinY(bounds) + buttonTop + accessoryHeight + MessageVertMargin;
       [suppressionButton setFrame: rect];
     }
 
@@ -736,16 +791,7 @@ setKeyEquivalent(NSButton *button)
 
 	  // The scroll view takes all the space that is available.
 	  srect.origin.x = bounds.origin.x + MessageHorzMargin;
-	  if (numberOfButtons > 0)
-	    {
-	      srect.origin.y = bounds.origin.y + ButtonBottom
-		+ bsize.height + MessageVertMargin;
-	    }
-	  else
-	    {
-	      srect.origin.y = bounds.origin.y + MessageVertMargin;
-	    }
-          srect.origin.y += suppressionHeight;
+	  srect.origin.y = bounds.origin.y + buttonTop + extraHeight + MessageVertMargin;
 	  srect.size.width = bounds.size.width - 2 * MessageHorzMargin;
 	  srect.size.height = bounds.origin.y + bounds.size.height
 	    + MessageTop - srect.origin.y;
@@ -776,25 +822,23 @@ setKeyEquivalent(NSButton *button)
 	{
 	  float	vmargin;
 
+          if (useControl(scroll))
+            {
+              [scroll setDocumentView: nil];
+              [scroll removeFromSuperview];
+              [content addSubview: messageField];
+            }
+
 	  /*
 	   * We must center vertically the messageField because
 	   * the window has a minimum size, thus may be greater
 	   * than expected.
 	   */
 	  mrect.origin.x = (wsize.width - mrect.size.width)/2;
-	  vmargin = bounds.size.height + LineBottom-mrect.size.height
-        - suppressionHeight;
-	  if (numberOfButtons > 0)
-	    {
-	      vmargin -= ButtonBottom + bsize.height;
-	    }
+	  vmargin = bounds.size.height + LineBottom - mrect.size.height
+            - buttonTop - extraHeight;
 	  vmargin/= 2.0; // if negative, it'll bite up and down.
-	  mrect.origin.y = bounds.origin.y + vmargin;
-	  if (numberOfButtons > 0)
-	    {
-	      mrect.origin.y += ButtonBottom + bsize.height;
-	    }
-          mrect.origin.y += suppressionHeight;
+	  mrect.origin.y = bounds.origin.y + vmargin + buttonTop + extraHeight;
 	  [messageField setFrame: mrect];
 	}
     }
@@ -1016,7 +1060,6 @@ setKeyEquivalent(NSButton *button)
       [defButton setNextKeyView: nil];
     }
 
-  [self sizePanelToFit];
   isGreen = YES;
   result = NSAlertErrorReturn; 	/* If no button was pressed	*/
 }
@@ -1979,6 +2022,7 @@ NSRunAlertPanelRelativeToWindow(NSString *title,
   RELEASE(_buttons);
   RELEASE(_help_anchor);
   RELEASE(_suppression_button);
+  RELEASE(_accessory_view);
   RELEASE(_window);
   [super dealloc];
 }
@@ -2084,6 +2128,24 @@ NSRunAlertPanelRelativeToWindow(NSString *title,
   return _suppression_button;
 }
 
+- (NSView *) accessoryView
+{
+  return _accessory_view;
+}
+
+- (void) setAccessoryView: (NSView *)view
+{
+  ASSIGN(_accessory_view, view);
+  if (_window != nil)
+    {
+      GSAlertPanel *panel = (GSAlertPanel *)_window;
+
+      [panel setAccessoryView: view];
+      [panel sizePanelToFit];
+      [panel recalculateKeyViewLoop];
+    }
+}
+
 - (void) setHelpAnchor: (NSString *)anchor
 {
   ASSIGN(_help_anchor, anchor);
@@ -2153,6 +2215,7 @@ NSRunAlertPanelRelativeToWindow(NSString *title,
           [self addButtonWithTitle: @"OK"];
         }
       [panel setButtons: _buttons];
+      [panel setAccessoryView: _accessory_view];
       [panel setSuppressionButton: _shows_suppression_button
         ? [self suppressionButton] : nil];
       [panel recalculateKeyViewLoop];
@@ -2169,7 +2232,7 @@ NSRunAlertPanelRelativeToWindow(NSString *title,
 
   if (NSApp == nil || _window != nil || _icon != nil
       || _style != NSWarningAlertStyle || _shows_help
-      || _shows_suppression_button)
+      || _shows_suppression_button || _accessory_view != nil)
     {
       return NO;
     }

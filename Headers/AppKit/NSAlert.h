@@ -92,6 +92,7 @@
 @class NSMutableArray;
 @class NSButton;
 @class NSImage;
+@class NSView;
 @class NSWindow;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
@@ -125,6 +126,7 @@ APPKIT_EXPORT_CLASS
   id _modalDelegate;
   SEL _didEndSelector;
   NSInteger _result;
+  NSView *_accessory_view;
 }
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
@@ -243,6 +245,16 @@ APPKIT_EXPORT_CLASS
 - (BOOL) showsSuppressionButton;
 - (void) setShowsSuppressionButton: (BOOL)flag;
 - (NSButton *) suppressionButton;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** A custom view displayed above the response buttons. The default is nil. */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (retain) NSView *accessoryView;
+#else
+- (NSView *) accessoryView;
+- (void) setAccessoryView: (NSView *)view;
+#endif
+#endif
 
 /**
  *  Returns the internal window used by the alert.
