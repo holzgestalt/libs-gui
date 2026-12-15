@@ -23,6 +23,8 @@
   NSInteger operation;
 #ifdef GNUSTEP
   NSError *autosavingError;
+  BOOL editWhileSaving;
+  BOOL editedAtSaveCompletion;
 #endif
 }
 @end
@@ -47,9 +49,15 @@
 originalContentsURL: (NSURL *)orig
 	      error: (NSError **)error
 {
+  BOOL written;
   operation = op;
-  return [super writeToURL: url ofType: type forSaveOperation: op
-       originalContentsURL: orig error: error];
+  written = [super writeToURL: url ofType: type forSaveOperation: op
+          originalContentsURL: orig error: error];
+#ifdef GNUSTEP
+  if (written && editWhileSaving)
+    [self updateChangeCount: NSChangeDone];
+#endif
+  return written;
 }
 - (NSData *) dataOfType: (NSString *)type error: (NSError **)error
 {
@@ -68,6 +76,12 @@ originalContentsURL: (NSURL *)orig
   if (error != NULL)
     *error = autosavingError;
   return NO;
+}
+- (void) updateChangeCountWithToken: (id)token
+                  forSaveOperation: (NSSaveOperationType)op
+{
+  editedAtSaveCompletion = [self isDocumentEdited];
+  [super updateChangeCountWithToken: token forSaveOperation: op];
 }
 #endif
 @end
@@ -134,6 +148,8 @@ int main(int argc, const char **argv)
     NSError *error = nil;
 
     PASS(![doc isLocked], "a writable document is unlocked");
+    PASS(doc->editedAtSaveCompletion,
+      "the token callback sees the edited state before clearing it");
     doc->autosavingError = [NSError errorWithDomain: @"AutosaveSafetyTest"
                                              code: 1 userInfo: nil];
     doc->text = @"approved";
@@ -164,6 +180,48 @@ int main(int argc, const char **argv)
     saved = [NSString stringWithContentsOfFile: path
                                      encoding: NSUTF8StringEncoding error: NULL];
     PASS_EQUAL(saved, @"approved", "autosaving after unlock writes the file");
+
+    [doc updateChangeCount: NSChangeDone];
+    doc->editWhileSaving = YES;
+    PASS([doc saveToURL: url ofType: type
+        forSaveOperation: NSAutosaveInPlaceOperation error: NULL],
+      "in-place save succeeds when another edit arrives during the write");
+    PASS([doc isDocumentEdited] && [doc hasUnautosavedChanges],
+      "the edit made during the write remains pending");
+    [doc updateChangeCount: NSChangeUndone];
+    PASS(![doc isDocumentEdited] && ![doc hasUnautosavedChanges],
+      "undoing the later edit returns to the contents saved in place");
+  }
+
+  {
+    NSDocument *document = AUTORELEASE([[NSDocument alloc] init]);
+    id first, second;
+
+    [document updateChangeCount: NSChangeDone];
+    first = [document changeCountTokenForSaveOperation: NSSaveOperation];
+    [document updateChangeCount: NSChangeDone];
+    second = [document changeCountTokenForSaveOperation: NSSaveOperation];
+    [document updateChangeCount: NSChangeDone];
+    [document updateChangeCountWithToken: first forSaveOperation: NSSaveOperation];
+    [document updateChangeCountWithToken: second forSaveOperation: NSSaveOperation];
+    PASS([document isDocumentEdited], "completing two saves retains a later edit");
+    [document updateChangeCount: NSChangeUndone];
+    PASS(![document isDocumentEdited], "the second token uses an absolute change position");
+
+    [document updateChangeCount: NSChangeDone];
+    first = [document changeCountTokenForSaveOperation: NSSaveToOperation];
+    [document updateChangeCountWithToken: first forSaveOperation: NSSaveToOperation];
+    PASS([document isDocumentEdited], "saving a copy does not mark the document clean");
+    first = [document changeCountTokenForSaveOperation: NSAutosaveElsewhereOperation];
+    [document updateChangeCountWithToken: first forSaveOperation: NSAutosaveElsewhereOperation];
+    PASS([document isDocumentEdited] && ![document hasUnautosavedChanges],
+      "autosaving elsewhere clears only the autosave count");
+
+    first = [document changeCountTokenForSaveOperation: NSSaveOperation];
+    [document updateChangeCount: NSChangeUndone];
+    [document updateChangeCount: NSChangeDone];
+    [document updateChangeCountWithToken: first forSaveOperation: NSSaveOperation];
+    PASS([document isDocumentEdited], "a different edit at the saved position remains pending");
   }
 #endif
 

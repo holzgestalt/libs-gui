@@ -105,6 +105,50 @@ documentWritePermissionError(NSURL *url)
                                                                forKey: NSURLErrorKey]];
 }
 
+/* A token uses an absolute undo position, independent of the change counts
+ * relative to the most recent save or autosave. */
+@interface GSDocumentChangeTracker : NSObject
+{
+@public
+  long position;
+  long furthestPosition;
+  NSUInteger generation;
+}
+@end
+
+@implementation GSDocumentChangeTracker
+@end
+
+@interface GSDocumentChangeToken : NSObject
+{
+@public
+  GSDocumentChangeTracker *tracker;
+  long position;
+  NSUInteger generation;
+}
+- (id) initWithTracker: (GSDocumentChangeTracker *)changeTracker;
+@end
+
+@implementation GSDocumentChangeToken
+- (id) initWithTracker: (GSDocumentChangeTracker *)changeTracker
+{
+  self = [super init];
+  if (self != nil)
+    {
+      tracker = RETAIN(changeTracker);
+      position = tracker->position;
+      generation = tracker->generation;
+    }
+  return self;
+}
+
+- (void) dealloc
+{
+  RELEASE(tracker);
+  [super dealloc];
+}
+@end
+
 @implementation NSDocument
 
 + (NSArray *) readableTypes
@@ -281,6 +325,7 @@ withContentsOfURL: (NSURL *)url
   RELEASE(_save_panel_accessory);
   RELEASE(_spa_button);
   RELEASE(_save_type);
+  RELEASE(_change_tracker);
   [super dealloc];
 }
 
@@ -479,43 +524,128 @@ withContentsOfURL: (NSURL *)url
   return _change_count != 0 || _doc_flags.permanently_modified;
 }
 
-- (void) updateChangeCount: (NSDocumentChangeType)change
+- (void) _updateDocumentEditedIndicator
 {
-  int i, count = [_window_controllers count];
-  BOOL isEdited;
-  
-  switch (change)
-    {
-    case NSChangeDone:          _change_count++; 
-                                _autosave_change_count++; 
-                                break;
-    case NSChangeUndone:        _change_count--; 
-                                _autosave_change_count--; 
-                                break;
-    case NSChangeReadOtherContents:
-                                _doc_flags.permanently_modified = 1;
-                                break;
-    case NSChangeCleared:        _change_count = 0; 
-                                _autosave_change_count = 0; 
-                                _doc_flags.permanently_modified = 0;
-                                _doc_flags.autosave_permanently_modified = 0;
-                                break;
-    case NSChangeAutosaved:     _autosave_change_count = 0; 
-                                _doc_flags.autosave_permanently_modified = 0;
-                                break;
-    }
-  
-    /*
-     * NOTE: Apple's implementation seems to not call -isDocumentEdited
-     * here but directly checks to see if _changeCount == 0.  It seems it
-     * would be better to call the method in case it's overridden by a
-     * subclass, but we may want to keep Apple's behavior.
-     */
-  isEdited = [self isDocumentEdited];
+  NSUInteger i, count = [_window_controllers count];
+  BOOL isEdited = [self isDocumentEdited];
 
   for (i = 0; i < count; i++)
+    [[_window_controllers objectAtIndex: i] setDocumentEdited: isEdited];
+}
+
+- (void) updateChangeCount: (NSDocumentChangeType)change
+{
+  switch (change)
     {
-      [[_window_controllers objectAtIndex: i] setDocumentEdited: isEdited];
+    case NSChangeDone:
+      if (_change_tracker != nil)
+        {
+          if (!_doc_flags.redoing_change
+            && _change_tracker->position < _change_tracker->furthestPosition)
+            {
+              /* The edit discarded the redo branch. Treat tokens from that
+               * history conservatively, even if the change counts match. */
+              _change_tracker->generation++;
+              _change_tracker->furthestPosition = _change_tracker->position;
+            }
+          _change_tracker->position++;
+          if (_change_tracker->position > _change_tracker->furthestPosition)
+            _change_tracker->furthestPosition = _change_tracker->position;
+        }
+      _change_count++;
+      _autosave_change_count++;
+      break;
+    case NSChangeUndone:
+      if (_change_tracker != nil)
+        _change_tracker->position--;
+      _change_count--;
+      _autosave_change_count--;
+      break;
+    case NSChangeReadOtherContents:
+      if (_change_tracker != nil)
+        _change_tracker->generation++;
+      _doc_flags.permanently_modified = 1;
+      break;
+    case NSChangeCleared:
+      _change_count = 0;
+      _autosave_change_count = 0;
+      _doc_flags.permanently_modified = 0;
+      _doc_flags.autosave_permanently_modified = 0;
+      break;
+    case NSChangeAutosaved:
+      _autosave_change_count = 0;
+      _doc_flags.autosave_permanently_modified = 0;
+      break;
+    }
+
+  [self _updateDocumentEditedIndicator];
+}
+
+- (id) changeCountTokenForSaveOperation: (NSSaveOperationType)saveOperation
+{
+  if (_change_tracker == nil)
+    _change_tracker = [[GSDocumentChangeTracker alloc] init];
+  return AUTORELEASE([[GSDocumentChangeToken alloc] initWithTracker: _change_tracker]);
+}
+
+- (void) updateChangeCountWithToken: (id)changeCountToken
+                  forSaveOperation: (NSSaveOperationType)saveOperation
+{
+  GSDocumentChangeToken *token = changeCountToken;
+  long remaining;
+  BOOL diverged;
+  BOOL isAutosave;
+  BOOL updatesBothCounts;
+
+  if (saveOperation == NSSaveToOperation
+    || ![token isKindOfClass: [GSDocumentChangeToken class]]
+    || token->tracker != _change_tracker)
+    return;
+
+  remaining = _change_tracker->position - token->position;
+  diverged = (_change_tracker->generation != token->generation);
+  isAutosave = (saveOperation != NSSaveOperation && saveOperation != NSSaveAsOperation);
+  /* Normal saves to the primary file satisfy both counts. Keep both updates
+   * inside this callback so subclasses can observe the entire change. */
+  updatesBothCounts = (_doc_flags.finishing_save
+    && saveOperation != NSAutosaveElsewhereOperation);
+
+  if (_doc_flags.finishing_save && remaining == 0 && !diverged
+    && !OVERRIDDEN(updateChangeCountWithToken:forSaveOperation:))
+    {
+      [self updateChangeCount: updatesBothCounts ? NSChangeCleared : NSChangeAutosaved];
+      return;
+    }
+
+  if (!isAutosave || updatesBothCounts)
+    {
+      _change_count = remaining;
+      _doc_flags.permanently_modified = diverged;
+    }
+  if (isAutosave || updatesBothCounts)
+    {
+      _autosave_change_count = remaining;
+      _doc_flags.autosave_permanently_modified = diverged;
+    }
+  [self _updateDocumentEditedIndicator];
+}
+
+- (void) _finishSaveWithChangeCountToken: (id)token
+                       forSaveOperation: (NSSaveOperationType)op
+{
+  BOOL wasFinishingSave = _doc_flags.finishing_save;
+
+  if (op == NSSaveToOperation)
+    return;
+
+  _doc_flags.finishing_save = YES;
+  @try
+    {
+      [self updateChangeCountWithToken: token forSaveOperation: op];
+    }
+  @finally
+    {
+      _doc_flags.finishing_save = wasFinishingSave;
     }
 }
 
@@ -906,6 +1036,9 @@ withContentsOfURL: (NSURL *)url
 
   if (fileName && isNativeType)
     {
+      id changeToken = saveOp == NSSaveToOperation ? nil
+        : [self changeCountTokenForSaveOperation: saveOp];
+
       if ([fileManager fileExistsAtPath: fileName])
         {
           backupFilename = [self _backupFileNameFor: fileName];
@@ -929,7 +1062,8 @@ withContentsOfURL: (NSURL *)url
               [self _removeAutosavedContentsFile];
               [self setFileName: fileName];
               [self setFileType: fileType];
-              [self updateChangeCount: NSChangeCleared];
+              [self _finishSaveWithChangeCountToken: changeToken
+                                  forSaveOperation: saveOp];
             }
           
           if (backupFilename && ![self keepBackupFile])
@@ -953,6 +1087,7 @@ withContentsOfURL: (NSURL *)url
   NSFileManager *fileManager = [NSFileManager defaultManager];
   NSString *backupFilename = nil;
   BOOL isNativeType = [[self class] isNativeType: type];
+  id changeToken;
 
   if ((op == NSSaveOperation || op == NSAutosaveInPlaceOperation)
     && !canWriteDocumentAtURL(url))
@@ -966,6 +1101,7 @@ withContentsOfURL: (NSURL *)url
     {
       BOOL isAutosave = (op == NSAutosaveElsewhereOperation);
 
+      changeToken = isAutosave ? [self changeCountTokenForSaveOperation: op] : nil;
       op = legacySaveOperation(op);
 
       if (error)
@@ -985,7 +1121,8 @@ withContentsOfURL: (NSURL *)url
       if (isAutosave)
 	{
 	  [self setAutosavedContentsFileURL: url];
-	  [self updateChangeCount: NSChangeAutosaved];
+	  [self _finishSaveWithChangeCountToken: changeToken
+	                      forSaveOperation: NSAutosaveElsewhereOperation];
 	}
       return YES;
     }
@@ -999,6 +1136,9 @@ withContentsOfURL: (NSURL *)url
         }
       return NO;
     }
+
+  changeToken = op == NSSaveToOperation ? nil
+    : [self changeCountTokenForSaveOperation: op];
   
   if (op == NSSaveOperation || op == NSAutosaveInPlaceOperation)
     {
@@ -1049,15 +1189,14 @@ withContentsOfURL: (NSURL *)url
   if (op == NSAutosaveOperation)
     {
       [self setAutosavedContentsFileURL: url];
-      [self updateChangeCount: NSChangeAutosaved];
     }
   else if (op != NSSaveToOperation)
     {
       [self _removeAutosavedContentsFile];
       [self setFileURL: url];
       [self setFileType: type];
-      [self updateChangeCount: NSChangeCleared];
     }
+  [self _finishSaveWithChangeCountToken: changeToken forSaveOperation: op];
 
   if (backupFilename && ![self keepBackupFile])
     {
@@ -1770,6 +1909,8 @@ originalContentsURL: (NSURL *)orig
                 ofType: [self fileType]
                 error: &error])
         {
+          RELEASE(_change_tracker);
+          _change_tracker = nil;
           [self updateChangeCount: NSChangeCleared];
           [[self undoManager] removeAllActions];
           [self _removeAutosavedContentsFile];
@@ -2104,12 +2245,22 @@ originalContentsURL: (NSURL *)orig
 
 - (void) _changeWasRedone: (NSNotification *)notification
 {
+  BOOL wasRedoing = _doc_flags.redoing_change;
+
   /* FIXME
    * Mac OS X 10.5 uses a new constant NSChangeRedone here, but
    * old applications are not prepared to handle this constant
    * and expect NSChangeDone instead.
    */
-  [self updateChangeCount: NSChangeDone];
+  _doc_flags.redoing_change = YES;
+  @try
+    {
+      [self updateChangeCount: NSChangeDone];
+    }
+  @finally
+    {
+      _doc_flags.redoing_change = wasRedoing;
+    }
 }
 
 @end

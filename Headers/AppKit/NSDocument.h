@@ -63,6 +63,7 @@
 @class NSFileWrapper;
 @class NSDocumentController;
 @class NSWindowController;
+@class GSDocumentChangeTracker;
 
 
 typedef enum _NSDocumentChangeType {
@@ -140,9 +141,11 @@ APPKIT_EXPORT_CLASS
         unsigned int permanently_modified:1;
         unsigned int autosave_permanently_modified:1;
         unsigned int autosave_safety_disabled:1;
-        unsigned int RESERVED:27;
+        unsigned int redoing_change:1;
+        unsigned int finishing_save:1;
+        unsigned int RESERVED:25;
     } _doc_flags;
-    void 		*_reserved1;
+    GSDocumentChangeTracker *_change_tracker;
 }
 
 /**
@@ -310,6 +313,14 @@ withContentsOfURL:(NSURL *)url
  * document status reporting.
  */
 - (void)updateChangeCount:(NSDocumentChangeType)change;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/** Captures the document's change position before saving. */
+- (id)changeCountTokenForSaveOperation:(NSSaveOperationType)saveOperation;
+/** Marks the captured contents as saved after a successful save. Changes
+ * made after the token was taken remain pending. */
+- (void)updateChangeCountWithToken:(id)changeCountToken
+                 forSaveOperation:(NSSaveOperationType)saveOperation;
+#endif
 
 /*" Display Name (window title) "*/
 - (NSString *)displayName;
