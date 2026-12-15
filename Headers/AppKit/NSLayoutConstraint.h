@@ -46,6 +46,13 @@ typedef struct GSIntrinsicContentSizePriority {
 extern "C" {
 #endif
 
+/** Creates a dictionary keyed by the names of the supplied variables. */
+#define NSDictionaryOfVariableBindings(...) \
+  _NSDictionaryOfVariableBindings(@"" #__VA_ARGS__, __VA_ARGS__, nil)
+
+APPKIT_EXPORT NSDictionary *
+_NSDictionaryOfVariableBindings(NSString *keys, id firstValue, ...);
+
 // Priority
 static const NSLayoutPriority NSLayoutPriorityRequired = 1000.0;
 static const NSLayoutPriority NSLayoutPriorityDefaultHigh = 750.0;

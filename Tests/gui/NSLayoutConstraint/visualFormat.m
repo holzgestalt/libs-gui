@@ -4,6 +4,7 @@
 #import <Foundation/NSDictionary.h>
 #import <Foundation/NSGeometry.h>
 #import <AppKit/NSApplication.h>
+#import <AppKit/NSScrollView.h>
 #import <AppKit/NSWindow.h>
 #import <AppKit/NSView.h>
 #import <AppKit/NSLayoutConstraint.h>
@@ -32,6 +33,16 @@ main(int argc, const char **argv)
 {
   START_SET("NSLayoutConstraint visual format")
 
+  id first = @"first value";
+  id second = @"second value";
+  id missing = nil;
+  NSDictionary *bindings = NSDictionaryOfVariableBindings(first, second);
+  PASS([bindings count] == 2 && [bindings objectForKey: @"first"] == first
+    && [bindings objectForKey: @"second"] == second,
+    "NSDictionaryOfVariableBindings binds each variable by name");
+  PASS_EXCEPTION((void)NSDictionaryOfVariableBindings(first, missing, second),
+    NSInternalInconsistencyException, "NSDictionaryOfVariableBindings rejects nil values");
+
   NS_DURING
     [NSApplication sharedApplication];
   NS_HANDLER
@@ -56,6 +67,24 @@ main(int argc, const char **argv)
 
       NSView *c = addSubview(content);
       activateFormat(@"V:|-10-[c]-20-|", [NSDictionary dictionaryWithObject: c forKey: @"c"]);
+
+      NSScrollView *scroll = AUTORELEASE([[NSScrollView alloc] initWithFrame: NSZeroRect]);
+      NSView *_panelView = AUTORELEASE([[NSView alloc] initWithFrame: NSZeroRect]);
+      [_panelView setTranslatesAutoresizingMaskIntoConstraints: NO];
+      [scroll setDocumentView: _panelView];
+      NSArray *panelConstraints = [NSLayoutConstraint
+        constraintsWithVisualFormat: @"H:|[_panelView]"
+                            options: 0
+                            metrics: nil
+                              views: NSDictionaryOfVariableBindings(_panelView)];
+      NSLayoutConstraint *leading = [panelConstraints firstObject];
+      PASS([panelConstraints count] == 1 && [leading firstItem] == _panelView
+        && [leading secondItem] == [scroll contentView]
+        && [leading firstAttribute] == NSLayoutAttributeLeading
+        && [leading secondAttribute] == NSLayoutAttributeLeading
+        && [leading constant] == 0.0,
+        "H:|[_panelView] pins the document view's leading edge to the clip view");
+      [scroll addConstraints: panelConstraints];
 
       [w layoutIfNeeded];
 

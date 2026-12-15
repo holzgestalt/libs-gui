@@ -23,8 +23,12 @@
 */
 
 #import <Foundation/NSArray.h>
+#import <Foundation/NSCharacterSet.h>
 #import <Foundation/NSDictionary.h>
+#import <Foundation/NSException.h>
 #import <Foundation/NSKeyedArchiver.h>
+#import <Foundation/NSScanner.h>
+#include <stdarg.h>
 
 #import "AppKit/NSControl.h"
 #import "AppKit/NSView.h"
@@ -39,6 +43,42 @@
 #import "GSFastEnumeration.h"
 #import "GSAutoLayoutVFLParser.h"
 #import "GSAutoLayoutEngine.h"
+
+NSDictionary *
+_NSDictionaryOfVariableBindings(NSString *keys, id firstValue, ...)
+{
+  NSMutableCharacterSet *separators = AUTORELEASE(
+    [[NSCharacterSet whitespaceAndNewlineCharacterSet] mutableCopy]);
+  [separators addCharactersInString: @","];
+
+  NSScanner *scanner = [NSScanner scannerWithString: keys];
+  [scanner setCharactersToBeSkipped: separators];
+
+  NSMutableDictionary *bindings = [NSMutableDictionary dictionary];
+  NSString *key;
+  NSString *missingKey = nil;
+  id value = firstValue;
+  va_list arguments;
+
+  va_start(arguments, firstValue);
+  while ([scanner scanUpToCharactersFromSet: separators intoString: &key])
+    {
+      if (value == nil)
+        {
+          missingKey = key;
+          break;
+        }
+      [bindings setObject: value forKey: key];
+      value = va_arg(arguments, id);
+    }
+  va_end(arguments);
+
+  if (missingKey != nil)
+    [NSException raise: NSInternalInconsistencyException
+                format: @"NSDictionaryOfVariableBindings cannot bind nil to '%@'",
+                        missingKey];
+  return bindings;
+}
 
 @interface NSView (GSAutoLayoutInstall)
 - (void) removeConstraint: (NSLayoutConstraint *)constraint;
