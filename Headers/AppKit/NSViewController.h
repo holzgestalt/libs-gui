@@ -96,6 +96,9 @@ APPKIT_EXPORT_CLASS
 - (NSView *)view;
 - (BOOL)isViewLoaded;
 - (void)loadView;
+#if OS_API_VERSION(MAC_OS_VERSION_14_0, GS_API_LATEST)
+- (void)loadViewIfNeeded;
+#endif
 
 - (NSString *)nibName;
 - (NSBundle *)nibBundle;

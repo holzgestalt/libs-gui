@@ -215,7 +215,7 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
   return _identifier;
 }
 
-- (NSView *)view
+- (void) _loadViewAndNotify
 {
   if (view == nil && !_vcFlags.nib_is_loaded)
     {
@@ -229,8 +229,20 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
       _vcFlags.view_did_load = YES;
       [self viewDidLoad];
     }
+}
 
+- (NSView *)view
+{
+  [self _loadViewAndNotify];
   return view;
+}
+
+- (void)loadViewIfNeeded
+{
+  if (view == nil)
+    {
+      [self _loadViewAndNotify];
+    }
 }
 
 - (BOOL)isViewLoaded

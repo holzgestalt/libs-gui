@@ -16,13 +16,21 @@
 @interface CodeViewController : NSViewController
 {
 @public
+  int viewGetterCount;
+  int loadViewCount;
   int viewDidLoadCount;
 }
 @end
 
 @implementation CodeViewController
+- (NSView *) view
+{
+  viewGetterCount++;
+  return [super view];
+}
 - (void) loadView
 {
+  loadViewCount++;
   [self setView: AUTORELEASE([[NSView alloc]
     initWithFrame: NSMakeRect(0, 0, 20, 20)])];
 }
@@ -65,6 +73,27 @@ main(int argc, char **argv)
       /* Accessing the view again must not send viewDidLoad a second time. */
       [vc view];
       PASS(vc->viewDidLoadCount == 1, "viewDidLoad is sent only once");
+
+      CodeViewController *lazy = AUTORELEASE([[CodeViewController alloc]
+        initWithNibName: nil bundle: nil]);
+      [lazy loadViewIfNeeded];
+      PASS([lazy isViewLoaded] == YES, "loadViewIfNeeded loads the view");
+      [lazy loadViewIfNeeded];
+      PASS(lazy->loadViewCount == 1, "loadViewIfNeeded calls loadView once");
+      PASS(lazy->viewDidLoadCount == 1,
+           "loadViewIfNeeded sends viewDidLoad once");
+      PASS(lazy->viewGetterCount == 0,
+           "loadViewIfNeeded bypasses the view getter");
+
+      CodeViewController *assigned = AUTORELEASE([[CodeViewController alloc]
+        initWithNibName: nil bundle: nil]);
+      NSView *assignedView = AUTORELEASE([[NSView alloc] initWithFrame: NSZeroRect]);
+      [assigned setView: assignedView];
+      [assigned loadViewIfNeeded];
+      PASS(assigned->loadViewCount == 0 && assigned->viewDidLoadCount == 0,
+           "loadViewIfNeeded leaves an assigned view alone");
+      PASS([assigned view] == assignedView,
+           "loadViewIfNeeded preserves the assigned view");
     }
   NS_HANDLER
     {
