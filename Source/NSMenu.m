@@ -39,6 +39,7 @@
 #import <Foundation/NSCharacterSet.h>
 #import <Foundation/NSDebug.h>
 #import <Foundation/NSException.h>
+#import <Foundation/NSHashTable.h>
 #import <Foundation/NSProcessInfo.h>
 #import <Foundation/NSString.h>
 #import <Foundation/NSNotification.h>
@@ -745,6 +746,37 @@ static BOOL menuBarVisible = YES;
 - (NSArray*) itemArray
 {
   return (NSArray*)_items;
+}
+
+- (void) setItemArray: (NSArray *)items
+{
+  NSArray *replacement = AUTORELEASE([items copy]);
+  NSHashTable *seen = [NSHashTable
+    hashTableWithOptions: NSPointerFunctionsObjectPointerPersonality];
+
+  for (id<NSMenuItem> item in replacement)
+    {
+      NSMenu *owner;
+
+      if (![(id)item conformsToProtocol: @protocol(NSMenuItem)])
+        {
+          [NSException raise: NSInvalidArgumentException
+                      format: @"Menu items must conform to NSMenuItem."];
+        }
+      owner = [item menu];
+      if ((owner != nil && owner != self) || [seen containsObject: item])
+        {
+          [NSException raise: NSInternalInconsistencyException
+                      format: @"A menu item may only appear once and in one menu."];
+        }
+      [seen addObject: item];
+    }
+
+  [self removeAllItems];
+  for (id<NSMenuItem> item in replacement)
+    {
+      [self addItem: item];
+    }
 }
 
 /*

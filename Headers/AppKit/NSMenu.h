@@ -575,9 +575,16 @@ APPKIT_EXPORT_CLASS
 - (BOOL) isTornOff;
 
 /**
- * Returns an array containing all menu items in this menu.
+ * The menu items, in display order. Setting this replaces the menu's items.
  */
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_14, GS_API_LATEST) && GS_HAS_DECLARED_PROPERTIES
+@property (copy) GS_GENERIC_CLASS(NSArray, NSMenuItem*) *itemArray;
+#else
 - (GS_GENERIC_CLASS(NSArray, NSMenuItem*) *) itemArray;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_14, GS_API_LATEST)
+- (void) setItemArray: (GS_GENERIC_CLASS(NSArray, NSMenuItem*) *)items;
+#endif
+#endif
 
 /** Returns an item located at index.
  */
