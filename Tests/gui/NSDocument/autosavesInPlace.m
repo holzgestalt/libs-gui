@@ -6,6 +6,7 @@
 #import "Testing.h"
 #import <Foundation/NSArray.h>
 #import <Foundation/NSData.h>
+#import <Foundation/NSError.h>
 #import <Foundation/NSFileManager.h>
 #import <Foundation/NSDate.h>
 #import <Foundation/NSProcessInfo.h>
@@ -20,6 +21,9 @@
 @public
   NSString *text;
   NSInteger operation;
+#ifdef GNUSTEP
+  NSError *autosavingError;
+#endif
 }
 @end
 
@@ -56,6 +60,16 @@ originalContentsURL: (NSURL *)orig
 {
   return YES;
 }
+#ifdef GNUSTEP
+- (BOOL) checkAutosavingSafetyAndReturnError: (NSError **)error
+{
+  if (autosavingError == nil)
+    return [super checkAutosavingSafetyAndReturnError: error];
+  if (error != NULL)
+    *error = autosavingError;
+  return NO;
+}
+#endif
 @end
 
 int main(int argc, const char **argv)
@@ -112,6 +126,46 @@ int main(int argc, const char **argv)
     "the document is written with NSAutosaveInPlaceOperation");
   PASS(NO == [doc isDocumentEdited], "the document is no longer edited");
   PASS([doc autosavedContentsFileURL] == nil, "there is no autosave file");
+
+#ifdef GNUSTEP
+  {
+    NSFileManager *manager = [NSFileManager defaultManager];
+    NSString *type = [doc fileType];
+    NSError *error = nil;
+
+    PASS(![doc isLocked], "a writable document is unlocked");
+    doc->autosavingError = [NSError errorWithDomain: @"AutosaveSafetyTest"
+                                             code: 1 userInfo: nil];
+    doc->text = @"approved";
+    [doc updateChangeCount: NSChangeDone];
+    PASS(![doc saveToURL: url ofType: type
+        forSaveOperation: NSAutosaveInPlaceOperation error: &error]
+      && error == doc->autosavingError, "a safety veto is returned to the caller");
+    saved = [NSString stringWithContentsOfFile: path
+                                     encoding: NSUTF8StringEncoding error: NULL];
+    PASS_EQUAL(saved, @"new", "a safety veto leaves the file intact");
+    PASS([doc hasUnautosavedChanges], "a safety veto preserves unsaved changes");
+
+    PASS([manager setAttributes: @{NSFilePosixPermissions: @0400}
+                   ofItemAtPath: path error: NULL], "made the file read-only");
+    /* A privileged test process can write to a file with mode 0400. */
+    if (![manager isWritableFileAtPath: path])
+      {
+        PASS([doc isLocked], "a read-only document is locked");
+        PASS(![doc saveToURL: url ofType: type
+            forSaveOperation: NSSaveOperation error: NULL],
+          "an explicit save cannot replace a read-only document");
+      }
+    [doc unlockDocument: nil];
+    PASS(![doc isLocked], "unlocking restores write access");
+    PASS([doc saveToURL: url ofType: type
+        forSaveOperation: NSAutosaveInPlaceOperation error: NULL],
+      "unlocking allows subsequent in-place autosaves");
+    saved = [NSString stringWithContentsOfFile: path
+                                     encoding: NSUTF8StringEncoding error: NULL];
+    PASS_EQUAL(saved, @"approved", "autosaving after unlock writes the file");
+  }
+#endif
 
   [[NSFileManager defaultManager] removeItemAtPath: path error: NULL];
   [[NSFileManager defaultManager] removeItemAtPath:

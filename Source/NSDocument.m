@@ -30,6 +30,7 @@
 
 #import <Foundation/NSData.h>
 #import <Foundation/NSError.h>
+#import <Foundation/FoundationErrors.h>
 #import <Foundation/NSException.h>
 #import <Foundation/NSFileManager.h>
 #import <Foundation/NSNotification.h>
@@ -78,6 +79,30 @@ legacySaveOperation(NSSaveOperationType op)
       default:
 	return op;
     }
+}
+
+static BOOL
+canWriteDocumentAtURL(NSURL *url)
+{
+  if ([url isFileURL])
+    {
+      NSFileManager *manager = [NSFileManager defaultManager];
+      NSString *path = [url path];
+
+      return [manager isWritableFileAtPath: [path stringByDeletingLastPathComponent]]
+        && (![manager fileExistsAtPath: path]
+          || [manager isWritableFileAtPath: path]);
+    }
+  return YES;
+}
+
+static NSError *
+documentWritePermissionError(NSURL *url)
+{
+  return [NSError errorWithDomain: NSCocoaErrorDomain
+                             code: NSFileWriteNoPermissionError
+                         userInfo: [NSDictionary dictionaryWithObject: url
+                                                               forKey: NSURLErrorKey]];
 }
 
 @implementation NSDocument
@@ -928,7 +953,15 @@ withContentsOfURL: (NSURL *)url
   NSFileManager *fileManager = [NSFileManager defaultManager];
   NSString *backupFilename = nil;
   BOOL isNativeType = [[self class] isNativeType: type];
-      
+
+  if ((op == NSSaveOperation || op == NSAutosaveInPlaceOperation)
+    && !canWriteDocumentAtURL(url))
+    {
+      if (error != NULL)
+        *error = documentWritePermissionError(url);
+      return NO;
+    }
+
   if (OVERRIDDEN(writeWithBackupToFile:ofType:saveOperation:))
     {
       BOOL isAutosave = (op == NSAutosaveElsewhereOperation);
@@ -1657,7 +1690,22 @@ originalContentsURL: (NSURL *)orig
   forSaveOperation: (NSSaveOperationType)op
              error: (NSError **)error
 {
-  BOOL saved =
+  BOOL saved;
+
+  if (op == NSAutosaveInPlaceOperation && !_doc_flags.autosave_safety_disabled)
+    {
+      NSError *safetyError = nil;
+
+      if (![self checkAutosavingSafetyAndReturnError: &safetyError])
+        {
+          if (error != NULL)
+            *error = safetyError != nil ? safetyError
+              : create_error(0, _(@"Autosaving this document is unsafe."));
+          return NO;
+        }
+    }
+
+  saved =
     [self writeSafelyToURL: url
 	  ofType: type
           forSaveOperation: op
@@ -1869,6 +1917,55 @@ originalContentsURL: (NSURL *)orig
 + (BOOL) autosavesInPlace
 {
   return NO;
+}
+
+- (BOOL) checkAutosavingSafetyAndReturnError: (NSError **)error
+{
+  NSURL *url = [self fileURL];
+
+  if (canWriteDocumentAtURL(url))
+    return YES;
+
+  if (error != NULL)
+    *error = documentWritePermissionError(url);
+  return NO;
+}
+
+- (BOOL) isLocked
+{
+  return !canWriteDocumentAtURL([self fileURL]);
+}
+
+- (IBAction) unlockDocument: (id)sender
+{
+  NSURL *url = [self fileURL];
+  NSFileManager *manager = [NSFileManager defaultManager];
+  NSError *error = nil;
+  NSString *path;
+
+  if (![url isFileURL])
+    return;
+
+  path = [[url path] stringByResolvingSymlinksInPath];
+  if (![manager isWritableFileAtPath: path]
+    && [manager isWritableFileAtPath: [[url path] stringByDeletingLastPathComponent]])
+    {
+      NSDictionary *attributes = [manager attributesOfItemAtPath: path error: &error];
+      NSNumber *permissions = [attributes objectForKey: NSFilePosixPermissions];
+      NSUInteger mode = [permissions unsignedIntegerValue];
+
+      if (permissions != nil && (mode & 0200) == 0)
+        {
+          [manager setAttributes: [NSDictionary dictionaryWithObject:
+            [NSNumber numberWithUnsignedInteger: mode | 0200]
+            forKey: NSFilePosixPermissions] ofItemAtPath: path error: &error];
+        }
+    }
+
+  if ([manager isWritableFileAtPath: path] && canWriteDocumentAtURL(url))
+    _doc_flags.autosave_safety_disabled = YES;
+  else
+    [self presentError: error != nil ? error : documentWritePermissionError(url)];
 }
 
 + (BOOL) preservesVersions

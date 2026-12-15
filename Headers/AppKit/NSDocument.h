@@ -139,7 +139,8 @@ APPKIT_EXPORT_CLASS
         unsigned int has_undo_manager:1;
         unsigned int permanently_modified:1;
         unsigned int autosave_permanently_modified:1;
-        unsigned int RESERVED:28;
+        unsigned int autosave_safety_disabled:1;
+        unsigned int RESERVED:27;
     } _doc_flags;
     void 		*_reserved1;
 }
@@ -589,6 +590,9 @@ originalContentsURL:(NSURL *)orig
  * file rather than to a separate autosave file.  NO by default; a
  * subclass returns YES to opt in, as on macOS. */
 + (BOOL)autosavesInPlace;
+/** Returns whether the document can be autosaved in place. Subclasses can
+ * override this method to signal that overwriting the document is unsafe. */
+- (BOOL)checkAutosavingSafetyAndReturnError:(NSError **)error;
 /** Returns whether old versions of documents are kept.  NO; GNUstep keeps
  * no versions. */
 + (BOOL)preservesVersions;
@@ -597,6 +601,11 @@ originalContentsURL:(NSURL *)orig
 /** Returns whether new documents are autosaved as drafts.  NO by
  * default. */
 + (BOOL)autosavesDrafts;
+/** Reports whether the document's file is protected from writing. */
+@property (getter=isLocked, readonly) BOOL locked;
+/** Restores write access when possible and allows in-place autosaving
+ * without further safety checks for this document. */
+- (IBAction)unlockDocument:(id)sender;
 #endif
 - (NSURL *)autosavedContentsFileURL;
 - (void)setAutosavedContentsFileURL:(NSURL *)url;
