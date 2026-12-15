@@ -30,6 +30,7 @@
    Boston, MA 02110-1301, USA.
 */
 
+#import <objc/runtime.h>
 #import <Foundation/NSAutoreleasePool.h>
 #import <Foundation/NSDebug.h>
 #import <Foundation/NSDictionary.h>
@@ -82,7 +83,9 @@ static NSNotificationCenter *nc = nil;
 
 static const int currentVersion = 7;
 
+static char draggingDestinationFeedbackStyleKey;
 static NSRect oldDraggingRect;
+static BOOL oldShowsDropIndicator;
 static NSInteger oldDropRow;
 static NSTableViewDropOperation oldDropOperation;
 static NSTableViewDropOperation currentDropOperation;
@@ -2737,19 +2740,59 @@ static void computeNewSelection
 
 - (void)setSelectionHighlightStyle: (NSTableViewSelectionHighlightStyle)s
 {
+  NSTableViewSelectionHighlightStyle previous = _selectionHighlightStyle;
+
   _selectionHighlightStyle = s;
   [self _updateRowViewSelection];
   [self setNeedsDisplay: YES];
-  if (_selectionHighlightStyle == NSTableViewSelectionHighlightStyleSourceList)
+  if (s != previous)
     {
-      // should also set draggingDestinationFeedbackStyle to NSTableViewDraggingDestinationFeedbackStyleSourceList
-      // but we don't have it yet anyway
+      if (s == NSTableViewSelectionHighlightStyleSourceList)
+        {
+          [self setDraggingDestinationFeedbackStyle:
+            NSTableViewDraggingDestinationFeedbackStyleSourceList];
+        }
+      else if (previous == NSTableViewSelectionHighlightStyleSourceList)
+        {
+          [self setDraggingDestinationFeedbackStyle:
+            NSTableViewDraggingDestinationFeedbackStyleRegular];
+        }
     }
 }
 
 - (NSTableViewSelectionHighlightStyle) selectionHighlightStyle
 {
   return _selectionHighlightStyle;
+}
+
+- (NSTableViewDraggingDestinationFeedbackStyle) draggingDestinationFeedbackStyle
+{
+  NSNumber *value = objc_getAssociatedObject(self,
+    &draggingDestinationFeedbackStyleKey);
+
+  return value == nil ? NSTableViewDraggingDestinationFeedbackStyleRegular
+    : (NSTableViewDraggingDestinationFeedbackStyle)[value integerValue];
+}
+
+- (void) setDraggingDestinationFeedbackStyle: (NSTableViewDraggingDestinationFeedbackStyle)style
+{
+  NSTableViewDraggingDestinationFeedbackStyle previous = [self draggingDestinationFeedbackStyle];
+
+  if (previous != style)
+    {
+      objc_setAssociatedObject(self, &draggingDestinationFeedbackStyleKey,
+        style == NSTableViewDraggingDestinationFeedbackStyleRegular
+          ? nil : [NSNumber numberWithInteger: style], OBJC_ASSOCIATION_RETAIN);
+      for (NSTableRowView *rowView in [_rowViews objectEnumerator])
+        {
+          [rowView setDraggingDestinationFeedbackStyle: style];
+        }
+      if (style == NSTableViewDraggingDestinationFeedbackStyleNone
+          || previous == NSTableViewDraggingDestinationFeedbackStyleNone)
+        {
+          [self setNeedsDisplay: YES];
+        }
+    }
 }
 
 /*
@@ -6501,23 +6544,32 @@ This method is deprecated, use -columnIndexesInRect:. */
   oldDropRow = -1;
   lastQuarterPosition = -1;
   oldDraggingRect = NSMakeRect(0.,0., 0., 0.);
+  oldShowsDropIndicator = NO;
   currentDragOperation = NSDragOperationEvery;
   return currentDragOperation;
 }
 
+- (void) _eraseDropIndicator
+{
+  if (!NSIsEmptyRect(oldDraggingRect))
+    {
+      [self setNeedsDisplayInRect: oldDraggingRect];
+      oldDraggingRect = NSZeroRect;
+      [self displayIfNeeded];
+    }
+}
+
 - (void) draggingExited: (id <NSDraggingInfo>) sender
 {
-  [self setNeedsDisplayInRect: oldDraggingRect];
-  [self displayIfNeeded];
+  [self _eraseDropIndicator];
 }
 
 - (void) _drawDropIndicator
 {
   NSRect newRect = NSZeroRect;
 
+  [self _eraseDropIndicator];
   [self lockFocus];
-  [self setNeedsDisplayInRect: oldDraggingRect];
-  [self displayIfNeeded];
 
   [[NSColor darkGrayColor] set];
 
@@ -6686,8 +6738,11 @@ view to drag. */
 	NSInteger quarterPosition = (computedRow * 4) + quarterInRow;
 	NSInteger row = [self _dropRowFromQuarterPosition: quarterPosition];
   NSDragOperation dragOperation = [sender draggingSourceOperationMask];
+  BOOL showsDropIndicator = currentDragOperation != NSDragOperationNone
+    && [self draggingDestinationFeedbackStyle] != NSTableViewDraggingDestinationFeedbackStyleNone;
   BOOL isSameDropTargetThanBefore = (lastQuarterPosition == quarterPosition
-    && currentDragOperation == dragOperation);
+    && currentDragOperation == dragOperation
+    && showsDropIndicator == oldShowsDropIndicator);
 
   [self _scrollRowAtPointToVisible: p];
 
@@ -6716,9 +6771,20 @@ view to drag. */
   /* -setDropRow:dropOperation: can changes both currentDropRow and
      currentDropOperation. Whether we have to redraw the drop indicator depends
      on this change. */
-  if (currentDropRow != oldDropRow || currentDropOperation != oldDropOperation)
+  showsDropIndicator = currentDragOperation != NSDragOperationNone
+    && [self draggingDestinationFeedbackStyle] != NSTableViewDraggingDestinationFeedbackStyleNone;
+  if (currentDropRow != oldDropRow || currentDropOperation != oldDropOperation
+      || showsDropIndicator != oldShowsDropIndicator)
     {
-      [self _drawDropIndicator];
+      if (showsDropIndicator)
+        {
+          [self _drawDropIndicator];
+        }
+      else
+        {
+          [self _eraseDropIndicator];
+        }
+      oldShowsDropIndicator = showsDropIndicator;
       oldDropRow = (currentDropRow > -1 ? currentDropRow : _numberOfRows);
       oldDropOperation = currentDropOperation;
     }
@@ -6741,8 +6807,7 @@ view to drag. */
 
 - (BOOL) prepareForDragOperation: (id<NSDraggingInfo>)sender
 {
-  [self setNeedsDisplayInRect: oldDraggingRect];
-  [self displayIfNeeded];
+  [self _eraseDropIndicator];
 
   return YES;
 }
@@ -7448,6 +7513,8 @@ For a more detailed explanation, -setSortDescriptors:. */
               [rv setAutoresizingMask: NSViewWidthSizable | NSViewMaxYMargin];
               [rv setSelected: [_selectedRows containsIndex: row]];
               [rv setSelectionHighlightStyle: _selectionHighlightStyle];
+              [rv setDraggingDestinationFeedbackStyle:
+                    [self draggingDestinationFeedbackStyle]];
               [rv setEmphasized: [[self window] isKeyWindow]];
               [_rowViews setObject: rv forKey: aRow];
               if ([rv superview] != self) [self addSubview: rv];

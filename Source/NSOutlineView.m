@@ -83,6 +83,7 @@ static NSInteger lastHorizontalHalfPosition;
 static NSDragOperation dragOperation;
 
 static NSRect oldDraggingRect;
+static BOOL oldShowsDropIndicator;
 static id oldDropItem;
 static id currentDropItem;
 static NSInteger oldDropIndex;
@@ -1130,12 +1131,14 @@ static NSImage *unexpandable  = nil;
   lastVerticalQuarterPosition = -1;
   dragOperation = NSDragOperationCopy;
   oldDraggingRect = NSMakeRect(0.,0., 0., 0.);
+  oldShowsDropIndicator = NO;
   return NSDragOperationCopy;
 }
 
 - (void) draggingExited: (id <NSDraggingInfo>) sender
 {
   [self setNeedsDisplayInRect: oldDraggingRect];
+  oldDraggingRect = NSZeroRect;
   [self _autoCollapse];
   [self displayIfNeeded];
   DESTROY(lastDragUpdate);
@@ -1325,6 +1328,7 @@ Also returns the child index relative to this parent. */
    * when the pointer is between two rows and the bottom row is a parent.
    */
   NSInteger level;
+  BOOL showsDropIndicator;
 
 
   ASSIGN(lastDragUpdate, [NSDate date]);
@@ -1369,8 +1373,11 @@ Also returns the child index relative to this parent. */
   //NSLog(@"level before = %d", levelBefore);
   //NSLog(@"level after = %d", levelAfter);
 
+  showsDropIndicator = dragOperation != NSDragOperationNone
+    && [self draggingDestinationFeedbackStyle] != NSTableViewDraggingDestinationFeedbackStyleNone;
   if ((lastVerticalQuarterPosition != verticalQuarterPosition)
-    || (lastHorizontalHalfPosition != horizontalHalfPosition))
+      || (lastHorizontalHalfPosition != horizontalHalfPosition)
+      || showsDropIndicator != oldShowsDropIndicator)
     {
       NSInteger minInsertionLevel = levelAfter;
       NSInteger maxInsertionLevel = levelBefore;
@@ -1453,21 +1460,25 @@ Also returns the child index relative to this parent. */
 
       //NSLog(@"Drop on %@ %d", currentDropItem, currentDropIndex);
 
-      if ((currentDropItem != oldDropItem)
-	|| (currentDropIndex != oldDropIndex))
+      showsDropIndicator = dragOperation != NSDragOperationNone
+        && [self draggingDestinationFeedbackStyle] != NSTableViewDraggingDestinationFeedbackStyleNone;
+      if ((currentDropItem != oldDropItem) || (currentDropIndex != oldDropIndex)
+          || showsDropIndicator != oldShowsDropIndicator)
 	{
 	  oldDropItem = currentDropItem;
 	  oldDropIndex = currentDropIndex;
+          oldShowsDropIndicator = showsDropIndicator;
 
 	  ASSIGN(lastDragChange, lastDragUpdate);
-	  [self lockFocus];
 
 	  [self setNeedsDisplayInRect: oldDraggingRect];
+          oldDraggingRect = NSZeroRect;
 	  [self displayIfNeeded];
 
-	  if (dragOperation != NSDragOperationNone)
+	  if (showsDropIndicator)
 	    {
-	      if (currentDropIndex != NSOutlineViewDropOnItemIndex && currentDropItem != nil)
+              [self lockFocus];
+	      if (currentDropIndex != NSOutlineViewDropOnItemIndex)
 		{
 		  [self drawDropAboveIndicatorWithDropItem: currentDropItem
 						     atRow: row
@@ -1481,10 +1492,9 @@ Also returns the child index relative to this parent. */
 		{
 		  [self drawDropOnIndicatorWithDropItem: currentDropItem];
 		}
+	      [_window flushWindow];
+	      [self unlockFocus];
 	    }
-
-	  [_window flushWindow];
-	  [self unlockFocus];
 
 	}
     }
@@ -1536,6 +1546,7 @@ Also returns the child index relative to this parent. */
 - (BOOL) prepareForDragOperation: (id<NSDraggingInfo>)sender
 {
   [self setNeedsDisplayInRect: oldDraggingRect];
+  oldDraggingRect = NSZeroRect;
   [self displayIfNeeded];
 
   return YES;

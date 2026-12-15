@@ -264,6 +264,17 @@ APPKIT_EXPORT_CLASS
 - (void)setSelectionHighlightStyle: (NSTableViewSelectionHighlightStyle)s;
 - (NSTableViewSelectionHighlightStyle) selectionHighlightStyle;
 #endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** Controls the destination indicator shown during a drag. Regular is the
+ * default. Gap uses the regular insertion indicator in GNUstep.
+ */
+#if GS_HAS_DECLARED_PROPERTIES
+@property NSTableViewDraggingDestinationFeedbackStyle draggingDestinationFeedbackStyle;
+#else
+- (NSTableViewDraggingDestinationFeedbackStyle) draggingDestinationFeedbackStyle;
+- (void) setDraggingDestinationFeedbackStyle: (NSTableViewDraggingDestinationFeedbackStyle)style;
+#endif
+#endif
 
 /* Columns */
 - (void) addTableColumn: (NSTableColumn *)aColumn;
