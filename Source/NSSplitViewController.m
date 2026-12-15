@@ -24,6 +24,7 @@
 
 #import <Foundation/NSArray.h>
 #import <Foundation/NSArchiver.h>
+#import <Foundation/NSException.h>
 
 #import "AppKit/NSSplitView.h"
 #import "AppKit/NSSplitViewController.h"
@@ -128,32 +129,86 @@ const CGFloat NSSplitViewControllerAutomaticDimension = -FLT_MAX;
 
 - (void) insertSplitViewItem: (NSSplitViewItem *)item atIndex: (NSInteger)index
 {
+  NSArray *precedingItems = [_splitViewItems subarrayWithRange: NSMakeRange(0, index)];
   NSSplitView *sv = [self splitView];
   NSViewController *vc = [item viewController];
+  NSView *pane;
+  NSUInteger childIndex = 0;
+  NSUInteger paneIndex = 0;
 
+  if (item == nil)
+    [NSException raise: NSInvalidArgumentException format: @"Expected a split view item"];
+  if ([vc parentViewController] == self)
+    return;
+
+  for (NSSplitViewItem *preceding in precedingItems)
+    {
+      NSViewController *controller = [preceding viewController];
+
+      if (controller != nil)
+        {
+          childIndex++;
+          if ([controller isViewLoaded] && [[controller view] superview] == sv)
+            paneIndex++;
+        }
+    }
+  pane = [vc view];
   if (vc != nil)
     {
-      NSView *v = [vc view];
-      if (v != nil)
-        {
-          [sv _insertSubview: v atIndex: index];
-        }
-    }       
-  [_splitViewItems insertObject: item atIndex: index];     
+      if ([vc parentViewController] != nil)
+        AUTORELEASE(RETAIN(item));
+      [super insertChildViewController: vc atIndex: childIndex];
+    }
+  [_splitViewItems insertObject: item atIndex: index];
+  if (pane != nil)
+    {
+      [pane removeFromSuperview];
+      [sv _insertSubview: pane atIndex: paneIndex];
+    }
 }
 
 - (void) removeSplitViewItem: (NSSplitViewItem *)item
 {
+  NSUInteger index = [_splitViewItems indexOfObjectIdenticalTo: item];
   NSViewController *vc = [item viewController];
-  if (vc != nil)
+  NSUInteger childIndex = vc == nil ? NSNotFound
+    : [[self childViewControllers] indexOfObjectIdenticalTo: vc];
+
+  if (index == NSNotFound)
+    return;
+  if ([vc isViewLoaded] && [[vc view] superview] == [self splitView])
+    [[vc view] removeFromSuperview];
+  [_splitViewItems removeObjectAtIndex: index];
+  if (childIndex != NSNotFound)
+    [super removeChildViewControllerAtIndex: childIndex];
+}
+
+- (void) insertChildViewController: (NSViewController *)child atIndex: (NSInteger)index
+{
+  NSArray *children = [self childViewControllers];
+  NSUInteger itemIndex = [_splitViewItems count];
+
+  if (index < 0 || (NSUInteger)index > [children count] || child == nil)
     {
-      NSView *v = [vc view];
-      if (v != nil)
-        {
-          [[self splitView] removeSubview: v];  
-        }
+      [super insertChildViewController: child atIndex: index];
+      return;
     }
-  [_splitViewItems removeObject: item];
+  if ((NSUInteger)index < [children count])
+    itemIndex = [_splitViewItems indexOfObjectIdenticalTo:
+      [self splitViewItemForViewController: [children objectAtIndex: index]]];
+  [self insertSplitViewItem: [NSSplitViewItem splitViewItemWithViewController: child]
+                   atIndex: itemIndex];
+}
+
+- (void) removeChildViewControllerAtIndex: (NSInteger)index
+{
+  NSViewController *child = [[self childViewControllers] objectAtIndex: index];
+  NSSplitViewItem *item = [self splitViewItemForViewController: child];
+
+  if (item != nil)
+    [self removeSplitViewItem: item];
+  else
+    [super removeChildViewControllerAtIndex: index];
 }
 
 - (void) dealloc
@@ -222,6 +277,10 @@ const CGFloat NSSplitViewControllerAutomaticDimension = -FLT_MAX;
         {
           NSArray *items = [coder decodeObjectForKey: @"NSSplitViewItems"];
           [_splitViewItems addObjectsFromArray: items];
+          for (NSSplitViewItem *item in items)
+            if ([item viewController] != nil)
+              [super insertChildViewController: [item viewController]
+                                       atIndex: [[self childViewControllers] count]];
         }
       if ([coder containsValueForKey: @"NSMinimumThicknessForInlineSidebars"])
         {

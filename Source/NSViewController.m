@@ -29,6 +29,7 @@
 
 #import <Foundation/NSArray.h>
 #import <Foundation/NSBundle.h>
+#import <Foundation/NSException.h>
 #import <Foundation/NSKeyedArchiver.h>
 #import <Foundation/NSString.h>
 #import <Foundation/NSMapTable.h>
@@ -81,6 +82,10 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
 
 - (void) dealloc
 {
+  for (NSViewController *child in _childViewControllers)
+    child->_parentViewController = nil;
+  DESTROY(_childViewControllers);
+
   // View Controllers are expect to release their own top-level objects
   [_topLevelObjects makeObjectsPerformSelector: @selector(release)];
   DESTROY(_nibName);
@@ -161,6 +166,7 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
     return;
 
   ASSIGN(_reserved, [NSValue valueWithSize: size]);
+  [[self parentViewController] preferredContentSizeDidChangeForViewController: self];
   window = [view window];
   if ([window respondsToSelector:
         @selector(_preferredContentSizeDidChangeForViewController:)])
@@ -433,6 +439,121 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
     {
       [aCoder encodeObject: [self view]];
     }
+}
+
+@end
+
+@implementation NSViewController (NSViewControllerContainer)
+
+- (NSViewController *) parentViewController
+{
+  return _parentViewController;
+}
+
+- (NSArray *) childViewControllers
+{
+  return _childViewControllers == nil ? [NSArray array]
+    : AUTORELEASE([_childViewControllers copy]);
+}
+
+- (void) _validateChildViewController: (NSViewController *)child
+{
+  if (![child isKindOfClass: [NSViewController class]])
+    [NSException raise: NSInvalidArgumentException
+                format: @"Expected a child view controller"];
+
+  for (NSViewController *ancestor = self; ancestor != nil;
+       ancestor = ancestor->_parentViewController)
+    if (ancestor == child)
+      [NSException raise: NSInvalidArgumentException
+                  format: @"A view controller cannot contain itself or an ancestor"];
+}
+
+- (void) setChildViewControllers: (NSArray *)controllers
+{
+  NSMutableArray *children = [NSMutableArray arrayWithCapacity: [controllers count]];
+
+  for (NSViewController *child in controllers)
+    {
+      [self _validateChildViewController: child];
+      if ([children indexOfObjectIdenticalTo: child] == NSNotFound)
+        [children addObject: child];
+    }
+
+  for (NSUInteger i = [_childViewControllers count]; i > 0; i--)
+    if ([children indexOfObjectIdenticalTo: [_childViewControllers objectAtIndex: i - 1]]
+        == NSNotFound)
+      [self removeChildViewControllerAtIndex: i - 1];
+
+  for (NSUInteger i = 0; i < [children count]; i++)
+    {
+      NSViewController *child = [children objectAtIndex: i];
+      NSUInteger oldIndex = _childViewControllers == nil ? NSNotFound
+        : [_childViewControllers indexOfObjectIdenticalTo: child];
+
+      if (oldIndex == i)
+        continue;
+      if (oldIndex != NSNotFound)
+        [self removeChildViewControllerAtIndex: oldIndex];
+      [self insertChildViewController: child atIndex: i];
+    }
+}
+
+- (void) addChildViewController: (NSViewController *)child
+{
+  [self insertChildViewController: child atIndex: [_childViewControllers count]];
+}
+
+- (void) removeFromParentViewController
+{
+  NSViewController *parent = _parentViewController;
+
+  if (parent != nil)
+    [parent removeChildViewControllerAtIndex:
+      [parent->_childViewControllers indexOfObjectIdenticalTo: self]];
+}
+
+- (void) insertChildViewController: (NSViewController *)child atIndex: (NSInteger)index
+{
+  [self _validateChildViewController: child];
+  if (index < 0 || (NSUInteger)index > [_childViewControllers count])
+    [NSException raise: NSRangeException
+                format: @"Invalid child view controller index %ld", (long)index];
+  if (child->_parentViewController == self)
+    return;
+
+  RETAIN(child);
+  @try
+    {
+      if (child->_parentViewController != nil)
+        [child removeFromParentViewController];
+      if (child->_parentViewController != nil)
+        [NSException raise: NSInternalInconsistencyException
+                    format: @"The child view controller still has a parent"];
+      if (_childViewControllers == nil)
+        _childViewControllers = [[NSMutableArray alloc] init];
+      [_childViewControllers insertObject: child atIndex: index];
+      child->_parentViewController = self;
+    }
+  @finally
+    {
+      RELEASE(child);
+    }
+}
+
+- (void) removeChildViewControllerAtIndex: (NSInteger)index
+{
+  if (index < 0 || (NSUInteger)index >= [_childViewControllers count])
+    [NSException raise: NSRangeException
+                format: @"Invalid child view controller index %ld", (long)index];
+
+  NSViewController *child = [_childViewControllers objectAtIndex: index];
+  child->_parentViewController = nil;
+  [_childViewControllers removeObjectAtIndex: index];
+}
+
+- (void) preferredContentSizeDidChangeForViewController: (NSViewController *)viewController
+{
 }
 
 @end

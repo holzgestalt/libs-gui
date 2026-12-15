@@ -34,7 +34,7 @@ Boston, MA 02110-1301, USA.
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
 
-@class NSArray, NSBundle, NSPointerArray, NSView, NSMapTable, NSStoryboard;
+@class NSArray, NSMutableArray, NSBundle, NSPointerArray, NSView, NSMapTable, NSStoryboard;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
 enum
@@ -76,6 +76,8 @@ APPKIT_EXPORT_CLASS
       unsigned int RESERVED:29;
     } _vcFlags;
   id                   _reserved;  // NSValue holding the preferred content size.
+  NSMutableArray      *_childViewControllers;
+  NSViewController    *_parentViewController; // Cleared when the parent releases its children.
 }
 
 - (id)initWithNibName:(NSString *)nibNameOrNil
@@ -127,6 +129,21 @@ APPKIT_EXPORT_CLASS
 #endif
 
 @end
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
+@interface NSViewController (NSViewControllerContainer)
+@property (readonly) NSViewController *parentViewController;
+/** Ordered child controllers. Assignment uses the insertion and removal methods. */
+@property (copy) GS_GENERIC_CLASS(NSArray, GS_KINDOF(NSViewController)) *childViewControllers;
+
+- (void) addChildViewController: (NSViewController *)childViewController;
+- (void) removeFromParentViewController;
+- (void) insertChildViewController: (NSViewController *)childViewController
+                           atIndex: (NSInteger)index;
+- (void) removeChildViewControllerAtIndex: (NSInteger)index;
+- (void) preferredContentSizeDidChangeForViewController: (NSViewController *)viewController;
+@end
+#endif
 
 #endif // OS_API_VERSION
 #endif /* _GNUstep_H_NSViewController */

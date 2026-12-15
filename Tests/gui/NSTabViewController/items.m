@@ -56,6 +56,9 @@ main(int argc, const char **argv)
         "the first added item is selected");
       PASS([tc tabViewItemForViewController: vc1] == it1,
         "an item is found by its view controller");
+      PASS([tc.childViewControllers firstObject] == vc1
+        && vc1.parentViewController == tc,
+        "tab items expose their controllers as children");
 
       [tc addTabViewItem: it2];
       PASS([[tc tabViewItems] count] == 2, "a second item is added");
@@ -64,12 +67,17 @@ main(int argc, const char **argv)
       PASS([tc selectedTabViewItemIndex] == 1, "the selected index round-trips");
 
       [tc removeTabViewItem: it1];
-      PASS([[tc tabViewItems] count] == 1, "removing an item shrinks the list");
+      PASS([[tc tabViewItems] count] == 1 && vc1.parentViewController == nil,
+        "removing an item removes its child controller");
 
       [tc insertTabViewItem: it3 atIndex: 0];
       PASS([[tc tabViewItems] count] == 2, "an item is inserted");
       PASS([[tc tabViewItems] objectAtIndex: 0] == it3,
         "the item is inserted at the requested index");
+      [tc insertChildViewController: vc1 atIndex: 1];
+      PASS([tc.childViewControllers objectAtIndex: 1] == vc1
+        && [[[tc tabViewItems] objectAtIndex: 1] viewController] == vc1,
+        "inserting a child creates its tab item at the same index");
     }
   NS_HANDLER
     if ([[localException name] isEqualToString: NSInternalInconsistencyException]

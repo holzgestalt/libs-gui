@@ -76,8 +76,14 @@
 
 - (void) setTabView: (NSTabView *)tv
 {
+  for (NSUInteger i = [[self childViewControllers] count]; i > 0; i--)
+    [super removeChildViewControllerAtIndex: i - 1];
   [self setView: tv];
   [tv setDelegate: self];
+  for (NSTabViewItem *item in [tv tabViewItems])
+    if ([item viewController] != nil)
+      [super insertChildViewController: [item viewController]
+                               atIndex: [[self childViewControllers] count]];
 }
 
 - (NSViewControllerTransitionOptions) transitionOptions
@@ -109,7 +115,7 @@
 - (void) setTabViewItems: (NSArray *)items
 {
   FOR_IN(NSTabViewItem*, item, items)
-    [[self tabView] addTabViewItem: item];
+    [self addTabViewItem: item];
   END_FOR_IN(items);
 }
 
@@ -127,18 +133,75 @@
 
 - (void) addTabViewItem: (NSTabViewItem *)item
 {
-  [[self tabView] addTabViewItem: item];
+  [self insertTabViewItem: item atIndex: [[self tabViewItems] count]];
 }
 
 - (void) insertTabViewItem: (NSTabViewItem *)item 
                    atIndex: (NSInteger)index
 {
+  NSArray *precedingItems;
+  NSViewController *vc;
+
+  if (item == nil)
+    return;
+  precedingItems = [[self tabViewItems] subarrayWithRange: NSMakeRange(0, index)];
+  vc = [item viewController];
+  if ([vc parentViewController] == self)
+    return;
+  if (vc != nil)
+    {
+      NSUInteger childIndex = 0;
+
+      for (NSTabViewItem *preceding in precedingItems)
+        if ([preceding viewController] != nil)
+          childIndex++;
+      if ([vc parentViewController] != nil)
+        AUTORELEASE(RETAIN(item));
+      [super insertChildViewController: vc atIndex: childIndex];
+    }
   [[self tabView] insertTabViewItem: item atIndex: index];
 }
 
 - (void) removeTabViewItem: (NSTabViewItem *)item
 {
-  [[self tabView] removeTabViewItem: item];
+  NSTabView *tv = [self tabView];
+  NSViewController *vc = [item viewController];
+  NSUInteger childIndex = vc == nil ? NSNotFound
+    : [[self childViewControllers] indexOfObjectIdenticalTo: vc];
+
+  if ([tv indexOfTabViewItem: item] == NSNotFound)
+    return;
+  if (childIndex != NSNotFound)
+    [super removeChildViewControllerAtIndex: childIndex];
+  [tv removeTabViewItem: item];
+}
+
+- (void) insertChildViewController: (NSViewController *)child atIndex: (NSInteger)index
+{
+  NSArray *children = [self childViewControllers];
+  NSUInteger itemIndex = [[self tabViewItems] count];
+
+  if (index < 0 || (NSUInteger)index > [children count] || child == nil)
+    {
+      [super insertChildViewController: child atIndex: index];
+      return;
+    }
+  if ((NSUInteger)index < [children count])
+    itemIndex = [[self tabView] indexOfTabViewItem:
+      [self tabViewItemForViewController: [children objectAtIndex: index]]];
+  [self insertTabViewItem: [NSTabViewItem tabViewItemWithViewController: child]
+                 atIndex: itemIndex];
+}
+
+- (void) removeChildViewControllerAtIndex: (NSInteger)index
+{
+  NSViewController *child = [[self childViewControllers] objectAtIndex: index];
+  NSTabViewItem *item = [self tabViewItemForViewController: child];
+
+  if (item != nil)
+    [self removeTabViewItem: item];
+  else
+    [super removeChildViewControllerAtIndex: index];
 }
 
 - (NSInteger) selectedTabViewItemIndex

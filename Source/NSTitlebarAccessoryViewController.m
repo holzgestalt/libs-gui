@@ -123,12 +123,18 @@
 
 - (void) removeFromParentViewController
 {
-  GSWindowDecorationView *decoration = [self _decorationView];
-  NSMutableArray *controllers;
+  GSWindowDecorationView *decoration;
 
+  if ([self parentViewController] != nil)
+    {
+      [super removeFromParentViewController];
+      return;
+    }
+
+  decoration = [self _decorationView];
   if (decoration != nil)
     {
-      controllers = [NSMutableArray arrayWithArray:
+      NSMutableArray *controllers = [NSMutableArray arrayWithArray:
         [decoration titlebarAccessoryViewControllers]];
       [controllers removeObjectIdenticalTo: self];
       [decoration setTitlebarAccessoryViewControllers: controllers];

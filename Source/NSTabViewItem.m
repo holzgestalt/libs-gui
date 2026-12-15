@@ -63,6 +63,7 @@
   TEST_RELEASE(_ident);
   RELEASE(_label);
   RELEASE(_view);
+  RELEASE(_viewController);
   RELEASE(_color);
   TEST_RELEASE(_toolTip);
   [super dealloc];
@@ -81,7 +82,7 @@
 
 - (void) setViewController: (NSViewController *)vc
 {
-  _viewController = vc; // weak
+  ASSIGN(_viewController, vc);
   [self setView: [vc view]];
 }
 
@@ -271,6 +272,8 @@
       [aCoder encodeObject: _view forKey: @"NSView"];
       [aCoder encodeObject: _color forKey: @"NSColor"];
       [aCoder encodeObject: _tabview forKey: @"NSTabView"];
+      if (_viewController != nil)
+        [aCoder encodeObject: _viewController forKey: @"NSViewController"];
     }
   else
     {
@@ -295,6 +298,7 @@
       [self setView: [aDecoder decodeObjectForKey: @"NSView"]];
       [self setColor: [aDecoder decodeObjectForKey: @"NSColor"]];
       [self _setTabView: [aDecoder decodeObjectForKey: @"NSTabView"]];
+      ASSIGN(_viewController, [aDecoder decodeObjectForKey: @"NSViewController"]);
     }
   else
     {

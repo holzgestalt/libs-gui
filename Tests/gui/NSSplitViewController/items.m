@@ -56,10 +56,18 @@ main(int argc, const char **argv)
         "the items keep their order");
       PASS([svc splitViewItemForViewController: vc1] == it1,
         "an item is found by its view controller");
+      PASS([svc.childViewControllers firstObject] == vc1
+        && vc1.parentViewController == svc,
+        "split items expose their controllers as children");
 
-      /* Break retain loop by removing items
-       */
-      [svc removeSplitViewItem: it1];
+      [vc1 removeFromParentViewController];
+      PASS([[svc splitViewItems] count] == 1 && vc1.parentViewController == nil,
+        "removing a child removes its split item");
+      [svc insertChildViewController: vc1 atIndex: 0];
+      PASS([svc.childViewControllers firstObject] == vc1
+        && [[svc splitViewItems] count] == 2,
+        "inserting a child creates its split item");
+      [svc removeChildViewControllerAtIndex: 0];
       [svc removeSplitViewItem: it2];
     }
   NS_HANDLER
