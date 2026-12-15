@@ -30,7 +30,10 @@
 #import "AppKit/NSApplication.h"
 #import "AppKit/NSAttributedString.h"
 #import "AppKit/NSButton.h"
+#import "AppKit/NSColor.h"
 #import "AppKit/NSEvent.h"
+#import "AppKit/NSFont.h"
+#import "AppKit/NSGraphics.h"
 #import "AppKit/NSImage.h"
 #import "AppKit/NSParagraphStyle.h"
 #import "AppKit/NSScreen.h"
@@ -40,11 +43,52 @@
 #import "GNUstepGUI/GSDisplayServer.h"
 #import "GNUstepGUI/GSTheme.h"
 
-#import <GNUstepGUI/GSWindowDecorationView.h>
+#import "NSWindowPrivate.h"
 
 @interface GSStandardWindowDecorationView (GSTheme)
 - (void) _themeDidActivate: (NSNotification*)notification;
 @end
+
+@interface GSStandardWindowDecorationView ()
+- (BOOL) _usesTransparentTitleBar;
+- (void) _drawTitleBarInRect: (NSRect)rect;
+@end
+
+@interface GSTitleBarOverlay : NSView
+@end
+
+@implementation GSTitleBarOverlay
+
+- (NSView *) hitTest: (NSPoint)point
+{
+  GSStandardWindowDecorationView *decoration = (id)[self superview];
+
+  return [decoration _usesTransparentTitleBar] ? nil : [super hitTest: point];
+}
+
+- (void) drawRect: (NSRect)rect
+{
+  GSStandardWindowDecorationView *decoration = (id)[self superview];
+
+  [decoration _drawTitleBarInRect: rect];
+}
+
+@end
+
+static BOOL
+GSCanDrawFullSizeContentView(void)
+{
+  return [[GSTheme theme] supportsFullSizeContentView]
+    && ![GSCurrentServer() handlesWindowDecorations];
+}
+
+static BOOL
+GSUsesFullSizeContentView(NSUInteger style)
+{
+  NSUInteger fullSizeTitled = NSTitledWindowMask | NSFullSizeContentViewWindowMask;
+
+  return (style & fullSizeTitled) == fullSizeTitled && GSCanDrawFullSizeContentView();
+}
 
 @implementation GSStandardWindowDecorationView
 
@@ -64,7 +108,11 @@
       *l = *r = *t = *b = 0.0;
     }
 
-  if (style
+  if (GSUsesFullSizeContentView(style))
+    {
+      *t = 0.0;
+    }
+  else if (style
     & (NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask))
     {
       *t = [[NSScreen mainScreen] userSpaceScaleFactor] * [theme titlebarHeight];
@@ -91,6 +139,53 @@
   return width;
 }
 
+- (NSUInteger) _layoutStyleMask
+{
+  return [window styleMask] & ~NSFullSizeContentViewWindowMask;
+}
+
+- (NSRect) _contentViewFrameForLayoutRect: (NSRect)rect
+{
+  if (titleBarOverlay != nil)
+    {
+      rect.size.height = NSMaxY([self bounds]) - NSMinY(rect);
+    }
+  return rect;
+}
+
+- (NSRect) _contentLayoutRect
+{
+  if (titleBarOverlay != nil && [[window contentView] superview] == self)
+    {
+      NSRect frame = [window frame];
+      NSRect rect;
+
+      frame.origin = NSZeroPoint;
+      rect = [super contentRectForFrameRect: frame
+                                  styleMask: [self _layoutStyleMask]];
+      return [self convertRect: rect toView: nil];
+    }
+  return [super _contentLayoutRect];
+}
+
+- (NSRect) contentRectForFrameRect: (NSRect)rect styleMask: (NSUInteger)style
+{
+  if (GSUsesFullSizeContentView(style))
+    {
+      return [[self class] contentRectForFrameRect: rect styleMask: style];
+    }
+  return [super contentRectForFrameRect: rect styleMask: style];
+}
+
+- (NSRect) frameRectForContentRect: (NSRect)rect styleMask: (NSUInteger)style
+{
+  if (GSUsesFullSizeContentView(style))
+    {
+      return [[self class] frameRectForContentRect: rect styleMask: style];
+    }
+  return [super frameRectForContentRect: rect styleMask: style];
+}
+
 - (void) updateRects
 {
   GSTheme *theme = [GSTheme theme];
@@ -101,6 +196,8 @@
 
       titleBarRect = NSMakeRect(0.0, [self bounds].size.height - titleHeight,
 	[self bounds].size.width, titleHeight);
+      [titleBarOverlay setFrame: titleBarRect];
+      [titleBarOverlay setBoundsOrigin: titleBarRect.origin];
     }
   if (hasResizeBar)
     {
@@ -137,6 +234,12 @@
   if (!self) return nil;
 
   styleMask = [w styleMask];
+  if (GSUsesFullSizeContentView(styleMask))
+    {
+      titleBarOverlay = [[GSTitleBarOverlay alloc] initWithFrame: NSZeroRect];
+      [self addSubview: titleBarOverlay];
+      RELEASE(titleBarOverlay);
+    }
   if (styleMask
     & (NSTitledWindowMask | NSClosableWindowMask | NSMiniaturizableWindowMask))
     {
@@ -184,15 +287,103 @@
   [super dealloc];
 }
 
-- (void) drawRect: (NSRect)rect
+- (NSString *) _windowTitleForDisplay
+{
+  return [window titleVisibility] == NSWindowTitleHidden ? @"" : [window title];
+}
+
+- (void) _drawWindowBorderInRect: (NSRect)rect
 {
   [[GSTheme theme] drawWindowBorder: rect
-                   withFrame: [self bounds] 
+                   withFrame: [self bounds]
                    forStyleMask: [window styleMask]
                    state: inputState
-                   andTitle: [window title]];
+                   andTitle: [self _windowTitleForDisplay]];
+}
+
+- (BOOL) _usesTransparentTitleBar
+{
+  return hasTitleBar && [window titlebarAppearsTransparent]
+    && GSCanDrawFullSizeContentView();
+}
+
+- (void) _drawTitleBarInRect: (NSRect)rect
+{
+  if ([self _usesTransparentTitleBar])
+    {
+      NSString *title = [self _windowTitleForDisplay];
+      NSMutableParagraphStyle *paragraphStyle;
+      NSDictionary *attributes;
+      NSRect textRect;
+
+      if (!isTitled || [title length] == 0)
+        return;
+
+      paragraphStyle = AUTORELEASE([[NSMutableParagraphStyle alloc] init]);
+      [paragraphStyle setAlignment: NSCenterTextAlignment];
+      [paragraphStyle setLineBreakMode: NSLineBreakByTruncatingTail];
+      attributes = @{ NSFontAttributeName: [NSFont titleBarFontOfSize: 0],
+        NSForegroundColorAttributeName: [NSColor windowFrameTextColor],
+        NSParagraphStyleAttributeName: paragraphStyle };
+
+      /* Leave room for the titlebar buttons and center the title. */
+      CGFloat margin = 4.0;
+      for (NSView *button in [self subviews])
+        {
+          if (button == closeButton || button == miniaturizeButton)
+            {
+              NSRect frame = [button frame];
+              CGFloat inset = NSMidX(frame) < NSMidX(titleBarRect)
+                ? NSMaxX(frame) : NSMaxX(titleBarRect) - NSMinX(frame);
+              margin = MAX(margin, inset + 4.0);
+            }
+        }
+      textRect = NSInsetRect(titleBarRect, margin, 0.0);
+      if (NSWidth(textRect) > 0.0)
+        {
+          CGFloat height = [title sizeWithAttributes: attributes].height;
+          textRect.origin.y = NSMidY(titleBarRect) - height / 2.0;
+          textRect.size.height = height;
+          [title drawInRect: textRect withAttributes: attributes];
+        }
+    }
+  else
+    {
+      [self _drawWindowBorderInRect: rect];
+    }
+}
+
+- (void) drawRect: (NSRect)rect
+{
+  BOOL transparentTitleBar = [self _usesTransparentTitleBar];
+
+  if (titleBarOverlay != nil || transparentTitleBar)
+    {
+      NSRect borderRect = [self bounds];
+
+      borderRect.size.height -= NSHeight(titleBarRect);
+      borderRect = NSIntersectionRect(rect, borderRect);
+      if (!NSIsEmptyRect(borderRect))
+        {
+          [NSGraphicsContext saveGraphicsState];
+          NSRectClip(borderRect);
+          [self _drawWindowBorderInRect: borderRect];
+          [NSGraphicsContext restoreGraphicsState];
+        }
+    }
+  else
+    {
+      [self _drawWindowBorderInRect: rect];
+    }
 
   [super drawRect: rect];
+
+  if (transparentTitleBar && titleBarOverlay == nil
+      && NSIntersectsRect(rect, titleBarRect))
+    {
+      [[GSTheme theme] drawWindowBackground: titleBarRect view: self];
+      [self _drawTitleBarInRect: rect];
+    }
 }
 
 - (void) setTitle: (NSString *)newTitle

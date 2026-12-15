@@ -1799,6 +1799,10 @@ APPKIT_EXPORT_CLASS
  */
 - (id<GSWindowDecorator>) windowDecorator;
 
+/** Whether the theme supports content extending under its title bar and
+ *  drawing that title bar without a background. The default is NO. */
+- (BOOL) supportsFullSizeContentView;
+
 /**
  * This method returns the standard window button for the
  * given mask for the current theme.

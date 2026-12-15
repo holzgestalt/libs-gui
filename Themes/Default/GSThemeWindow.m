@@ -66,4 +66,9 @@ NSButton *button=[[[NSButton alloc] initWithFrame:NSMakeRect(0,0,14,14)] autorel
     return [GSStandardWindowDecorationView self];
 }
 
+- (BOOL) supportsFullSizeContentView
+{
+  return YES;
+}
+
 @end

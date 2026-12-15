@@ -1342,21 +1342,12 @@ many times.
 }
 
 /**
-  Returns the content layout area in the window's coordinate system. The
-  decoration view lays out the content view below the menu, toolbar, and
-  titlebar accessories.
+  Returns the content layout area below the title bar and other decorations,
+  in the window's coordinate system.
 */
 - (NSRect) contentLayoutRect
 {
-  NSView *view = [self contentView];
-  NSView *superview = [view superview];
-
-  if (superview == nil)
-    {
-      return NSZeroRect;
-    }
-
-  return [superview convertRect: [view frame] toView: nil];
+  return _wv != nil ? [_wv _contentLayoutRect] : NSZeroRect;
 }
 
 /**
@@ -1494,6 +1485,36 @@ many times.
 - (void) setToolbarStyle: (NSWindowToolbarStyle)style
 {
   _toolbarStyle = style;
+}
+
+- (NSWindowTitleVisibility) titleVisibility
+{
+  return _titleHidden ? NSWindowTitleHidden : NSWindowTitleVisible;
+}
+
+- (void) setTitleVisibility: (NSWindowTitleVisibility)visibility
+{
+  BOOL hidden = (visibility == NSWindowTitleHidden);
+
+  if (_titleHidden != hidden)
+    {
+      _titleHidden = hidden;
+      [_wv setNeedsDisplay: YES];
+    }
+}
+
+- (BOOL) titlebarAppearsTransparent
+{
+  return _titlebarAppearsTransparent;
+}
+
+- (void) setTitlebarAppearsTransparent: (BOOL)transparent
+{
+  if (_titlebarAppearsTransparent != transparent)
+    {
+      _titlebarAppearsTransparent = transparent;
+      [_wv setNeedsDisplay: YES];
+    }
 }
 
 - (NSString *) subtitle { return _subtitle ?: @""; }

@@ -24,6 +24,7 @@
 #define _GNUstep_H_NSWindowPrivate
 
 #import "AppKit/NSWindow.h"
+#import "GNUstepGUI/GSWindowDecorationView.h"
 
 void GSUpdateWindowApplicationMenus(NSMenu *previousMenu);
 
@@ -33,6 +34,12 @@ void GSUpdateWindowApplicationMenus(NSMenu *previousMenu);
 
 - (void) _setLayoutEngine: (GSAutoLayoutEngine*)layoutEngine;
 
+@end
+
+@interface GSWindowDecorationView (NSWindowLayout)
+- (NSUInteger) _layoutStyleMask;
+- (NSRect) _contentViewFrameForLayoutRect: (NSRect)rect;
+- (NSRect) _contentLayoutRect;
 @end
 
 #endif // _GNUstep_H_NSWindowPrivate

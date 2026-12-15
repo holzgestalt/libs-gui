@@ -357,6 +357,7 @@ GSStringFromImageFrameStyle(NSImageFrameStyle type)
 
 @implementation GSTheme
 - (void) displayServerDidConnect {}
+- (BOOL) supportsFullSizeContentView { return NO; }
 - (BOOL) usesIndividualDocumentSaveAlerts { return NO; }
 - (BOOL) runNativeDocumentSaveAlertWithTitle: (NSString *)title
                                   message: (NSString *)message

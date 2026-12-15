@@ -39,6 +39,7 @@
 
 #import "GSTitlebarAccessoryArea.h"
 #import "NSToolbarFrameworkPrivate.h"
+#import "NSWindowPrivate.h"
 
 @interface NSWindow (GSWindowDecorationView)
 - (void)_clearContentView;
@@ -146,7 +147,7 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
       // that is including menu, toolbar and the like.
       contentRect = [object_getClass(self) 
                         contentRectForFrameRect: frame
-                        styleMask: [w styleMask]];
+                        styleMask: [self _layoutStyleMask]];
     }
   return self;
 }
@@ -261,7 +262,7 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
 - (void) setContentView: (NSView *)contentView
 {
   [contentView setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
-  [self addSubview: contentView];
+  [self addSubview: contentView positioned: NSWindowBelow relativeTo: nil];
   [self layout];
 }
 
@@ -270,6 +271,29 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
   documentEdited = flag;
   if (windowNumber)
     [GSServerForWindow(window) docedited: documentEdited : windowNumber];
+}
+
+- (NSUInteger) _layoutStyleMask
+{
+  return [window styleMask];
+}
+
+- (NSRect) _contentViewFrameForLayoutRect: (NSRect)rect
+{
+  return rect;
+}
+
+- (NSRect) _contentLayoutRect
+{
+  NSView *view = [window contentView];
+  NSView *superview = [view superview];
+
+  if (superview == nil)
+    {
+      return NSZeroRect;
+    }
+
+  return [superview convertRect: [view frame] toView: nil];
 }
 
 - (void) layout
@@ -290,7 +314,7 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
   frame.origin = NSZeroPoint;
   contentViewFrame = [object_getClass(self)
                          contentRectForFrameRect: frame
-                         styleMask: [window styleMask]];
+                         styleMask: [self _layoutStyleMask]];
 
   if (hasMenu)
     {
@@ -351,7 +375,8 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
 
   if ([windowContentView superview] == self)
     {
-      [windowContentView setFrame:contentViewFrame];
+      [windowContentView setFrame:
+        [self _contentViewFrameForLayoutRect: contentViewFrame]];
     }
 }
 
@@ -378,7 +403,7 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
   contentRect.size.height += difference;
   windowFrame = [object_getClass(self)
                     frameRectForContentRect: contentRect
-                    styleMask: [window styleMask]];
+                    styleMask: [self _layoutStyleMask]];
 
   // Set the local frame without changing the contents view
   windowContentFrame = windowFrame;
@@ -459,7 +484,7 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
 
   contentRect = [object_getClass(self)
                     contentRectForFrameRect: frameRect
-                    styleMask: [window styleMask]];
+                    styleMask: [self _layoutStyleMask]];
 
   // layout computes the final content rectangle in logical coordinates.
   // Resizing it first against the old device-pixel frame mixed coordinate
@@ -508,12 +533,14 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
 
 - (void) drawRect: (NSRect)rect
 {
-  if (NSIntersectsRect(rect, contentRect))
+  NSRect backgroundRect = [self _contentViewFrameForLayoutRect: contentRect];
+
+  if (NSIntersectsRect(rect, backgroundRect))
     {
       // Since this is the outermost view, we have to clear the contentRect
       // in case the theme's window background is not opaque.
-      NSRectFillUsingOperation(contentRect, NSCompositeClear);  
-      [[GSTheme theme] drawWindowBackground: contentRect view: self];
+      NSRectFillUsingOperation(backgroundRect, NSCompositeClear);
+      [[GSTheme theme] drawWindowBackground: backgroundRect view: self];
     }
 }
 

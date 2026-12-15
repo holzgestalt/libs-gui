@@ -154,6 +154,8 @@ APPKIT_EXPORT_CLASS
   NSRect miniaturizeButtonRect;
 
   NSButton *closeButton, *miniaturizeButton;
+@private
+  NSView *titleBarOverlay;
 }
 - (BOOL) pointInContentRect:(NSPoint)point;
 - (BOOL) pointInTitleBarRect:(NSPoint)point;

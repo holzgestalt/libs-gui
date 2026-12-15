@@ -205,6 +205,14 @@ enum _NSWindowButton
 typedef NSUInteger NSWindowButton;
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
+typedef NS_ENUM(NSInteger, NSWindowTitleVisibility)
+{
+  NSWindowTitleVisible = 0,
+  NSWindowTitleHidden = 1
+};
+#endif
+
 #if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
 /** How a window's toolbar is laid out with its title. */
 typedef NS_ENUM(NSInteger, NSWindowToolbarStyle)
@@ -366,6 +374,8 @@ PACKAGE_SCOPE
   NSToolbar     *_toolbar;
 @private
   NSViewController *_contentViewController;
+  BOOL _titleHidden;
+  BOOL _titlebarAppearsTransparent;
 }
 
 /*
@@ -743,6 +753,13 @@ PACKAGE_SCOPE
 - (NSString*) representedFilename;
 - (void) setRepresentedFilename: (NSString*)aString;
 - (void) setTitle: (NSString*)aString;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
+/** Controls whether the window title is shown in its title bar. The default
+ *  is NSWindowTitleVisible. */
+@property NSWindowTitleVisibility titleVisibility;
+/** Whether the title bar draws without its background on supported themes. */
+@property BOOL titlebarAppearsTransparent;
+#endif
 - (NSString *) subtitle;
 - (void) setSubtitle: (NSString *)subtitle;
 #if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
