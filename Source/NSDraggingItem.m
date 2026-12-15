@@ -25,8 +25,10 @@
 */
 
 #import "config.h"
+#import <Foundation/NSArray.h>
 #import <Foundation/NSString.h>
 #import "AppKit/NSDraggingItem.h"
+#import "AppKit/NSPasteboard.h"
 
 @implementation NSDraggingImageComponent
 
@@ -80,6 +82,116 @@
 - (void) setFrame: (NSRect)frame
 {
   _frame = frame;
+}
+
+@end
+
+@implementation NSDraggingItem
+
+- (instancetype) initWithPasteboardWriter: (id<NSPasteboardWriting>)writer
+{
+  self = [super init];
+  if (self != nil)
+    {
+      _item = RETAIN(writer);
+    }
+  return self;
+}
+
+- (void) dealloc
+{
+  RELEASE(_item);
+  RELEASE(_imageComponents);
+  if (_imageComponentsProvider != NULL)
+    {
+      Block_release(_imageComponentsProvider);
+    }
+  [super dealloc];
+}
+
+- (id) item
+{
+  return _item;
+}
+
+- (NSRect) draggingFrame
+{
+  return _draggingFrame;
+}
+
+- (void) setDraggingFrame: (NSRect)frame
+{
+  _draggingFrame = frame;
+}
+
+- (GSDraggingImageComponentsProvider) imageComponentsProvider
+{
+  return _imageComponentsProvider;
+}
+
+- (void) setImageComponentsProvider: (GSDraggingImageComponentsProvider)provider
+{
+  if (provider != _imageComponentsProvider)
+    {
+      GSDraggingImageComponentsProvider old = _imageComponentsProvider;
+
+      _imageComponentsProvider = provider == NULL ? NULL : Block_copy(provider);
+      if (old != NULL)
+        {
+          Block_release(old);
+        }
+    }
+  DESTROY(_imageComponents);
+}
+
+- (void) setDraggingFrame: (NSRect)frame contents: (id)contents
+{
+  _draggingFrame = frame;
+  if (contents == nil)
+    {
+      [self setImageComponentsProvider: NULL];
+    }
+  else
+    {
+      NSDraggingImageComponent *component = [NSDraggingImageComponent
+        draggingImageComponentWithKey: NSDraggingImageComponentIconKey];
+      NSArray *components;
+
+      [component setFrame: NSMakeRect(0, 0, frame.size.width, frame.size.height)];
+      [component setContents: contents];
+      components = [NSArray arrayWithObject: component];
+#if __has_feature(blocks)
+      [self setImageComponentsProvider: ^{ return components; }];
+#endif
+      ASSIGN(_imageComponents, components);
+    }
+}
+
+- (NSArray *) imageComponents
+{
+  NSMutableArray *copies;
+
+  if (_imageComponents == nil && _imageComponentsProvider != NULL)
+    {
+      ASSIGNCOPY(_imageComponents,
+        CALL_BLOCK_RET_NO_ARGS(_imageComponentsProvider, NSArray *));
+    }
+  if (_imageComponents == nil)
+    {
+      return nil;
+    }
+
+  copies = [NSMutableArray arrayWithCapacity: [_imageComponents count]];
+  for (NSDraggingImageComponent *component in _imageComponents)
+    {
+      NSDraggingImageComponent *copy = [NSDraggingImageComponent
+        draggingImageComponentWithKey: [component key]];
+
+      [copy setFrame: [component frame]];
+      [copy setContents: [component contents]];
+      [copies addObject: copy];
+    }
+  return AUTORELEASE([copies copy]);
 }
 
 @end

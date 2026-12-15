@@ -400,6 +400,13 @@ originalContentsURL:(NSURL *)orig
              error:(NSError **)error;
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/** Releases the user-interaction hold during an asynchronous save.
+ * GNUstep saves synchronously, so there is no hold to release.
+ */
+- (void)unblockUserInteraction;
+#endif
+
 /*" Save panel "*/
 - (BOOL)shouldRunSavePanelWithAccessoryView;
 #if OS_API_VERSION(GS_API_MACOSX, MAC_OS_X_VERSION_10_4)

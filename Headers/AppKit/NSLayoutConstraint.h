@@ -28,6 +28,7 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSGeometry.h>
 #import <Foundation/NSKeyedArchiver.h>
+#import <AppKit/NSAnimationContext.h>
 #import <AppKit/NSLayoutAnchor.h>
 #import <AppKit/NSWindow.h>
 
@@ -179,6 +180,10 @@ APPKIT_EXPORT_CLASS
 - (void) setPriority: (NSLayoutPriority)priority;
 #endif
 
+@end
+
+@interface NSLayoutConstraint (NSAnimatablePropertyContainer)
+  <NSAnimatablePropertyContainer>
 @end
 
 @interface NSWindow (NSConstraintBasedLayoutCoreMethods)

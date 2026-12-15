@@ -38,7 +38,8 @@
 extern "C" {
 #endif
 
-@class NSString;
+@class NSArray, NSString;
+@protocol NSPasteboardWriting;
 
 typedef NSString * NSDraggingImageComponentKey;
 
@@ -66,6 +67,38 @@ APPKIT_EXPORT_CLASS
 
 - (NSRect) frame;
 - (void) setFrame: (NSRect)frame;
+
+@end
+
+DEFINE_BLOCK_TYPE_NO_ARGS(GSDraggingImageComponentsProvider, NSArray *);
+
+APPKIT_EXPORT_CLASS
+@interface NSDraggingItem : NSObject
+{
+@private
+  id _item;
+  NSRect _draggingFrame;
+  GSDraggingImageComponentsProvider _imageComponentsProvider;
+  NSArray *_imageComponents;
+}
+
+- (instancetype) initWithPasteboardWriter: (id<NSPasteboardWriting>)writer;
+
+#if GS_HAS_DECLARED_PROPERTIES
+@property (readonly, retain) id item;
+@property NSRect draggingFrame;
+@property (copy) GSDraggingImageComponentsProvider imageComponentsProvider;
+@property (readonly, copy) NSArray *imageComponents;
+#else
+- (id) item;
+- (NSRect) draggingFrame;
+- (void) setDraggingFrame: (NSRect)frame;
+- (GSDraggingImageComponentsProvider) imageComponentsProvider;
+- (void) setImageComponentsProvider: (GSDraggingImageComponentsProvider)provider;
+- (NSArray *) imageComponents;
+#endif
+
+- (void) setDraggingFrame: (NSRect)frame contents: (id)contents;
 
 @end
 

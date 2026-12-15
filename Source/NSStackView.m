@@ -490,7 +490,7 @@
      -willRemoveSubview:, which reads _arrangedSubviews. */
   DESTROY(_arrangedSubviews);
   RELEASE(_detachedViews);
-  RELEASE(_views);
+  DESTROY(_views);
   RELEASE(_customSpacingMap);
   RELEASE(_visiblePriorityMap);
 
@@ -523,6 +523,14 @@
   return [[_customSpacingMap objectForKey: v] floatValue];
 }
 
+- (void) _untrackDirectView: (NSView *)view
+{
+  for (NSMutableArray *views in _views)
+    {
+      [views removeObjectIdenticalTo: view];
+    }
+}
+
 - (void) addArrangedSubview: (NSView *)v
 {
   if (v == nil)
@@ -530,6 +538,7 @@
       return;
     }
 
+  [self _untrackDirectView: v];
   [_arrangedSubviews removeObject: v];
   [_arrangedSubviews addObject: v];
   if ([v superview] != self)
@@ -546,6 +555,7 @@
       return;
     }
 
+  [self _untrackDirectView: v];
   [_arrangedSubviews removeObject: v];
   if (idx > (NSInteger)[_arrangedSubviews count])
     {
@@ -573,6 +583,7 @@
 - (void) willRemoveSubview: (NSView *)subview
 {
   [_arrangedSubviews removeObject: subview];
+  [self _untrackDirectView: subview];
   [super willRemoveSubview: subview];
 }
 
@@ -659,6 +670,37 @@
   return _hasEqualSpacing;
 }
 
+- (NSMutableArray *) _directViewsInGravity: (NSStackViewGravity)gravity
+{
+  if (gravity < NSStackViewGravityLeading || gravity > NSStackViewGravityTrailing)
+    {
+      [NSException raise: NSInternalInconsistencyException
+                  format: @"Unknown stack view gravity %ld", (long)gravity];
+    }
+  if ([_views count] == 0)
+    {
+      [_views addObject: [NSMutableArray array]];
+      [_views addObject: [NSMutableArray array]];
+      [_views addObject: [NSMutableArray array]];
+    }
+  return [_views objectAtIndex: gravity - NSStackViewGravityLeading];
+}
+
+- (void) _insertDirectView: (NSView *)view
+                   atIndex: (NSUInteger)index
+                  inGravity: (NSStackViewGravity)gravity
+{
+  NSMutableArray *views = [self _directViewsInGravity: gravity];
+
+  if ([view superview] != self)
+    {
+      [super addSubview: view];
+    }
+  [_arrangedSubviews removeObjectIdenticalTo: view];
+  [self _untrackDirectView: view];
+  [views insertObject: view atIndex: MIN(index, [views count])];
+}
+
 - (void)addView: (NSView *)view inGravity: (NSStackViewGravity)gravity
 {
   if (_beginningContainer != nil)
@@ -682,7 +724,7 @@
     }
   else
     {
-      [super addSubview: view];
+      [self _insertDirectView: view atIndex: NSUIntegerMax inGravity: gravity];
     }
   
   [self _refreshView];
@@ -690,6 +732,12 @@
 
 - (void)insertView: (NSView *)view atIndex: (NSUInteger)index inGravity: (NSStackViewGravity)gravity
 {
+  if (_beginningContainer == nil)
+    {
+      [self _insertDirectView: view atIndex: index inGravity: gravity];
+      [self _refreshView];
+      return;
+    }
   switch (gravity)
     {
     case NSStackViewGravityTop:  // or leading...
@@ -738,6 +786,10 @@
           break;
         }
     }
+  else
+    {
+      return AUTORELEASE([[self _directViewsInGravity: gravity] copy]);
+    }
   
   return result;
 }
@@ -768,7 +820,16 @@
     }
   else
     {
-      [super _addSubviews: views];
+      NSArray *oldViews = AUTORELEASE([[self _directViewsInGravity: gravity] copy]);
+
+      for (NSView *view in oldViews)
+        {
+          [view removeFromSuperview];
+        }
+      for (NSView *view in views)
+        {
+          [self _insertDirectView: view atIndex: NSUIntegerMax inGravity: gravity];
+        }
     }
   
   [self _refreshView];
@@ -782,7 +843,21 @@
 
 - (NSArray *) views
 {
-  return _arrangedSubviews;
+  NSMutableArray *views = [NSMutableArray arrayWithArray: _arrangedSubviews];
+
+  for (NSStackViewGravity gravity = NSStackViewGravityLeading;
+       gravity <= NSStackViewGravityTrailing; gravity++)
+    {
+      [views addObjectsFromArray: [self viewsInGravity: gravity]];
+    }
+  for (NSView *view in _detachedViews)
+    {
+      if ([views indexOfObjectIdenticalTo: view] == NSNotFound)
+        {
+          [views addObject: view];
+        }
+    }
+  return AUTORELEASE([views copy]);
 }
 
 // Encoding...

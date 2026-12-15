@@ -125,6 +125,9 @@ BOOL GSViewAcceptsDrag(NSView *v, id<NSDraggingInfo> dragInfo);
             source: (id)sourceObject
          slideBack: (BOOL)slideFlag;
 - (void) postDragEvent: (NSEvent*)event;
+- (void) _resetDragDestination;
+- (void) _prepareDragDestination;
+- (void) _finishDragDestination: (BOOL)accepted;
 @end
 
 @interface NSApplication (DockTilePrivate)
@@ -4921,6 +4924,10 @@ checkCursorRectanglesExited(NSView *theView,  NSEvent *theEvent, NSPoint lastPoi
                       GSPerformVoidDragSelector(_lastDragView,
                         @selector(draggingExited:), dragInfo);
                     }
+                  if ([dragInfo respondsToSelector: @selector(_resetDragDestination)])
+                    {
+                      [dragInfo _resetDragDestination];
+                    }
                   ASSIGN(_lastDragView, v);
                   _f.accepts_drag = GSViewAcceptsDrag(v, dragInfo);
                 }
@@ -4975,6 +4982,10 @@ checkCursorRectanglesExited(NSView *theView,  NSEvent *theEvent, NSPoint lastPoi
                   GSPerformVoidDragSelector(_lastDragView,
                     @selector(draggingExited:), dragInfo);
                 }
+              if ([dragInfo respondsToSelector: @selector(_resetDragDestination)])
+                {
+                  [dragInfo _resetDragDestination];
+                }
               _lastDragOperationMask = NSDragOperationNone;
               DESTROY(_lastDragView);
               break;
@@ -4990,15 +5001,27 @@ checkCursorRectanglesExited(NSView *theView,  NSEvent *theEvent, NSPoint lastPoi
                     @selector(prepareForDragOperation:), dragInfo, action);
                   if (action)
                     {
+                      if ([dragInfo respondsToSelector: @selector(_prepareDragDestination)])
+                        {
+                          [dragInfo _prepareDragDestination];
+                        }
                       action = NO;
                       GSPerformDragSelector(_lastDragView,
                         @selector(performDragOperation:), dragInfo, action);
                     }
-                  if (action)
-                    {
-                      GSPerformVoidDragSelector(_lastDragView,
-                        @selector(concludeDragOperation:), dragInfo);
-                    }
+                }
+              else
+                {
+                  action = NO;
+                }
+              if ([dragInfo respondsToSelector: @selector(_finishDragDestination:)])
+                {
+                  [dragInfo _finishDragDestination: action != NO];
+                }
+              if (action)
+                {
+                  GSPerformVoidDragSelector(_lastDragView,
+                    @selector(concludeDragOperation:), dragInfo);
                 }
               _lastDragOperationMask = NSDragOperationNone;
               DESTROY(_lastDragView);

@@ -1206,6 +1206,11 @@ withContentsOfURL: (NSURL *)url
   return YES;
 }
 
+- (void) unblockUserInteraction
+{
+  /* The save path runs synchronously and never suspends the main thread. */
+}
+
 - (BOOL) writeToURL: (NSURL *)url 
              ofType: (NSString *)type 
               error: (NSError **)error

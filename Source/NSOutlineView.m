@@ -594,27 +594,50 @@ static NSImage *unexpandable  = nil;
   return _outlineTableColumn;
 }
 
+- (NSInteger) _childIndexForItem: (id)item parent: (id *)parentOut
+{
+  NSMapEnumerator enumerator;
+  void *parent;
+  void *children;
+  NSInteger result = -1;
+
+  if (_itemDict == NULL || item == nil)
+    {
+      return -1;
+    }
+  enumerator = NSEnumerateMapTable(_itemDict);
+  while (NSNextMapEnumeratorPair(&enumerator, &parent, &children))
+    {
+      NSUInteger index = [(NSArray *)children indexOfObjectIdenticalTo: item];
+
+      if (index != NSNotFound)
+        {
+          result = (NSInteger)index;
+          if (parentOut != NULL)
+            {
+              *parentOut = (parent == [NSNull null]) ? nil : (id)parent;
+            }
+          break;
+        }
+    }
+  NSEndMapTableEnumeration(&enumerator);
+  return result;
+}
+
 /**
  * Returns the parent of the given item or nil if the item is not found.
  */
 - (id) parentForItem: (id)item
 {
-  NSArray *allKeys = NSAllMapTableKeys(_itemDict);
-  NSEnumerator *en = [allKeys objectEnumerator];
-  NSInteger index;
-  id parent;
+  id parent = nil;
 
-  while ((parent = [en nextObject]))
-    {
-      NSMutableArray *childArray = NSMapGet(_itemDict, parent);
+  [self _childIndexForItem: item parent: &parent];
+  return parent;
+}
 
-      if ((index = [childArray indexOfObjectIdenticalTo: item]) != NSNotFound)
-	{
-	  return (parent == [NSNull null]) ? (id)nil : (id)parent;
-	}
-    }
-
-  return nil;
+- (NSInteger) childIndexForItem: (id)item
+{
+  return [self _childIndexForItem: item parent: NULL];
 }
 
 /**

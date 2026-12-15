@@ -119,6 +119,13 @@ APPKIT_EXPORT_CLASS
 - (void) setArrangedSubviews: (NSArray *)arrangedSubviews;
 - (NSArray *) arrangedSubviews;
 
+/** All views managed by the stack, including detached views. */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (readonly, copy) NSArray *views;
+#else
+- (NSArray *) views;
+#endif
+
 - (void) setDetachedViews: (NSArray *)detachedViews;
 - (NSArray *) detachedViews;
 

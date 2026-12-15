@@ -38,6 +38,8 @@
 @class NSImage;
 @class NSURL;
 @class NSDraggingSession;
+@class NSDraggingItem, NSView;
+@class NSArray, NSDictionary;
 
 enum _NSDragOperation {
   NSDragOperationNone = 0,
@@ -60,6 +62,16 @@ enum
   NSDraggingContextOutsideApplication = 0,
   NSDraggingContextWithinApplication
 };
+
+typedef NSUInteger NSDraggingItemEnumerationOptions;
+enum
+{
+  NSDraggingItemEnumerationConcurrent = NSEnumerationConcurrent,
+  NSDraggingItemEnumerationClearNonenumeratedImages = (1UL << 16)
+};
+
+DEFINE_BLOCK_TYPE(GSDraggingItemEnumerationBlock, void, NSDraggingItem *,
+                  NSInteger, BOOL *);
 #endif
 
 @protocol NSDraggingInfo
@@ -84,6 +96,21 @@ enum
 // Sliding the Image
 //
 - (void)slideDraggedImageTo:(NSPoint)screenPoint;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+#if GS_HAS_DECLARED_PROPERTIES
+@property BOOL animatesToDestination;
+#else
+- (BOOL)animatesToDestination;
+- (void)setAnimatesToDestination:(BOOL)flag;
+#endif
+
+- (void)enumerateDraggingItemsWithOptions:(NSDraggingItemEnumerationOptions)options
+                                 forView:(NSView *)view
+                                 classes:(NSArray *)classes
+                           searchOptions:(NSDictionary *)searchOptions
+                              usingBlock:(GSDraggingItemEnumerationBlock)block;
+#endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_2, GS_API_LATEST)
 - (NSArray *)namesOfPromisedFilesDroppedAtDestination:(NSURL *)dropDestination;

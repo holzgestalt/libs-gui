@@ -74,6 +74,10 @@ APPKIT_EXPORT_CLASS
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
 - (id) parentForItem: (id)item;
 #endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
+/** Returns the index within the item's parent, or -1 if it is unknown. */
+- (NSInteger) childIndexForItem: (id)item;
+#endif
 - (void) reloadItem: (id)item;
 - (void) reloadItem: (id)item reloadChildren: (BOOL)reloadChildren;
 - (NSInteger) rowForItem: (id)item;

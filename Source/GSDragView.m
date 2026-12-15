@@ -31,13 +31,17 @@
    Boston, MA 02110-1301, USA.
 */
 
+#import <objc/runtime.h>
+#import <Foundation/NSArray.h>
 #import <Foundation/NSDebug.h>
 #import <Foundation/NSDictionary.h>
 #import <Foundation/NSThread.h>
+#import <Foundation/NSValue.h>
 
 #import "AppKit/NSApplication.h"
 #import "AppKit/NSCell.h"
 #import "AppKit/NSCursor.h"
+#import "AppKit/NSDraggingItem.h"
 #import "AppKit/NSEvent.h"
 #import "AppKit/NSGraphics.h"
 #import "AppKit/NSImage.h"
@@ -54,6 +58,9 @@
 
 #define SLIDE_TIME_STEP   .02   /* in seconds */
 #define SLIDE_NR_OF_STEPS 20  
+
+static char animatesToDestinationKey;
+static char destinationImageOriginKey;
 
 @interface GSRawWindow : NSWindow
 @end
@@ -217,6 +224,125 @@ static	GSDragView *sharedDragView = nil;
   return loc;
 }
 
+- (BOOL) animatesToDestination
+{
+  return [objc_getAssociatedObject(self, &animatesToDestinationKey) boolValue];
+}
+
+- (void) setAnimatesToDestination: (BOOL)flag
+{
+  objc_setAssociatedObject(self, &animatesToDestinationKey,
+    flag ? [NSNumber numberWithBool: YES] : nil, OBJC_ASSOCIATION_RETAIN);
+}
+
+- (void) _resetDragDestination
+{
+  [self setAnimatesToDestination: NO];
+  objc_setAssociatedObject(self, &destinationImageOriginKey, nil,
+    OBJC_ASSOCIATION_RETAIN);
+}
+
+- (void) enumerateDraggingItemsWithOptions: (NSDraggingItemEnumerationOptions)options
+                                   forView: (NSView *)view
+                                   classes: (NSArray *)classes
+                             searchOptions: (NSDictionary *)searchOptions
+                                usingBlock: (GSDraggingItemEnumerationBlock)block
+{
+  NSArray *objects;
+  NSImage *image;
+  NSWindow *viewWindow;
+  NSRect frame;
+  NSInteger index = 0;
+  BOOL stop = NO;
+
+  (void)options;
+  if (block == NULL)
+    {
+      return;
+    }
+
+  objects = [[self draggingPasteboard] readObjectsForClasses: classes
+                                                   options: searchOptions];
+  image = [self draggedImage];
+  frame.origin = [self draggedImageLocation];
+  frame.size = NSZeroSize;
+  viewWindow = [view window];
+  if (image != nil)
+    {
+      frame.size = [image size];
+    }
+  if (destWindow != nil)
+    {
+      frame = [destWindow convertRectToScreen: frame];
+    }
+  if (viewWindow != nil)
+    {
+      frame = [viewWindow convertRectFromScreen: frame];
+    }
+  if (view != nil)
+    {
+      frame = [view convertRect: frame fromView: nil];
+    }
+
+  /* The legacy backend has one image even when a file drop has several items. */
+  for (id object in objects)
+    {
+      NSDraggingItem *item = AUTORELEASE([[NSDraggingItem alloc]
+        initWithPasteboardWriter: object]);
+
+      [item setDraggingFrame: frame contents: index == 0 ? image : nil];
+      CALL_NON_NULL_BLOCK(block, item, index, &stop);
+      if (index == 0 && !NSEqualRects([item draggingFrame], frame))
+        {
+          NSRect target = [item draggingFrame];
+
+          if (view != nil)
+            {
+              target = [view convertRect: target toView: nil];
+            }
+          if (viewWindow != nil)
+            {
+              target = [viewWindow convertRectToScreen: target];
+            }
+          objc_setAssociatedObject(self, &destinationImageOriginKey,
+            [NSValue valueWithPoint: target.origin], OBJC_ASSOCIATION_RETAIN);
+        }
+      if (stop)
+        {
+          break;
+        }
+      index++;
+    }
+}
+
+- (void) _prepareDragDestination
+{
+  if (isDragging && !destExternal && ![self animatesToDestination])
+    {
+      [self _clearupWindow];
+    }
+}
+
+- (void) _finishDragDestination: (BOOL)accepted
+{
+  if (isDragging && !destExternal && [_window isVisible])
+    {
+      NSValue *origin = objc_getAssociatedObject(self, &destinationImageOriginKey);
+
+      if (accepted && [self animatesToDestination] && origin != nil)
+        {
+          NSPoint point = [origin pointValue];
+
+          point.x += offset.width;
+          point.y += offset.height;
+          [self _slideDraggedImageTo: point numberOfSteps: 8
+                              delay: SLIDE_TIME_STEP waitAfterSlide: NO];
+        }
+      [self _clearupWindow];
+    }
+  [self _resetDragDestination];
+}
+
 - (NSArray *) namesOfPromisedFilesDroppedAtDestination: (NSURL *)dropDestination
 {
   if ([dragSource respondsToSelector:
@@ -254,6 +380,7 @@ static	GSDragView *sharedDragView = nil;
 
   ASSIGN(dragPasteboard, pboard);
   ASSIGN(dragSource, sourceObject);
+  [self _resetDragDestination];
   dragSequence = [event timestamp];
   slideBack = slideFlag;
 
@@ -288,6 +415,7 @@ static	GSDragView *sharedDragView = nil;
   isDragging = YES;
   [self _handleDrag: event slidePoint: screenLocation];
   isDragging = NO;
+  [self _resetDragDestination];
   DESTROY(dragSource);
   DESTROY(dragPasteboard);
 }
@@ -652,21 +780,6 @@ static	GSDragView *sharedDragView = nil;
   if ((targetWindowRef != 0)
     && ((targetMask & dragMask & operationMask) != NSDragOperationNone))
     {
-      /* FIXME:
-       * We remove the dragged image from the screen before 
-       * sending the dnd drop event to the destination.
-       * This code should actually be rewritten, because
-       * the depositing of the drop consist of three steps
-       *  - prepareForDragOperation
-       *  - performDragOperation
-       *  - concludeDragOperation.
-       * The dragged image should be removed from the screen
-       * between the prepare and the perform operation.
-       * The three steps are now executed in the NSWindow class
-       * and the NSWindow class does not have access to
-       * the image.
-       */
-      [self _clearupWindow];
       [cursorBeforeDrag set];
       NSDebugLLog(@"NSDragging", @"sending dnd drop\n");
       if (!destExternal)
@@ -676,9 +789,15 @@ static	GSDragView *sharedDragView = nil;
                        position: dragPosition
 		                  timestamp: [theEvent timestamp]
                        toWindow: destWindow];
+          /* A disappearing destination may not have handled the drop. */
+          if ([_window isVisible])
+            {
+              [self _clearupWindow];
+            }
         }
       else
         {
+          [self _clearupWindow];
           [self sendExternalEvent: GSAppKitDraggingDrop
                            action: 0
 		                     position: dragPosition
