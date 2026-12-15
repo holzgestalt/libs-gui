@@ -88,6 +88,15 @@ APPKIT_EXPORT_CLASS
 @interface NSLayoutXAxisAnchor : NSLayoutAnchor
 
 - (NSLayoutDimension *) anchorWithOffsetToAnchor: (NSLayoutXAxisAnchor *)anchor;
+
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+- (NSLayoutConstraint *) constraintEqualToSystemSpacingAfterAnchor: (NSLayoutXAxisAnchor *)anchor
+                                                        multiplier: (CGFloat)multiplier;
+- (NSLayoutConstraint *) constraintGreaterThanOrEqualToSystemSpacingAfterAnchor: (NSLayoutXAxisAnchor *)anchor
+                                                                     multiplier: (CGFloat)multiplier;
+- (NSLayoutConstraint *) constraintLessThanOrEqualToSystemSpacingAfterAnchor: (NSLayoutXAxisAnchor *)anchor
+                                                                  multiplier: (CGFloat)multiplier;
+#endif
   
 @end
 
@@ -95,6 +104,15 @@ APPKIT_EXPORT_CLASS
 @interface NSLayoutYAxisAnchor : NSLayoutAnchor
 
 - (NSLayoutDimension *) anchorWithOffsetToAnchor: (NSLayoutYAxisAnchor *)anchor;
+
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+- (NSLayoutConstraint *) constraintEqualToSystemSpacingBelowAnchor: (NSLayoutYAxisAnchor *)anchor
+                                                        multiplier: (CGFloat)multiplier;
+- (NSLayoutConstraint *) constraintGreaterThanOrEqualToSystemSpacingBelowAnchor: (NSLayoutYAxisAnchor *)anchor
+                                                                     multiplier: (CGFloat)multiplier;
+- (NSLayoutConstraint *) constraintLessThanOrEqualToSystemSpacingBelowAnchor: (NSLayoutYAxisAnchor *)anchor
+                                                                  multiplier: (CGFloat)multiplier;
+#endif
   
 @end
 

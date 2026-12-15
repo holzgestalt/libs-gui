@@ -24,6 +24,9 @@
 #import "AppKit/NSView.h"
 #import "AppKit/NSLayoutConstraint.h"
 
+extern NSInteger const GS_DEFAULT_VIEW_SPACING;
+extern NSInteger const GS_DEFAULT_SUPERVIEW_SPACING;
+
 @interface GSAutoLayoutVFLParser : NSObject
 {
   NSDictionary *_views;

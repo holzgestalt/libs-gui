@@ -7,6 +7,7 @@
 #import <AppKit/NSView.h>
 #import <AppKit/NSLayoutAnchor.h>
 #import <AppKit/NSLayoutConstraint.h>
+#import <AppKit/NSLayoutGuide.h>
 
 int main(int argc, const char **argv)
 {
@@ -55,6 +56,54 @@ int main(int argc, const char **argv)
   PASS([lead secondAttribute] == NSLayoutAttributeLeading,
        "leading constraint secondAttribute is Leading");
   PASS([lead constant] == 8.0, "leading constraint constant is 8");
+
+  NSView *container = AUTORELEASE([[NSView alloc] initWithFrame: NSZeroRect]);
+  [container addSubview: v];
+  [container addSubview: v2];
+
+  NSLayoutXAxisAnchor *leading = [v leadingAnchor];
+  NSLayoutXAxisAnchor *trailing = [v2 trailingAnchor];
+  NSLayoutYAxisAnchor *top = [v topAnchor];
+  NSLayoutYAxisAnchor *bottom = [v2 bottomAnchor];
+  NSLayoutConstraint *horizontal[] = {
+    [leading constraintEqualToSystemSpacingAfterAnchor: trailing multiplier: 1.5],
+    [leading constraintGreaterThanOrEqualToSystemSpacingAfterAnchor: trailing multiplier: 1.5],
+    [leading constraintLessThanOrEqualToSystemSpacingAfterAnchor: trailing multiplier: 1.5]
+  };
+  NSLayoutConstraint *vertical[] = {
+    [top constraintEqualToSystemSpacingBelowAnchor: bottom multiplier: 1.5],
+    [top constraintGreaterThanOrEqualToSystemSpacingBelowAnchor: bottom multiplier: 1.5],
+    [top constraintLessThanOrEqualToSystemSpacingBelowAnchor: bottom multiplier: 1.5]
+  };
+  NSLayoutRelation relations[] = { NSLayoutRelationEqual,
+    NSLayoutRelationGreaterThanOrEqual, NSLayoutRelationLessThanOrEqual };
+  for (NSUInteger i = 0; i < sizeof(relations) / sizeof(relations[0]); i++)
+    {
+      NSLayoutConstraint *x = horizontal[i];
+      NSLayoutConstraint *y = vertical[i];
+
+      PASS([x firstItem] == v && [x secondItem] == v2
+           && [x firstAttribute] == NSLayoutAttributeLeading
+           && [x secondAttribute] == NSLayoutAttributeTrailing
+           && [x relation] == relations[i] && [x multiplier] == 1.0
+           && [x constant] == 12.0 && ![x isActive],
+           "horizontal system spacing scales the gap and preserves the relation");
+      PASS([y firstItem] == v && [y secondItem] == v2
+           && [y firstAttribute] == NSLayoutAttributeTop
+           && [y secondAttribute] == NSLayoutAttributeBottom
+           && [y relation] == relations[i] && [y multiplier] == 1.0
+           && [y constant] == 12.0 && ![y isActive],
+           "vertical system spacing scales the downward gap and preserves the relation");
+    }
+
+  NSLayoutGuide *guide = AUTORELEASE([[NSLayoutGuide alloc] init]);
+  [container addLayoutGuide: guide];
+  PASS([[leading constraintEqualToSystemSpacingAfterAnchor: [container leadingAnchor]
+                                                multiplier: 0.5] constant] == 10.0,
+       "matching superview edges use the container inset");
+  PASS([[top constraintEqualToSystemSpacingBelowAnchor: [guide topAnchor]
+                                            multiplier: 1.0] constant] == 20.0,
+       "a layout guide supplies the container inset through its owning view");
 
   END_SET("NSView layout anchors")
 

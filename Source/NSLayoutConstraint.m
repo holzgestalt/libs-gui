@@ -43,6 +43,7 @@
 #import "GSFastEnumeration.h"
 #import "GSAutoLayoutVFLParser.h"
 #import "GSAutoLayoutEngine.h"
+#import "GSAutoLayoutAnchorPrivate.h"
 
 NSDictionary *
 _NSDictionaryOfVariableBindings(NSString *keys, id firstValue, ...)
@@ -289,6 +290,28 @@ static NSMapTable *installedContainers = nil;
       return [item owningView];
     }
   return nil;
+}
+
+CGFloat
+GSSystemSpacingBetweenAnchors(NSLayoutAnchor *first, NSLayoutAnchor *second)
+{
+  NSLayoutAttribute attribute = [first attribute];
+
+  /* Match the Visual Format inset when the anchors share a container edge. */
+  if (attribute == [second attribute]
+      && attribute >= NSLayoutAttributeLeft && attribute <= NSLayoutAttributeTrailing)
+    {
+      NSView *firstView = [NSLayoutConstraint _viewForLayoutItem: [first item]];
+      NSView *secondView = [NSLayoutConstraint _viewForLayoutItem: [second item]];
+
+      if (firstView != nil && secondView != nil
+          && (firstView == secondView || [firstView superview] == secondView
+              || [secondView superview] == firstView))
+        {
+          return GS_DEFAULT_SUPERVIEW_SPACING;
+        }
+    }
+  return GS_DEFAULT_VIEW_SPACING;
 }
 
 // The view that owns a constraint is the nearest ancestor shared by its two

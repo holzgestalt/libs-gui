@@ -291,6 +291,27 @@
   return nil;
 }
 
+- (NSLayoutConstraint *) constraintEqualToSystemSpacingAfterAnchor: (NSLayoutXAxisAnchor *)anchor
+                                                        multiplier: (CGFloat)multiplier
+{
+  return [self constraintEqualToAnchor: anchor
+                              constant: multiplier * GSSystemSpacingBetweenAnchors(self, anchor)];
+}
+
+- (NSLayoutConstraint *) constraintGreaterThanOrEqualToSystemSpacingAfterAnchor: (NSLayoutXAxisAnchor *)anchor
+                                                                     multiplier: (CGFloat)multiplier
+{
+  return [self constraintGreaterThanOrEqualToAnchor: anchor
+                                           constant: multiplier * GSSystemSpacingBetweenAnchors(self, anchor)];
+}
+
+- (NSLayoutConstraint *) constraintLessThanOrEqualToSystemSpacingAfterAnchor: (NSLayoutXAxisAnchor *)anchor
+                                                                  multiplier: (CGFloat)multiplier
+{
+  return [self constraintLessThanOrEqualToAnchor: anchor
+                                        constant: multiplier * GSSystemSpacingBetweenAnchors(self, anchor)];
+}
+
 @end
 
 @implementation NSLayoutYAxisAnchor
@@ -298,6 +319,27 @@
 - (NSLayoutDimension *) anchorWithOffsetToAnchor: (NSLayoutYAxisAnchor *)anchor
 {
   return nil;
+}
+
+- (NSLayoutConstraint *) constraintEqualToSystemSpacingBelowAnchor: (NSLayoutYAxisAnchor *)anchor
+                                                        multiplier: (CGFloat)multiplier
+{
+  return [self constraintEqualToAnchor: anchor
+                              constant: multiplier * GSSystemSpacingBetweenAnchors(self, anchor)];
+}
+
+- (NSLayoutConstraint *) constraintGreaterThanOrEqualToSystemSpacingBelowAnchor: (NSLayoutYAxisAnchor *)anchor
+                                                                     multiplier: (CGFloat)multiplier
+{
+  return [self constraintGreaterThanOrEqualToAnchor: anchor
+                                           constant: multiplier * GSSystemSpacingBetweenAnchors(self, anchor)];
+}
+
+- (NSLayoutConstraint *) constraintLessThanOrEqualToSystemSpacingBelowAnchor: (NSLayoutYAxisAnchor *)anchor
+                                                                  multiplier: (CGFloat)multiplier
+{
+  return [self constraintLessThanOrEqualToAnchor: anchor
+                                        constant: multiplier * GSSystemSpacingBetweenAnchors(self, anchor)];
 }
   
 @end

@@ -40,4 +40,7 @@
 
 @end
 
+CGFloat GSSystemSpacingBetweenAnchors(NSLayoutAnchor *first,
+                                      NSLayoutAnchor *second);
+
 #endif /* _GSAutoLayoutAnchorPrivate_h_GNUSTEP_GUI_INCLUDE */
