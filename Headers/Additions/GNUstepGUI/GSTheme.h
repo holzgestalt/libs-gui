@@ -233,6 +233,7 @@
 #import <AppKit/NSSegmentedControl.h>
 // For tab view type 
 #import <AppKit/NSTabView.h>
+#import <AppKit/NSToolbar.h>
 #import <AppKit/NSPrintPanel.h>
 #import <AppKit/NSPageLayout.h>
 // For window decorator protocol
@@ -1002,6 +1003,8 @@ APPKIT_EXPORT_CLASS
  */
 - (NSColor *) toolbarBackgroundColor;
 - (NSColor *) toolbarBorderColor;
+/** Base size of an icon-and-label toolbar item before borders and content. */
+- (NSSize) toolbarItemSizeForSizeMode: (NSToolbarSizeMode)mode;
 - (void) drawToolbarRect: (NSRect)aRect
                    frame: (NSRect)viewFrame
               borderMask: (unsigned int)borderMask;

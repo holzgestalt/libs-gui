@@ -1258,6 +1258,11 @@ typedef	struct {
   return [[self infoDictionary] objectForKey: @"GSThemeVersion"];
 }
 
+- (NSSize) toolbarItemSizeForSizeMode: (NSToolbarSizeMode)mode
+{
+  return mode == NSToolbarSizeModeSmall ? NSMakeSize(50, 50) : NSMakeSize(60, 60);
+}
+
 - (NSString *) license
 {
   return [[self infoDictionary] objectForKey: @"GSThemeLicense"];

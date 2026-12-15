@@ -50,6 +50,7 @@
 #import "AppKit/NSToolbar.h"
 #import "AppKit/NSView.h"
 #import "AppKit/NSLayoutConstraint.h"
+#import "GNUstepGUI/GSTheme.h"
 #import "GNUstepGUI/GSToolbarView.h"
 #import "AppKit/NSToolbarItem.h"
 
@@ -88,18 +89,6 @@ GSToolbarConstrainedSize(NSView *view, NSSize size)
  * in accordance with the item identifier.
  */
  
-typedef enum {
-  ItemBackViewDefaultHeight = 60,
-  ItemBackViewRegularHeight = 60,
-  ItemBackViewSmallHeight = 50
-} ItemBackViewHeight;
-
-typedef enum {
-  ItemBackViewDefaultWidth = 60,
-  ItemBackViewRegularWidth = 60,
-  ItemBackViewSmallWidth = 50
-} ItemBackViewWidth;
-
 static const int ItemBackViewX = 0;
 static const int ItemBackViewY = 0;
 static const int InsetItemViewX = 10;
@@ -148,8 +137,9 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
 - (id) initWithToolbarItem: (NSToolbarItem *)toolbarItem
 { 
   // Frame will be reset by the layout method
+  NSSize size = [[GSTheme theme] toolbarItemSizeForSizeMode: NSToolbarSizeModeDefault];
   self = [super initWithFrame: NSMakeRect(ItemBackViewX, ItemBackViewY,
-    ItemBackViewDefaultWidth, ItemBackViewDefaultHeight)]; 
+                                         size.width, size.height)];
   
   if (self != nil)
     {
@@ -175,40 +165,18 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
  
 - (void) layout
 {
-  float textWidth, layoutedWidth = -1, layoutedHeight = -1;
-  NSFont *font;
-  unsigned int borderMask = [[[_toolbarItem toolbar] _toolbarView] borderMask];
+  NSToolbar *toolbar = [_toolbarItem toolbar];
+  NSToolbarSizeMode mode = [toolbar sizeMode];
+  NSSize size = [[GSTheme theme] toolbarItemSizeForSizeMode: mode];
+  float textWidth, layoutedWidth = size.width, layoutedHeight = size.height;
+  BOOL small = mode == NSToolbarSizeModeSmall;
+  NSFont *font = small ? SmallFont : NormalFont;
+  unsigned int borderMask = [[toolbar _toolbarView] borderMask];
   NSSize labelSize = NSZeroSize;
 
-  font = NormalFont;
-  
-  // Adjust the layout in accordance with NSToolbarSizeMode
-  switch ([[_toolbarItem toolbar] sizeMode])
-    {
-      case NSToolbarSizeModeDefault:
-        layoutedWidth = ItemBackViewDefaultWidth;
-        layoutedHeight = ItemBackViewDefaultHeight;
-        [[_toolbarItem image] setSize: NSMakeSize(32, 32)];
-        break;
-      case NSToolbarSizeModeRegular:
-        layoutedWidth = ItemBackViewRegularWidth;
-        layoutedHeight = ItemBackViewRegularHeight;
-        [[_toolbarItem image] setSize: NSMakeSize(32, 32)];
-        break;
-      case NSToolbarSizeModeSmall:
-        layoutedWidth = ItemBackViewSmallWidth;
-        layoutedHeight = ItemBackViewSmallHeight;
-        /* Not use [self image] here because it can return nil, when image 
-           position is set to NSNoImage. Even if NSToolbarDisplayModeTextOnly 
-           is not true anymore -setImagePosition: is only called below, then 
-           [self image] can still returns nil. */
-        [[_toolbarItem image] setSize: NSMakeSize(24, 24)];
-        font = SmallFont;
-        break;
-      default:
-        NSLog(@"Invalid NSToolbarSizeMode"); // Invalid
-    }
-    
+  // The button may still hide its image from a previous label-only layout.
+  CGFloat imageSize = small ? 24 : 32;
+  [[_toolbarItem image] setSize: NSMakeSize(imageSize, imageSize)];
   [self setFont: font];
   
   // Adjust the layout in accordance with the border
@@ -239,12 +207,12 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
   }
       
   textWidth = labelSize.width + 2 * InsetItemTextX;
-  if ([[_toolbarItem toolbar] displayMode] != NSToolbarDisplayModeIconOnly 
-    && layoutedWidth != -1 && textWidth > layoutedWidth) 
+  if ([toolbar displayMode] != NSToolbarDisplayModeIconOnly
+      && textWidth > layoutedWidth)
      layoutedWidth = textWidth;
      
   // Adjust the layout in accordance with NSToolbarDisplayMode
-  switch ([[_toolbarItem toolbar] displayMode])
+  switch ([toolbar displayMode])
     {
       case NSToolbarDisplayModeDefault:
         [self setImagePosition: NSImageAbove];
@@ -526,8 +494,9 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
 
 - (id) initWithToolbarItem: (NSToolbarItem *)toolbarItem
 {  
-  self = [super initWithFrame: NSMakeRect(ItemBackViewX, ItemBackViewY, 
-    ItemBackViewDefaultWidth, ItemBackViewDefaultHeight)];
+  NSSize size = [[GSTheme theme] toolbarItemSizeForSizeMode: NSToolbarSizeModeDefault];
+  self = [super initWithFrame: NSMakeRect(ItemBackViewX, ItemBackViewY,
+                                         size.width, size.height)];
   // Frame will be reset by the layout method
   
   if (self != nil)
@@ -622,12 +591,14 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
 - (void) layout
 {
   NSView *view = [_toolbarItem view];
-  float textWidth, layoutedWidth = -1, layoutedHeight = -1;
-  NSFont *font;
-  unsigned int borderMask = [[[_toolbarItem toolbar] _toolbarView] borderMask];
+  NSToolbar *toolbar = [_toolbarItem toolbar];
+  NSToolbarSizeMode mode = [toolbar sizeMode];
+  NSSize size = [[GSTheme theme] toolbarItemSizeForSizeMode: mode];
+  float textWidth, layoutedWidth = size.width, layoutedHeight = size.height;
+  BOOL small = mode == NSToolbarSizeModeSmall;
+  NSFont *font = small ? SmallFont : NormalFont;
+  unsigned int borderMask = [[toolbar _toolbarView] borderMask];
   NSSize labelSize = NSZeroSize;
-  
-  font = NormalFont;
   
   [view setFrameSize: GSToolbarConstrainedSize(view, [view frame].size)];
   if ([view superview] == nil) // Show the view to eventually hide it later
@@ -648,32 +619,9 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
       [view setFrameSize: GSToolbarConstrainedSize(view, newSize)];
     }
 
-  // Adjust the layout in accordance with NSToolbarSizeMode
-  switch ([[_toolbarItem toolbar] sizeMode])
-    {
-      case NSToolbarSizeModeDefault:
-        layoutedWidth = ItemBackViewDefaultWidth;
-        layoutedHeight = ItemBackViewDefaultHeight;
-        if ([view frame].size.height > 32)
-          [view removeFromSuperview];
-        break;
-      case NSToolbarSizeModeRegular:
-        layoutedWidth = ItemBackViewRegularWidth;
-        layoutedHeight = ItemBackViewRegularHeight;
-        if ([view frame].size.height > 32)
-          [view removeFromSuperview];
-        break;
-      case NSToolbarSizeModeSmall:
-        layoutedWidth = ItemBackViewSmallWidth;
-        layoutedHeight = ItemBackViewSmallHeight;
-        font = SmallFont;
-        if ([view frame].size.height > 24)
-          [view removeFromSuperview];
-        break;
-      default:
-        NSLog(@"Invalid NSToolbarSizeMode"); // Invalid
-    } 
-    
+  if (NSHeight([view frame]) > (small ? 24 : 32))
+    [view removeFromSuperview];
+
   _font = font;
 
   // Adjust the layout in accordance with the border
@@ -713,7 +661,7 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
   _showLabel = YES; 
    
   // Adjust the layout in accordance with NSToolbarDisplayMode
-  switch ([[_toolbarItem toolbar] displayMode])
+  switch ([toolbar displayMode])
     {
       case NSToolbarDisplayModeDefault:
         break; // Nothing to do
@@ -968,7 +916,8 @@ NSString *GSMovableToolbarItemPboardType = @"GSMovableToolbarItemPboardType";
      (48 * 48) not resized. */
    [self setPaletteLabel: _(@"Separator")];
   
-  [[self _backView] setFrameSize: NSMakeSize(30, ItemBackViewDefaultHeight)];
+  NSView *backView = [self _backView];
+  [backView setFrameSize: NSMakeSize(30, NSHeight([backView frame]))];
   
   return self;
 }
