@@ -115,6 +115,16 @@ APPKIT_EXPORT_CLASS
  */
 - (void)setEnabled:(BOOL)flag;
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
+/** Whether the control is highlighted. */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isHighlighted) BOOL highlighted;
+#else
+- (BOOL)isHighlighted;
+- (void)setHighlighted:(BOOL)flag;
+#endif
+#endif
+
 //
 // Identifying the Selected Cell
 //

@@ -30,6 +30,7 @@
 
 #include "config.h"
 
+#import <objc/runtime.h>
 #import <Foundation/NSDebug.h>
 #import <Foundation/NSException.h>
 #import <Foundation/NSKeyValueCoding.h>
@@ -59,6 +60,7 @@ static Class usedCellClass;
 static Class cellClass;
 static Class actionCellClass;
 static NSNotificationCenter *nc;
+static char celllessHighlightKey;
 
 /**<p>TODO Description</p>
  */
@@ -145,6 +147,11 @@ static NSNotificationCenter *nc;
 		format: @"attempt to set non-cell object for control cell"];
 
   [self invalidateIntrinsicContentSize];
+  if (_cell != aCell)
+    {
+      objc_setAssociatedObject(self, &celllessHighlightKey, nil,
+                               OBJC_ASSOCIATION_RETAIN);
+    }
   ASSIGN(_cell, aCell);
 }
 
@@ -171,6 +178,38 @@ static NSNotificationCenter *nc;
   if (!flag)
     [self abortEditing];
 
+  [self setNeedsDisplay: YES];
+}
+
+- (BOOL) isHighlighted
+{
+  NSCell *cell = [self cell];
+
+  if (cell != nil)
+    {
+      return [cell isHighlighted];
+    }
+  return [objc_getAssociatedObject(self, &celllessHighlightKey) boolValue];
+}
+
+- (void) setHighlighted: (BOOL)flag
+{
+  NSCell *cell = [self cell];
+
+  flag = flag ? YES : NO;
+  if ([self isHighlighted] == flag)
+    {
+      return;
+    }
+  if (cell != nil)
+    {
+      [cell setHighlighted: flag];
+    }
+  else
+    {
+      objc_setAssociatedObject(self, &celllessHighlightKey,
+        flag ? [NSNumber numberWithBool: YES] : nil, OBJC_ASSOCIATION_RETAIN);
+    }
   [self setNeedsDisplay: YES];
 }
 
