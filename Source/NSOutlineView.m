@@ -145,6 +145,8 @@ static NSImage *unexpandable  = nil;
 @end
 
 @interface NSTableView (Private)
+- (BOOL) _setNativeDropFeedback: (GSNativeTableDropFeedback)feedback
+                          atRow: (NSInteger)row;
 - (void) _updateRowViewSelection;
 - (NSView *) _renderedViewForPath: (NSIndexPath *)path;
 - (void) _setRenderedView: (NSView *)view forPath: (NSIndexPath *)path;
@@ -1132,11 +1134,13 @@ static NSImage *unexpandable  = nil;
   dragOperation = NSDragOperationCopy;
   oldDraggingRect = NSMakeRect(0.,0., 0., 0.);
   oldShowsDropIndicator = NO;
+  [self _setNativeDropFeedback: GSNativeTableDropFeedbackNone atRow: -1];
   return NSDragOperationCopy;
 }
 
 - (void) draggingExited: (id <NSDraggingInfo>) sender
 {
+  [self _setNativeDropFeedback: GSNativeTableDropFeedbackNone atRow: -1];
   [self setNeedsDisplayInRect: oldDraggingRect];
   oldDraggingRect = NSZeroRect;
   [self _autoCollapse];
@@ -1262,6 +1266,51 @@ static NSImage *unexpandable  = nil;
 
   [[NSColor darkGrayColor] set];
   NSFrameRectWithWidth(newRect, 2.0);
+}
+
+- (BOOL) _drawNativeDropFeedbackForItem: (id)item
+                            childIndex: (NSInteger)index
+                           proposedRow: (NSInteger)row
+{
+  if (index != NSOutlineViewDropOnItemIndex)
+    {
+      NSArray *children = NSMapGet(_itemDict, item != nil ? item : [NSNull null]);
+      NSUInteger count = [children count];
+
+      if (index >= 0 && (NSUInteger)index < count)
+        {
+          NSInteger childRow = [self rowForItem: [children objectAtIndex: index]];
+
+          if (childRow >= 0)
+            {
+              row = childRow;
+            }
+        }
+      else if (count != 0 && (NSUInteger)index == count)
+        {
+          id lastChild = [children lastObject];
+          NSInteger lastRow = [self rowForItem: lastChild];
+
+          if (lastRow >= 0)
+            {
+              NSInteger level = [self levelForItem: lastChild];
+
+              row = lastRow + 1;
+              while (row < _numberOfRows && [self levelForRow: row] > level)
+                {
+                  row++;
+                }
+            }
+        }
+      return [self _setNativeDropFeedback: GSNativeTableDropFeedbackBeforeRow
+                                     atRow: row];
+    }
+  if (item != nil)
+    {
+      return [self _setNativeDropFeedback: GSNativeTableDropFeedbackOnRow
+                                     atRow: [self rowForItem: item]];
+    }
+  return [self _setNativeDropFeedback: GSNativeTableDropFeedbackOnTable atRow: -1];
 }
 
 /* Returns the row whose item is the parent that owns the child at the given row.
@@ -1475,7 +1524,13 @@ Also returns the child index relative to this parent. */
           oldDraggingRect = NSZeroRect;
 	  [self displayIfNeeded];
 
-	  if (showsDropIndicator)
+	  if (!showsDropIndicator)
+	    {
+	      [self _setNativeDropFeedback: GSNativeTableDropFeedbackNone atRow: -1];
+	    }
+	  else if (![self _drawNativeDropFeedbackForItem: currentDropItem
+	                                     childIndex: currentDropIndex
+	                                    proposedRow: row])
 	    {
               [self lockFocus];
 	      if (currentDropIndex != NSOutlineViewDropOnItemIndex)
@@ -1545,6 +1600,7 @@ Also returns the child index relative to this parent. */
 
 - (BOOL) prepareForDragOperation: (id<NSDraggingInfo>)sender
 {
+  [self _setNativeDropFeedback: GSNativeTableDropFeedbackNone atRow: -1];
   [self setNeedsDisplayInRect: oldDraggingRect];
   oldDraggingRect = NSZeroRect;
   [self displayIfNeeded];

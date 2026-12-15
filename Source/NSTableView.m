@@ -2027,6 +2027,8 @@ static void computeNewSelection
 @end
 
 @interface NSTableView (TableViewInternalPrivate)
+- (BOOL) _setNativeDropFeedback: (GSNativeTableDropFeedback)feedback
+                          atRow: (NSInteger)row;
 - (void) _setSelectingColumns: (BOOL)flag;
 - (BOOL) _editNextEditableCellAfterRow: (NSInteger)row
 				column: (NSInteger)column;
@@ -2790,6 +2792,11 @@ static void computeNewSelection
       if (style == NSTableViewDraggingDestinationFeedbackStyleNone
           || previous == NSTableViewDraggingDestinationFeedbackStyleNone)
         {
+          if (style == NSTableViewDraggingDestinationFeedbackStyleNone)
+            {
+              [self _setNativeDropFeedback: GSNativeTableDropFeedbackNone
+                                     atRow: -1];
+            }
           [self setNeedsDisplay: YES];
         }
     }
@@ -6545,11 +6552,24 @@ This method is deprecated, use -columnIndexesInRect:. */
   lastQuarterPosition = -1;
   oldDraggingRect = NSMakeRect(0.,0., 0., 0.);
   oldShowsDropIndicator = NO;
+  [self _setNativeDropFeedback: GSNativeTableDropFeedbackNone atRow: -1];
   currentDragOperation = NSDragOperationEvery;
   return currentDragOperation;
 }
 
-- (void) _eraseDropIndicator
+- (BOOL) _setNativeDropFeedback: (GSNativeTableDropFeedback)feedback
+                          atRow: (NSInteger)row
+{
+  id<GSNativeTableView> peer = _nativeTableView;
+
+  if ([peer respondsToSelector: @selector(setDropFeedback:atRow:)])
+    {
+      return [peer setDropFeedback: feedback atRow: row];
+    }
+  return NO;
+}
+
+- (void) _eraseAppKitDropIndicator
 {
   if (!NSIsEmptyRect(oldDraggingRect))
     {
@@ -6557,6 +6577,12 @@ This method is deprecated, use -columnIndexesInRect:. */
       oldDraggingRect = NSZeroRect;
       [self displayIfNeeded];
     }
+}
+
+- (void) _eraseDropIndicator
+{
+  [self _setNativeDropFeedback: GSNativeTableDropFeedbackNone atRow: -1];
+  [self _eraseAppKitDropIndicator];
 }
 
 - (void) draggingExited: (id <NSDraggingInfo>) sender
@@ -6567,8 +6593,25 @@ This method is deprecated, use -columnIndexesInRect:. */
 - (void) _drawDropIndicator
 {
   NSRect newRect = NSZeroRect;
+  GSNativeTableDropFeedback feedback;
 
-  [self _eraseDropIndicator];
+  if (currentDropRow == -1)
+    {
+      feedback = GSNativeTableDropFeedbackOnTable;
+    }
+  else if (currentDropOperation == NSTableViewDropAbove)
+    {
+      feedback = GSNativeTableDropFeedbackBeforeRow;
+    }
+  else
+    {
+      feedback = GSNativeTableDropFeedbackOnRow;
+    }
+  [self _eraseAppKitDropIndicator];
+  if ([self _setNativeDropFeedback: feedback atRow: currentDropRow])
+    {
+      return;
+    }
   [self lockFocus];
 
   [[NSColor darkGrayColor] set];

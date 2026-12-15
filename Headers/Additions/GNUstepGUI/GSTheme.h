@@ -266,6 +266,14 @@
 @class GSDrawTiles;
 @class GSTitleView;
 
+typedef NS_ENUM(NSInteger, GSNativeTableDropFeedback)
+{
+  GSNativeTableDropFeedbackNone,
+  GSNativeTableDropFeedbackOnTable,
+  GSNativeTableDropFeedbackOnRow,
+  GSNativeTableDropFeedbackBeforeRow
+};
+
 @protocol GSNativeTableView <NSObject>
 - (BOOL) update;
 - (void) reloadData;
@@ -276,6 +284,10 @@
  * Return YES when the peer can keep its widgets/model for this transition.
  * Moving to another native window still requires recreating the peer. */
 - (BOOL) preservesPeerForWindow: (NSWindow *)window;
+/* Return YES when the peer handles the indicator. For BeforeRow, a row
+ * equal to the row count means an insertion after the last row. */
+- (BOOL) setDropFeedback: (GSNativeTableDropFeedback)feedback
+                  atRow: (NSInteger)row;
 @end
 
 APPKIT_EXPORT	NSString	*GSSwitch;
