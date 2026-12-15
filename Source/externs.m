@@ -39,6 +39,7 @@
 #import "AppKit/NSTextFinder.h"
 #import "AppKit/NSCollectionView.h"
 #import "AppKit/NSDraggingItem.h"
+#import "AppKit/NSOutlineView.h"
 
 // Global strings
 APPKIT_DECLARE APPKIT_DECLARE NSString *NSModalPanelRunLoopMode = @"NSModalPanelRunLoopMode";
@@ -471,7 +472,10 @@ APPKIT_DECLARE NSString *NSTableViewColumnDidMoveNotification = @"NSTableViewCol
 APPKIT_DECLARE NSString *NSTableViewColumnDidResizeNotification = @"NSTableViewColumnDidResizeNotification";
 APPKIT_DECLARE NSString *NSTableViewSelectionIsChangingNotification = @"NSTableViewSelectionIsChangingNotification";
 
-// NSOutlineView notifications
+// NSOutlineView button identifiers and notifications
+APPKIT_DECLARE NSUserInterfaceItemIdentifier const NSOutlineViewDisclosureButtonKey = @"NSOutlineViewDisclosureButtonKey";
+APPKIT_DECLARE NSUserInterfaceItemIdentifier const NSOutlineViewShowHideButtonKey = @"NSOutlineViewShowHideButtonKey";
+
 APPKIT_DECLARE NSString *NSOutlineViewSelectionDidChangeNotification = @"NSOutlineViewSelectionDidChangeNotification";
 APPKIT_DECLARE NSString *NSOutlineViewColumnDidMoveNotification = @"NSOutlineViewColumnDidMoveNotification";
 APPKIT_DECLARE NSString *NSOutlineViewColumnDidResizeNotification = @"NSOutlineViewColumnDidResizeNotification";

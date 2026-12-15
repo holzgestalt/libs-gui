@@ -187,6 +187,15 @@ enum {
   NSOutlineViewDropOnItemIndex = -1
 };
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_9, GS_API_LATEST)
+/** The identifier for an outline view's disclosure triangle. */
+APPKIT_EXPORT NSUserInterfaceItemIdentifier const NSOutlineViewDisclosureButtonKey
+  NS_SWIFT_NAME(NSOutlineView.disclosureButtonIdentifier);
+/** The identifier for a source list's Show/Hide button. */
+APPKIT_EXPORT NSUserInterfaceItemIdentifier const NSOutlineViewShowHideButtonKey
+  NS_SWIFT_NAME(NSOutlineView.showHideButtonIdentifier);
+#endif
+
 /*
  * Notifications
  */
