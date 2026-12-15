@@ -32,6 +32,9 @@
    Boston, MA 02110-1301, USA.
 */
 
+#import <objc/runtime.h>
+#include <math.h>
+
 #import <Foundation/NSArray.h>
 #import <Foundation/NSCoder.h>
 #import <Foundation/NSDecimalNumber.h>
@@ -54,10 +57,13 @@
 #import "AppKit/NSGraphics.h"
 #import "AppKit/NSImage.h"
 #import "AppKit/NSSplitView.h"
+#import "AppKit/NSSplitViewController.h"
+#import "AppKit/NSSplitViewItem.h"
 #import "AppKit/NSWindow.h"
 #import "GSGuiPrivate.h"
 
 static NSNotificationCenter *nc = nil;
+static char holdingPrioritiesKey;
 
 /* Required dimensions on a frame-managed pane also constrain the divider.
    Enforce these before setting any frame, so a restored collapsed proportion
@@ -86,7 +92,7 @@ static CGFloat constrainedPaneSize(NSView *view, BOOL vertical, CGFloat proposed
 
 + (void) initialize
 {
-  [self setVersion: 1];
+  [self setVersion: 2];
   nc = [NSNotificationCenter defaultCenter];
 }
 
@@ -109,6 +115,85 @@ static CGFloat constrainedPaneSize(NSView *view, BOOL vertical, CGFloat proposed
       _is_pane_splitter = YES;
     }
   return self;
+}
+
+- (NSSplitViewController *) _managingSplitViewController
+{
+  if ([_delegate isKindOfClass: [NSSplitViewController class]]
+      && [_delegate isViewLoaded] && [_delegate splitView] == self)
+    {
+      return _delegate;
+    }
+  return nil;
+}
+
+- (NSLayoutPriority) holdingPriorityForSubviewAtIndex: (NSInteger)subviewIndex
+{
+  NSArray *subviews = [self subviews];
+  NSNumber *priority;
+
+  if (subviewIndex < 0 || (NSUInteger)subviewIndex >= [subviews count])
+    {
+      return NSLayoutPriorityDefaultLow;
+    }
+
+  NSSplitViewController *controller = [self _managingSplitViewController];
+  if (controller != nil)
+    {
+      NSView *pane = [subviews objectAtIndex: subviewIndex];
+      for (NSSplitViewItem *item in [controller splitViewItems])
+        {
+          NSViewController *viewController = [item viewController];
+          if ([viewController isViewLoaded] && [viewController view] == pane)
+            {
+              NSLayoutPriority holdingPriority = [item holdingPriority];
+              return holdingPriority > 0
+                ? holdingPriority : NSLayoutPriorityDefaultLow;
+            }
+        }
+    }
+
+  priority = [objc_getAssociatedObject(self, &holdingPrioritiesKey)
+    objectForKey: [NSNumber numberWithInteger: subviewIndex]];
+  return [priority isKindOfClass: [NSNumber class]] && [priority floatValue] > 0
+    ? [priority floatValue] : NSLayoutPriorityDefaultLow;
+}
+
+- (void) setHoldingPriority: (NSLayoutPriority)priority
+          forSubviewAtIndex: (NSInteger)subviewIndex
+{
+  NSMutableDictionary *priorities;
+  NSNumber *key;
+
+  if (!(priority > 0))
+    {
+      [NSException raise: NSInternalInconsistencyException
+                  format: @"The holding priority must be greater than zero"];
+    }
+  if (subviewIndex < 0 || (NSUInteger)subviewIndex >= [[self subviews] count])
+    {
+      return;
+    }
+  if ([self _managingSplitViewController] != nil)
+    {
+      [NSException raise: NSInternalInconsistencyException
+                  format: @"Set the holding priority on the split view item"];
+    }
+
+  priorities = objc_getAssociatedObject(self, &holdingPrioritiesKey);
+  key = [NSNumber numberWithInteger: subviewIndex];
+  if (priority == NSLayoutPriorityDefaultLow)
+    {
+      [priorities removeObjectForKey: key];
+      return;
+    }
+  if (priorities == nil)
+    {
+      priorities = [NSMutableDictionary dictionary];
+      objc_setAssociatedObject(self, &holdingPrioritiesKey, priorities,
+                               OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+  [priorities setObject: [NSNumber numberWithFloat: priority] forKey: key];
 }
 
 - (NSRect) _dividerRectForIndex: (NSUInteger)index
@@ -837,6 +922,121 @@ static CGFloat constrainedPaneSize(NSView *view, BOOL vertical, CGFloat proposed
   //[self display];
 }
 
+- (BOOL) _resizeSubviewsUsingHoldingPrioritiesFromSize: (NSSize)oldSize
+{
+  NSArray *views = [self subviews];
+  NSUInteger count = [views count];
+  NSSize size = _bounds.size;
+  CGFloat oldExtent = _isVertical ? oldSize.width : oldSize.height;
+  CGFloat extent = _isVertical ? size.width : size.height;
+  CGFloat sizes[count], minimums[count];
+  NSLayoutPriority priorities[count];
+  BOOL canResize[count];
+  NSLayoutPriority lowest = 0, highest = 0;
+  CGFloat occupied, remaining;
+  CGFloat origin = 0;
+
+  if (count < 2 || extent == oldExtent)
+    {
+      return NO;
+    }
+
+  occupied = _dividerWidth * (count - 1);
+  for (NSUInteger i = 0; i < count; i++)
+    {
+      NSView *view = [views objectAtIndex: i];
+      NSRect frame = [view frame];
+
+      sizes[i] = _isVertical ? NSWidth(frame) : NSHeight(frame);
+      /* Keep a visible pane from being treated as collapsed on the next resize. */
+      minimums[i] = MAX(minimumPaneSize(view, _isVertical), MIN(1, sizes[i]));
+      if (sizes[i] < minimums[i])
+        {
+          return NO;
+        }
+      occupied += sizes[i];
+      canResize[i] = ![self isSubviewCollapsed: view];
+      if (canResize[i])
+        {
+          priorities[i] = [self holdingPriorityForSubviewAtIndex: i];
+          lowest = lowest == 0 ? priorities[i] : MIN(lowest, priorities[i]);
+          highest = MAX(highest, priorities[i]);
+        }
+    }
+
+  /* Use proportional layout for equal priorities and when panes have yet
+     to fill the previous extent, such as during initial autosave restore. */
+  if (lowest == highest || fabs(occupied - oldExtent) > count)
+    {
+      return NO;
+    }
+
+  for (NSUInteger i = 0; i < count; i++)
+    {
+      canResize[i] = canResize[i] && [self _shouldAdjustSubviewAtIndex: i];
+    }
+
+  remaining = extent - occupied;
+  while (remaining != 0)
+    {
+      BOOL growing = remaining > 0;
+      NSLayoutPriority priority = 0;
+      CGFloat capacity = 0;
+      CGFloat change;
+
+      for (NSUInteger i = 0; i < count; i++)
+        {
+          CGFloat weight = growing ? sizes[i] : sizes[i] - minimums[i];
+
+          if (!canResize[i] || weight <= 0)
+            {
+              continue;
+            }
+          if (priority == 0 || priorities[i] < priority)
+            {
+              priority = priorities[i];
+              capacity = 0;
+            }
+          if (priorities[i] == priority)
+            {
+              capacity += weight;
+            }
+        }
+      if (capacity == 0)
+        {
+          return NO;
+        }
+
+      change = growing ? remaining : MAX(remaining, -capacity);
+      for (NSUInteger i = 0; i < count; i++)
+        {
+          CGFloat weight = growing ? sizes[i] : sizes[i] - minimums[i];
+
+          if (canResize[i] && priorities[i] == priority && weight > 0)
+            {
+              sizes[i] = change == -capacity ? minimums[i]
+                : sizes[i] + change * (weight / capacity);
+            }
+        }
+      remaining -= change;
+    }
+
+  [nc postNotificationName: NSSplitViewWillResizeSubviewsNotification object: self];
+  for (NSUInteger i = 0; i < count; i++)
+    {
+      NSRect frame = _isVertical
+        ? NSMakeRect(origin, 0, sizes[i], size.height)
+        : NSMakeRect(0, origin, size.width, sizes[i]);
+
+      [[views objectAtIndex: i] setFrame: [self centerScanRect: frame]];
+      origin += sizes[i] + _dividerWidth;
+    }
+  [self setNeedsDisplay: YES];
+  [nc postNotificationName: NSSplitViewDidResizeSubviewsNotification object: self];
+  [self _autosaveSubviewProportions];
+  return YES;
+}
+
 - (void) _adjustSubviews: (NSSize)oldSize
 {
   id<GSNativeViewPeer> peer = GSNativeViewPeerForView(self);
@@ -851,7 +1051,9 @@ static CGFloat constrainedPaneSize(NSView *view, BOOL vertical, CGFloat proposed
     {
       [_delegate splitView: self resizeSubviewsWithOldSize: oldSize];
     }
-  else
+  else if ([self methodForSelector: @selector(adjustSubviews)]
+           != [NSSplitView instanceMethodForSelector: @selector(adjustSubviews)]
+           || ![self _resizeSubviewsUsingHoldingPrioritiesFromSize: oldSize])
     {
       [self adjustSubviews];
     }
@@ -1500,6 +1702,8 @@ static inline NSPoint centerSizeInRect(NSSize innerSize, NSRect outerRect)
  */
 - (void) encodeWithCoder: (NSCoder *)aCoder
 {
+  NSDictionary *priorities = objc_getAssociatedObject(self, &holdingPrioritiesKey);
+
   [super encodeWithCoder: aCoder];
 
   if ([aCoder allowsKeyedCoding])
@@ -1507,6 +1711,10 @@ static inline NSPoint centerSizeInRect(NSSize innerSize, NSRect outerRect)
       [aCoder encodeBool: _isVertical forKey: @"NSIsVertical"];
       [aCoder encodeObject: _autosaveName forKey: @"NSAutosaveName"];
       [aCoder encodeInteger: _dividerStyle forKey: @"NSDividerStyle"];
+      if ([priorities count] != 0)
+        {
+          [aCoder encodeObject: priorities forKey: @"NSHoldingPriorities"];
+        }
     }
   else
     {
@@ -1532,11 +1740,14 @@ static inline NSPoint centerSizeInRect(NSSize innerSize, NSRect outerRect)
        *        Encode Divider style
        */
       encode_NSInteger(aCoder, &_dividerStyle);
+      [aCoder encodeObject: priorities];
     }
 }
 
 - (id) initWithCoder: (NSCoder *)aDecoder
 {
+  id priorities = nil;
+
   self = [super initWithCoder: aDecoder];
   if (self == nil)
     {
@@ -1548,6 +1759,10 @@ static inline NSPoint centerSizeInRect(NSSize innerSize, NSRect outerRect)
       id subview = nil;
       NSEnumerator *en = [[self subviews] objectEnumerator];
 
+      if ([aDecoder containsValueForKey: @"NSHoldingPriorities"])
+        {
+          priorities = [aDecoder decodeObjectForKey: @"NSHoldingPriorities"];
+        }
       if ([aDecoder containsValueForKey: @"NSIsVertical"])
         {
           [self setVertical: [aDecoder decodeBoolForKey: @"NSIsVertical"]];
@@ -1608,8 +1823,19 @@ static inline NSPoint centerSizeInRect(NSSize innerSize, NSRect outerRect)
         }
       
       [self setDividerStyle: _dividerStyle];
+      if (version >= 2)
+        {
+          priorities = [aDecoder decodeObject];
+        }
     }
 
+  if ([priorities isKindOfClass: [NSDictionary class]])
+    {
+      NSMutableDictionary *copy = [priorities mutableCopy];
+      objc_setAssociatedObject(self, &holdingPrioritiesKey, copy,
+                               OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+      RELEASE(copy);
+    }
   return self;
 }
 

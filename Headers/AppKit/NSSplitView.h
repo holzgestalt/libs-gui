@@ -94,6 +94,14 @@ APPKIT_EXPORT_CLASS
 - (void) setDividerStyle: (NSSplitViewDividerStyle)dividerStyle;
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_8, GS_API_LATEST)
+/** Panes with higher holding priorities keep their size first when resizing.
+    The default is NSLayoutPriorityDefaultLow. */
+- (NSLayoutPriority) holdingPriorityForSubviewAtIndex: (NSInteger)subviewIndex;
+- (void) setHoldingPriority: (NSLayoutPriority)priority
+          forSubviewAtIndex: (NSInteger)subviewIndex;
+#endif
+
 @end
 
 #if OS_API_VERSION(GS_API_NONE, GS_API_NONE)
