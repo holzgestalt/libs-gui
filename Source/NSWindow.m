@@ -1339,6 +1339,24 @@ many times.
 }
 
 /**
+  Returns the content layout area in the window's coordinate system. The
+  decoration view lays out the content view below the menu, toolbar, and
+  titlebar accessories.
+*/
+- (NSRect) contentLayoutRect
+{
+  NSView *view = [self contentView];
+  NSView *superview = [view superview];
+
+  if (superview == nil)
+    {
+      return NSZeroRect;
+    }
+
+  return [superview convertRect: [view frame] toView: nil];
+}
+
+/**
   Sets the window's content view to <var>aView</var>, replacing any
   previous content view.  */
 - (void) setContentView: (NSView*)aView

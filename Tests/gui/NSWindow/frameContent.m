@@ -30,12 +30,14 @@ main(int argc, const char **argv)
         "+frameRectForContentRect:styleMask: is identity for a borderless window");
 
       NSWindow *w = AUTORELEASE([[NSWindow alloc]
-        initWithContentRect: NSMakeRect(0, 0, 200, 150)
+        initWithContentRect: fr
                   styleMask: NSWindowStyleMaskBorderless
                     backing: NSBackingStoreBuffered
                       defer: NO]);
-      PASS(NSEqualRects([w frame], NSMakeRect(0, 0, 200, 150)),
+      PASS(NSEqualRects([w frame], fr),
         "a borderless window frame equals its content rect");
+      PASS(NSEqualRects(w.contentLayoutRect, NSMakeRect(0, 0, 200, 150)),
+        "contentLayoutRect uses window coordinates");
       PASS(NSEqualRects([w contentRectForFrameRect: fr], fr),
         "-contentRectForFrameRect: is identity for a borderless window");
       PASS(NSEqualRects([w frameRectForContentRect: fr], fr),
@@ -44,6 +46,8 @@ main(int argc, const char **argv)
       [w setContentSize: NSMakeSize(300, 250)];
       PASS(NSEqualSizes([w frame].size, NSMakeSize(300, 250)),
         "setContentSize: sets the frame size of a borderless window");
+      PASS(NSEqualRects(w.contentLayoutRect, NSMakeRect(0, 0, 300, 250)),
+        "contentLayoutRect follows changes to the content size");
     }
   NS_HANDLER
     if ([[localException name] isEqualToString: NSInternalInconsistencyException]
