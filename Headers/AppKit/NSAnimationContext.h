@@ -32,6 +32,7 @@
 
 #import <Foundation/NSObject.h>
 #import <Foundation/NSDate.h>
+#import <QuartzCore/CAMediaTimingFunction.h>
 
 @class NSAnimationContext;
 @class NSDictionary;
@@ -48,9 +49,8 @@ DEFINE_BLOCK_TYPE(GSAnimationContextChanges, void, NSAnimationContext*);
 /**
  * Returns a proxy for the receiver.  Messages sent to it go to the
  * receiver.  It has the receiver's type, so its properties can be set
- * with dot syntax.  GNUstep doesn't animate: a property set through the
- * proxy takes its new value at once, within the current
- * NSAnimationContext group.
+ * with dot syntax. Active layout constraints can animate their constant
+ * within a group. Other property changes take their new value at once.
  */
 - (instancetype) animator;
 
@@ -76,14 +76,17 @@ APPKIT_EXPORT_CLASS
   NSTimeInterval _duration;
   GSAnimationContextCompletionHandler _completionHandler;
   BOOL _allowsImplicitAnimation;
+  CAMediaTimingFunction *_timingFunction;
+  NSUInteger _pendingAnimations;
+  BOOL _groupEnded;
 }
 
 /** Starts a new group, which becomes the current context. */
 + (void) beginGrouping;
 
 /**
- * Ends the current group.  Its completion handler is called from the
- * run loop.
+ * Ends the current group. Its completion handler is called from the run
+ * loop once all its animations have finished.
  */
 + (void) endGrouping;
 
@@ -106,6 +109,13 @@ APPKIT_EXPORT_CLASS
 // Properties...
 - (void) setDuration: (NSTimeInterval)duration;
 - (NSTimeInterval) duration;
+
+#if GS_HAS_DECLARED_PROPERTIES
+@property (retain) CAMediaTimingFunction *timingFunction;
+#else
+- (CAMediaTimingFunction *) timingFunction;
+- (void) setTimingFunction: (CAMediaTimingFunction *)function;
+#endif
 
 - (GSAnimationContextCompletionHandler) completionHandler;
 - (void) setCompletionHandler: (GSAnimationContextCompletionHandler)completionHandler;

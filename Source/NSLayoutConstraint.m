@@ -85,6 +85,10 @@ _NSDictionaryOfVariableBindings(NSString *keys, id firstValue, ...)
 - (void) removeConstraint: (NSLayoutConstraint *)constraint;
 @end
 
+@interface NSLayoutConstraint (GSConstantAnimation)
+- (void) _cancelConstantAnimation;
+@end
+
 static NSMapTable *installedContainers = nil;
 // static NSNotificationCenter *nc = nil;
 
@@ -603,6 +607,7 @@ safeAreaView(id item, NSLayoutAttribute attribute, CGFloat *offset)
 
 - (void) setConstant: (CGFloat)constant
 {
+  [self _cancelConstantAnimation];
   if (_constant != constant)
     {
       GSInvalidateLayout();

@@ -32,17 +32,37 @@
 #import <Foundation/NSInvocation.h>
 #import <Foundation/NSMethodSignature.h>
 #import <Foundation/NSProxy.h>
+#import <Foundation/NSRunLoop.h>
 #import <Foundation/NSString.h>
 #import <Foundation/NSThread.h>
+#import <Foundation/NSTimer.h>
 
+#import <AppKit/NSApplication.h>
 #import <AppKit/NSAnimationContext.h>
 #import <AppKit/NSLayoutConstraint.h>
 #import <AppKit/NSSplitViewItem.h>
 #import <AppKit/NSView.h>
 #import <AppKit/NSWindow.h>
+#import <QuartzCore/QuartzCore.h>
+#include <math.h>
 
 static NSString *GSAnimationContextStackKey = @"GSAnimationContextStack";
 static void *GSAnimationsKey = &GSAnimationsKey;
+static char GSConstantAnimationKey;
+
+@interface NSAnimationContext (GSConstraintAnimation)
+- (void) _animationDidStart;
+- (void) _animationDidFinish;
+- (void) _scheduleCompletionIfReady;
+@end
+
+@interface NSLayoutConstraint (GSLayoutItemLookup)
++ (NSView *) _viewForLayoutItem: (id)item;
+@end
+
+@interface NSLayoutConstraint (GSConstantAnimation)
+- (void) _cancelConstantAnimation;
+@end
 
 /* The thread's stack of contexts.  The first is the thread's own context,
  * used outside any group. */
@@ -77,13 +97,18 @@ contextStack(void)
 - (void) dealloc
 {
   RELEASE((id)_completionHandler);
+  RELEASE(_timingFunction);
   [super dealloc];
 }
 
 + (void) beginGrouping
 {
+  NSAnimationContext *parent = [self currentContext];
   NSAnimationContext *context = [self new];
 
+  [context setDuration: [parent duration]];
+  [context setTimingFunction: [parent timingFunction]];
+  [context setAllowsImplicitAnimation: [parent allowsImplicitAnimation]];
   [contextStack() addObject: context];
   RELEASE(context);
 }
@@ -100,24 +125,17 @@ contextStack(void)
 {
   NSMutableArray *stack = contextStack();
   NSAnimationContext *context;
-  id handler;
 
   if ([stack count] < 2)
     {
       NSLog(@"+[NSAnimationContext endGrouping] without +beginGrouping");
       return;
     }
-  context = [stack lastObject];
-  /* Nothing is animated, so the group is done once it ends.  Like
-   * Cocoa's, the handler is called later, never from within this call. */
-  handler = (id)[context completionHandler];
-  if (handler != nil)
-    {
-      [self performSelector: @selector(_callCompletionHandler:)
-                 withObject: handler
-                 afterDelay: 0.0];
-    }
+  context = RETAIN([stack lastObject]);
   [stack removeLastObject];
+  context->_groupEnded = YES;
+  [context _scheduleCompletionIfReady];
+  RELEASE(context);
 }
 
 + (NSAnimationContext *) currentContext
@@ -192,19 +210,213 @@ contextStack(void)
   _allowsImplicitAnimation = flag;
 }
 
-- (void *) timingFunction
+- (CAMediaTimingFunction *) timingFunction
 {
-  return NULL;
+  return _timingFunction;
 }
 
-- (void) setTimingFunction: (void *)timingFunction
+- (void) setTimingFunction: (CAMediaTimingFunction *)function
 {
+  ASSIGN(_timingFunction, function);
+}
+
+- (void) _scheduleCompletionIfReady
+{
+  if (_groupEnded && _pendingAnimations == 0 && _completionHandler != NULL)
+    {
+      id handler = [(id)_completionHandler copy];
+
+      [self setCompletionHandler: NULL];
+      if ([NSThread isMainThread])
+        {
+          [[self class] performSelector: @selector(_callCompletionHandler:)
+                             withObject: handler
+                             afterDelay: 0.0
+                                inModes: @[NSDefaultRunLoopMode, NSModalPanelRunLoopMode,
+                                           NSEventTrackingRunLoopMode]];
+        }
+      else
+        {
+          [[self class] performSelectorOnMainThread: @selector(_callCompletionHandler:)
+                                        withObject: handler
+                                     waitUntilDone: NO];
+        }
+      RELEASE(handler);
+    }
+}
+
+- (void) _animationDidStart
+{
+  _pendingAnimations++;
+}
+
+- (void) _animationDidFinish
+{
+  _pendingAnimations--;
+  [self _scheduleCompletionIfReady];
 }
 
 @end
 
-/* What -animator returns: a proxy that passes every message on to its
- * target, which takes the new values at once. */
+/* A cubic timing curve is parameterized by (0,0), two control points and
+ * (1,1). Invert its time coordinate to find the eased progress. */
+static CGFloat curveCoordinate(CGFloat t, CGFloat c1, CGFloat c2)
+{
+  CGFloat u = 1 - t;
+  return 3 * u * u * t * c1 + 3 * u * t * t * c2 + t * t * t;
+}
+
+@interface GSConstraintAnimation : NSObject
+{
+  NSLayoutConstraint *_constraint;
+  NSWindow *_window;
+  NSArray *_groups;
+  NSTimer *_timer;
+  NSTimeInterval _startTime, _duration;
+  CGFloat _from, _to;
+  float _control1[2], _control2[2];
+  BOOL _applying, _finished;
+}
+- (id) initWithConstraint: (NSLayoutConstraint *)constraint
+                    value: (CGFloat)value
+                   groups: (NSArray *)groups;
+- (void) start;
+- (void) finish;
+- (void) cancel;
+@end
+
+@implementation GSConstraintAnimation
+
+- (id) initWithConstraint: (NSLayoutConstraint *)constraint
+                    value: (CGFloat)value
+                   groups: (NSArray *)groups
+{
+  self = [super init];
+  if (self != nil)
+    {
+      NSAnimationContext *context = [groups lastObject];
+      CAMediaTimingFunction *function = [context timingFunction];
+      NSView *view = [NSLayoutConstraint _viewForLayoutItem: [constraint firstItem]];
+
+      _constraint = RETAIN(constraint);
+      _window = RETAIN([view window]);
+      _groups = [groups copy];
+      _duration = [context duration];
+      _from = [constraint constant];
+      _to = value;
+      if (function == nil)
+        function = [CAMediaTimingFunction functionWithName: kCAMediaTimingFunctionDefault];
+      [function getControlPointAtIndex: 1 values: _control1];
+      [function getControlPointAtIndex: 2 values: _control2];
+    }
+  return self;
+}
+
+- (void) dealloc
+{
+  RELEASE(_constraint);
+  RELEASE(_window);
+  RELEASE(_groups);
+  [super dealloc];
+}
+
+- (void) start
+{
+  NSRunLoop *runLoop = [NSRunLoop currentRunLoop];
+
+  for (NSAnimationContext *context in _groups)
+    [context _animationDidStart];
+  objc_setAssociatedObject(_constraint, &GSConstantAnimationKey, self,
+                           OBJC_ASSOCIATION_ASSIGN);
+  _startTime = CACurrentMediaTime();
+  _timer = [NSTimer timerWithTimeInterval: 1.0 / 60.0
+                                  target: self
+                                selector: @selector(tick:)
+                                userInfo: nil
+                                 repeats: YES];
+  [runLoop addTimer: _timer forMode: NSDefaultRunLoopMode];
+  [runLoop addTimer: _timer forMode: NSModalPanelRunLoopMode];
+  [runLoop addTimer: _timer forMode: NSEventTrackingRunLoopMode];
+}
+
+- (void) finish
+{
+  if (_finished)
+    return;
+  RETAIN(self);
+  _finished = YES;
+  if (objc_getAssociatedObject(_constraint, &GSConstantAnimationKey) == self)
+    objc_setAssociatedObject(_constraint, &GSConstantAnimationKey, nil,
+                             OBJC_ASSOCIATION_ASSIGN);
+  [_timer invalidate];
+  _timer = nil;
+  for (NSAnimationContext *context in _groups)
+    [context _animationDidFinish];
+  RELEASE(self);
+}
+
+- (void) cancel
+{
+  if (!_applying)
+    [self finish];
+}
+
+- (void) tick: (NSTimer *)timer
+{
+  if (_finished)
+    return;
+  if (![_constraint isActive])
+    {
+      [self finish];
+      return;
+    }
+
+  CGFloat progress = MIN(1, (CACurrentMediaTime() - _startTime) / _duration);
+  CGFloat lower = 0, upper = 1;
+  CGFloat value = _to;
+
+  if (progress < 1)
+    {
+      for (int i = 0; i < 24; i++)
+        {
+          CGFloat t = (lower + upper) / 2;
+
+          if (curveCoordinate(t, _control1[0], _control2[0]) < progress)
+            lower = t;
+          else
+            upper = t;
+        }
+      value = _from + (_to - _from) * curveCoordinate((lower + upper) / 2,
+                                                    _control1[1], _control2[1]);
+    }
+
+  RETAIN(self);
+  @try
+    {
+      _applying = YES;
+      [_constraint setConstant: value];
+      _applying = NO;
+      [_window layoutIfNeeded];
+      [NSApp setWindowsNeedUpdate: YES];
+      if (progress >= 1)
+        [self finish];
+    }
+  @catch (id exception)
+    {
+      _applying = NO;
+      [self finish];
+      @throw;
+    }
+  @finally
+    {
+      RELEASE(self);
+    }
+}
+
+@end
+
+/* What -animator returns: a proxy that schedules supported properties and
+ * forwards other messages directly to its target. */
 @interface GSAnimatorProxy : NSProxy
 {
   id _target;
@@ -238,6 +450,31 @@ contextStack(void)
 
 - (void) forwardInvocation: (NSInvocation *)anInvocation
 {
+  if ([anInvocation selector] == @selector(setConstant:)
+      && [_target isKindOfClass: [NSLayoutConstraint class]]
+      && [NSThread isMainThread]
+      && [(NSLayoutConstraint *)_target isActive])
+    {
+      NSArray *stack = contextStack();
+      NSTimeInterval duration = [[stack lastObject] duration];
+      CGFloat value;
+
+      [anInvocation getArgument: &value atIndex: 2];
+      if ([stack count] > 1 && duration > 0 && isfinite(duration)
+          && isfinite(value) && value != [(NSLayoutConstraint *)_target constant])
+        {
+          NSArray *groups = [stack subarrayWithRange: NSMakeRange(1, [stack count] - 1)];
+          GSConstraintAnimation *previous = objc_getAssociatedObject(_target, &GSConstantAnimationKey);
+
+          [previous finish];
+          GSConstraintAnimation *animation = [[GSConstraintAnimation alloc]
+            initWithConstraint: _target value: value groups: groups];
+
+          [animation start];
+          RELEASE(animation);
+          return;
+        }
+    }
   [anInvocation invokeWithTarget: _target];
 }
 
@@ -383,6 +620,17 @@ animationOf(id object, NSString *key)
 + (id) defaultAnimationForKey: (NSString *)key
 {
   return nil;
+}
+
+@end
+
+@implementation NSLayoutConstraint (GSConstantAnimation)
+
+- (void) _cancelConstantAnimation
+{
+  GSConstraintAnimation *animation = objc_getAssociatedObject(self, &GSConstantAnimationKey);
+
+  [animation cancel];
 }
 
 @end
