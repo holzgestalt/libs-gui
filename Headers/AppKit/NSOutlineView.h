@@ -50,6 +50,9 @@ APPKIT_EXPORT_CLASS
   BOOL _autosaveExpandedItems;
   CGFloat _indentationPerLevel;
   NSTableColumn *_outlineTableColumn;
+@private
+  NSMapTable *_pendingItemCounts;
+  BOOL _itemUpdatesPending;
 }
 
 // Instance methods
@@ -80,6 +83,14 @@ APPKIT_EXPORT_CLASS
 #endif
 - (void) reloadItem: (id)item;
 - (void) reloadItem: (id)item reloadChildren: (BOOL)reloadChildren;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+- (void) insertItemsAtIndexes: (NSIndexSet *)indexes
+                     inParent: (id)parent
+                withAnimation: (NSTableViewAnimationOptions)animationOptions;
+- (void) removeItemsAtIndexes: (NSIndexSet *)indexes
+                     inParent: (id)parent
+                withAnimation: (NSTableViewAnimationOptions)animationOptions;
+#endif
 - (NSInteger) rowForItem: (id)item;
 - (void) setAutoresizesOutlineColumn: (BOOL)resize;
 - (void) setAutosaveExpandedItems: (BOOL)flag;

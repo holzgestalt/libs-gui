@@ -140,6 +140,14 @@ static NSImage *unexpandable  = nil;
 - (void) _noteNumberOfRowsChangedBelowItem: (id)item by: (NSInteger)n;
 @end
 
+@interface NSOutlineView ()
+- (void) _rebuildOutlineItems;
+- (void) _updateItemsAtIndexes: (NSIndexSet *)indexes
+                      inParent: (id)parent
+                     inserting: (BOOL)inserting
+                 withAnimation: (NSTableViewAnimationOptions)animationOptions;
+@end
+
 @interface NSOutlineView (Private)
 - (void) _autoCollapse;
 @end
@@ -236,6 +244,8 @@ static NSImage *unexpandable  = nil;
 
   NSFreeMapTable(_itemDict);
   NSFreeMapTable(_levelOfItems);
+  if (_pendingItemCounts != NULL)
+    NSFreeMapTable(_pendingItemCounts);
 
   if (_autosaveExpandedItems)
     {
@@ -705,6 +715,65 @@ static NSImage *unexpandable  = nil;
   [self setNeedsDisplay: YES];
 }
 
+- (void) insertItemsAtIndexes: (NSIndexSet *)indexes
+                     inParent: (id)parent
+                withAnimation: (NSTableViewAnimationOptions)animationOptions
+{
+  [self _updateItemsAtIndexes: indexes inParent: parent inserting: YES
+                 withAnimation: animationOptions];
+}
+
+- (void) removeItemsAtIndexes: (NSIndexSet *)indexes
+                     inParent: (id)parent
+                withAnimation: (NSTableViewAnimationOptions)animationOptions
+{
+  [self _updateItemsAtIndexes: indexes inParent: parent inserting: NO
+                 withAnimation: animationOptions];
+}
+
+- (void) _updateItemsAtIndexes: (NSIndexSet *)indexes
+                      inParent: (id)parent
+                     inserting: (BOOL)inserting
+                 withAnimation: (NSTableViewAnimationOptions)animationOptions
+{
+  NSUInteger changeCount = [indexes count];
+  if (changeCount == 0)
+    return;
+
+  /* The cached hierarchy, rather than the data source, represents the
+     previous state of the outline during a group of updates. */
+  if (parent == nil || ([self rowForItem: parent] >= 0 && [self isItemExpanded: parent]))
+    {
+      id key = parent != nil ? parent : (id)[NSNull null];
+      NSNumber *pending = _pendingItemCounts != NULL ? NSMapGet(_pendingItemCounts, key) : nil;
+      NSUInteger childCount = pending != nil ? [pending unsignedIntegerValue]
+        : [(NSArray *)NSMapGet(_itemDict, key) count];
+      NSUInteger limit = inserting ? childCount + changeCount : childCount;
+
+      if ([indexes lastIndex] >= limit)
+        [NSException raise: NSRangeException
+                    format: @"Outline item index %@ is outside its parent", indexes];
+
+      if (_beginEndUpdates > 0)
+        {
+          if (_pendingItemCounts == NULL)
+            _pendingItemCounts = NSCreateMapTable(keyCallBacks, NSObjectMapValueCallBacks, 8);
+          NSUInteger newCount = inserting ? childCount + changeCount : childCount - changeCount;
+          NSMapInsert(_pendingItemCounts, key, [NSNumber numberWithUnsignedInteger: newCount]);
+        }
+    }
+
+  id<GSNativeTableView> peer = _nativeTableView;
+  if ([peer respondsToSelector: @selector(outlineItemsWillChangeAtIndexes:inParent:inserting:withAnimation:)])
+    [peer outlineItemsWillChangeAtIndexes: indexes inParent: parent
+                               inserting: inserting withAnimation: animationOptions];
+
+  /* Rebuilding also invalidates cached children of collapsed parents. */
+  _itemUpdatesPending = YES;
+  if (_beginEndUpdates == 0)
+    [self reloadData];
+}
+
 /**
  * Returns the corresponding row in the outline view for the given item.
  * Returns -1 if item is nil or not found.
@@ -851,6 +920,53 @@ static NSImage *unexpandable  = nil;
  */
 - (void) reloadData
 {
+  BOOL updatingItems = _itemUpdatesPending;
+  BOOL selectionRemoved = NO;
+
+  _itemUpdatesPending = NO;
+  if (_pendingItemCounts != NULL)
+    {
+      NSFreeMapTable(_pendingItemCounts);
+      _pendingItemCounts = NULL;
+    }
+
+  if (updatingItems && !_selectingColumns)
+    {
+      NSArray *oldItems = RETAIN(_items);
+      NSIndexSet *oldSelection = [self selectedRowIndexes];
+      id lastSelectedItem = [self itemAtRow: _selectedRow];
+
+      [self _rebuildOutlineItems];
+      [_selectedRows removeAllIndexes];
+      for (NSUInteger index = [oldSelection firstIndex]; index != NSNotFound;
+           index = [oldSelection indexGreaterThanIndex: index])
+        {
+          if (index < [oldItems count])
+            {
+              NSInteger row = [self rowForItem: [oldItems objectAtIndex: index]];
+              if (row >= 0)
+                [_selectedRows addIndex: row];
+            }
+        }
+      _selectedRow = [self rowForItem: lastSelectedItem];
+      if (_selectedRow < 0 && [_selectedRows count] != 0)
+        _selectedRow = [_selectedRows lastIndex];
+      selectionRemoved = [_selectedRows count] < [oldSelection count]
+        && ([_selectedRows count] != 0 || _allowsEmptySelection || [_items count] == 0);
+      RELEASE(oldItems);
+    }
+  else
+    {
+      [self _rebuildOutlineItems];
+    }
+
+  [super reloadData];
+  if (selectionRemoved)
+    [self _postSelectionDidChangeNotification];
+}
+
+- (void) _rebuildOutlineItems
+{
   // release the old array
   if (_items != nil)
     {
@@ -876,9 +992,9 @@ static NSImage *unexpandable  = nil;
 				   NSObjectMapValueCallBacks,
 				   64);
 
-  // reload all the open items...
-  [self _openItem: nil];
-  [super reloadData];
+  // Reload all open items before publishing the new number of rows.
+  [self _loadDictionaryStartingWith: nil atLevel: -1];
+  [self _collectItemsStartingWith: nil into: _items];
 }
 
 /**
@@ -1913,11 +2029,11 @@ Also returns the child index relative to this parent. */
 - (void) _postSelectionDidChangeNotification
 {
   [self _updateRowViewSelection];
-  NSTableColumn *tb = [_tableColumns objectAtIndex: 0];
+  NSTableColumn *tb = [_tableColumns count] != 0 ? [_tableColumns objectAtIndex: 0] : nil;
   GSKeyValueBinding *theBinding;
 
-  theBinding = [GSKeyValueBinding getBinding: NSValueBinding
-				   forObject: tb];
+  theBinding = tb != nil ? [GSKeyValueBinding getBinding: NSValueBinding
+				   forObject: tb] : nil;
 
   // If there is a binding, send the indexes back
   if (theBinding != nil)

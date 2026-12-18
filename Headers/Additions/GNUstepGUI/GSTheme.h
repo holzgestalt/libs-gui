@@ -289,6 +289,15 @@ typedef NS_ENUM(NSInteger, GSNativeTableDropFeedback)
  * equal to the row count means an insertion after the last row. */
 - (BOOL) setDropFeedback: (GSNativeTableDropFeedback)feedback
                   atRow: (NSInteger)row;
+/** Moves a row after the table's model and selection have been updated.
+ * Return YES if the peer handled the move, or NO to reload the table. */
+- (BOOL) moveRowAtIndex: (NSInteger)oldIndex toIndex: (NSInteger)newIndex;
+/** Announces an outline item update before the peer is reloaded. The
+ * animation options have the values from NSTableViewAnimationOptions. */
+- (void) outlineItemsWillChangeAtIndexes: (NSIndexSet *)indexes
+                              inParent: (id)parent
+                             inserting: (BOOL)inserting
+                        withAnimation: (NSUInteger)animationOptions;
 @end
 
 APPKIT_EXPORT	NSString	*GSSwitch;

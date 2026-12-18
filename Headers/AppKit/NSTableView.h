@@ -222,6 +222,8 @@ APPKIT_EXPORT_CLASS
   NSMutableDictionary *_reusableCellViews;
   id _nativeTableView;
   BOOL _nativeTableViewDeclined;
+  BOOL _rowMovesInUpdates;
+  BOOL _rowReloadInUpdates;
 }
 
 /* Data Source */
@@ -440,6 +442,7 @@ APPKIT_EXPORT_CLASS
 - (NSInteger) columnForView: (NSView*)view;
 - (void) insertRowsAtIndexes: (NSIndexSet*)indexes withAnimation: (NSTableViewAnimationOptions)animationOptions;
 - (void) removeRowsAtIndexes: (NSIndexSet*)indexes withAnimation: (NSTableViewAnimationOptions)animationOptions;
+- (void) moveRowAtIndex: (NSInteger)oldIndex toIndex: (NSInteger)newIndex;
 - (NSInteger) rowForView: (NSView*)view;
 - (NSView *) makeViewWithIdentifier: (NSUserInterfaceItemIdentifier)identifier owner: (id)owner;
 - (NSTableRowView *) rowViewAtRow: (NSInteger)row makeIfNecessary: (BOOL)flag;

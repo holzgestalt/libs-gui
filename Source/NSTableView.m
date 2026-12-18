@@ -7407,6 +7407,11 @@ For a more detailed explanation, -setSortDescriptors:. */
 
 - (void) beginUpdates
 {
+  if (_beginEndUpdates == 0)
+    {
+      _rowMovesInUpdates = NO;
+      _rowReloadInUpdates = NO;
+    }
   _beginEndUpdates++;
 }
 
@@ -7416,9 +7421,14 @@ For a more detailed explanation, -setSortDescriptors:. */
     {
       if (--_beginEndUpdates == 0)
 	{
-	  // Process batched inserts/removes....
-	  // Just reload table for now until we get inserts/removes working...
-	  [self reloadData];
+	  BOOL movesOnly = _rowMovesInUpdates && !_rowReloadInUpdates;
+
+	  _rowMovesInUpdates = NO;
+	  _rowReloadInUpdates = NO;
+	  if (!movesOnly || _numberOfRows != [self _numRows])
+	    [self reloadData];
+	  else
+	    [self setNeedsDisplay: YES];
 	}
     }
 }
@@ -7437,11 +7447,75 @@ For a more detailed explanation, -setSortDescriptors:. */
 - (void) insertRowsAtIndexes: (NSIndexSet*)indexes
 	       withAnimation: (NSTableViewAnimationOptions)animationOptions
 {
+  if (_beginEndUpdates > 0 && [indexes count] != 0)
+    _rowReloadInUpdates = YES;
 }
 
 - (void) removeRowsAtIndexes: (NSIndexSet*)indexes
 	       withAnimation: (NSTableViewAnimationOptions)animationOptions
 {
+  if (_beginEndUpdates > 0 && [indexes count] != 0)
+    _rowReloadInUpdates = YES;
+}
+
+/* Translate an existing row index to its position after removing oldIndex
+   and inserting that row at its final position, newIndex. */
+static NSInteger
+GSRowIndexAfterMove(NSInteger row, NSInteger oldIndex, NSInteger newIndex)
+{
+  if (row == oldIndex)
+    return newIndex;
+  if (oldIndex < row && row <= newIndex)
+    return row - 1;
+  if (newIndex <= row && row < oldIndex)
+    return row + 1;
+  return row;
+}
+
+- (void) moveRowAtIndex: (NSInteger)oldIndex toIndex: (NSInteger)newIndex
+{
+  if (oldIndex < 0 || oldIndex >= _numberOfRows
+      || newIndex < 0 || newIndex >= _numberOfRows)
+    {
+      [NSException raise: NSRangeException
+                  format: @"Cannot move row %ld to %ld in a table with %ld rows",
+                          (long)oldIndex, (long)newIndex, (long)_numberOfRows];
+    }
+
+  if (_beginEndUpdates > 0)
+    _rowMovesInUpdates = YES;
+  if (oldIndex == newIndex)
+    return;
+
+  /* Selected rows and the last-selected index follow their original items. */
+  BOOL selected = [_selectedRows containsIndex: oldIndex];
+  [_selectedRows removeIndex: oldIndex];
+  [_selectedRows shiftIndexesStartingAtIndex: oldIndex + 1 by: -1];
+  [_selectedRows shiftIndexesStartingAtIndex: newIndex by: 1];
+  if (selected)
+    [_selectedRows addIndex: newIndex];
+  _selectedRow = GSRowIndexAfterMove(_selectedRow, oldIndex, newIndex);
+  _editedRow = GSRowIndexAfterMove(_editedRow, oldIndex, newIndex);
+  _clickedRow = GSRowIndexAfterMove(_clickedRow, oldIndex, newIndex);
+
+  _cachedRowOrigins = MIN(_cachedRowOrigins, MIN(oldIndex, newIndex));
+  if (_beginEndUpdates > 0 && _rowReloadInUpdates)
+    return;
+
+  id<GSNativeTableView> peer = [self _nativeTableView];
+  if ([peer respondsToSelector: @selector(moveRowAtIndex:toIndex:)]
+      && [peer moveRowAtIndex: oldIndex toIndex: newIndex])
+    {
+      [self setNeedsDisplay: YES];
+    }
+  else if (_beginEndUpdates > 0)
+    {
+      _rowReloadInUpdates = YES;
+    }
+  else
+    {
+      [self reloadData];
+    }
 }
 
 - (NSInteger) rowForView: (NSView*)view
