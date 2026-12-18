@@ -38,10 +38,11 @@
 #define _GNUstep_H_NSOpenPanel
 #import <AppKit/AppKitDefines.h>
 
+#import <Foundation/NSArray.h>
+#import <Foundation/NSURL.h>
 #import <AppKit/NSSavePanel.h>
 
 @class NSString;
-@class NSArray;
 
 APPKIT_EXPORT_CLASS
 @interface NSOpenPanel : NSSavePanel
@@ -83,7 +84,7 @@ APPKIT_EXPORT_CLASS
 
 - (NSArray *) filenames;
 #if OS_API_VERSION(GS_API_MACOSX, GS_API_LATEST)
-- (NSArray *) URLs; 
+- (GS_GENERIC_CLASS(NSArray, NSURL *) *) URLs;
 #endif
 
 // Filtering Files 

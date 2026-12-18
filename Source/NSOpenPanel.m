@@ -379,7 +379,7 @@ static NSOpenPanel *_gs_gui_open_panel = nil;
 }
 
 /** Returns an array of the selected files as URLs */
-- (NSArray *) URLs
+- (GS_GENERIC_CLASS(NSArray, NSURL *) *) URLs
 {
   NSMutableArray *ret = [NSMutableArray new];
   NSEnumerator *enumerator = [[self filenames] objectEnumerator];

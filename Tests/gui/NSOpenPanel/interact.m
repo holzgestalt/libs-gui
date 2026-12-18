@@ -43,6 +43,10 @@ main(int argc, const char **argv)
         PASS(r == NSOKButton, "confirming with ok: returns NSOKButton");
         PASS([[p URLs] count] >= 1 && [p URL] != nil,
           "the OK result is a non-empty list of URLs");
+#if __has_feature(objc_generics)
+        PASS([p.URLs.firstObject.path isEqual: [p.URL path]],
+          "URLs exposes the selected file as a typed NSURL");
+#endif
       }
 
       /* Cancelling returns NSCancelButton. */
