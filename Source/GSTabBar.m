@@ -88,8 +88,12 @@ static GSTabBarTheme *GSTabBarCurrentTheme(void)
 @interface GSTabBar (Private)
 - (void) _itemDidChange: (GSTabBarItem *)item;
 - (void) _changed;
+- (CGFloat) _tabWidth;
+- (void) _clampScrollOffset;
 - (void) _updateToolTips;
 - (void) _setHovered: (NSInteger)index overClose: (BOOL)overClose;
+- (void) _hoverAtPoint: (NSPoint)point;
+- (void) _mouseLeftBar;
 @end
 
 @interface GSTabBarItem (Private)
@@ -361,8 +365,11 @@ static const CGFloat GSTabBarDragThreshold = 4;
 
 - (void) _changed
 {
-  _hoveredIndex = -1;
-  _hoveringClose = NO;
+  [self _clampScrollOffset];
+  if (_mouseInside)
+    [self _hoverAtPoint: _mousePoint];
+  else
+    [self _setHovered: -1 overClose: NO];
   [self _updateToolTips];
   [self setNeedsDisplay: YES];
 }
@@ -383,6 +390,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
       [NSException raise: NSInvalidArgumentException
                   format: @"%@ already belongs to a tab bar", item];
     }
+  _closingTabWidth = 0;
   [_items insertObject: item atIndex: index];
   [item _setTabBar: self];
   if (_selectedItem == nil)
@@ -406,8 +414,19 @@ static const CGFloat GSTabBarDragThreshold = 4;
 {
   GSTabBarItem *item = [[_items objectAtIndex: index] retain];
 
+  /* Keep the next tab's close button under the mouse, including when a
+   * delegate removes a tab itself. Resume sharing the space on mouse exit. */
+  if (_mouseInside && _closingTabWidth == 0)
+    {
+      _closingTabWidth = [self _tabWidth];
+      _closingScrollOffset = _scrollOffset;
+    }
   [item _setTabBar: nil];
   [_items removeObjectAtIndex: index];
+  if ([_items count] == 0)
+    {
+      _closingTabWidth = 0;
+    }
   if (item == _selectedItem)
     {
       _selectedItem = nil;
@@ -431,6 +450,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
     }
   [_items removeAllObjects];
   _selectedItem = nil;
+  _closingTabWidth = 0;
   _scrollOffset = 0;
   [self _changed];
 }
@@ -482,7 +502,9 @@ static const CGFloat GSTabBarDragThreshold = 4;
     {
       [_tabView selectTabViewItemAtIndex: index];
     }
-  [self scrollItemToVisible: item];
+  /* Selecting the neighbour of a closed tab must not move the bar. */
+  if (_closingTabWidth == 0)
+    [self scrollItemToVisible: item];
   [self setNeedsDisplay: YES];
 }
 
@@ -603,6 +625,8 @@ static const CGFloat GSTabBarDragThreshold = 4;
 
 - (void) setShowsAddButton: (BOOL)flag
 {
+  if (_showsAddButton != flag)
+    _closingTabWidth = 0;
   _showsAddButton = flag;
   [self _changed];
 }
@@ -614,6 +638,8 @@ static const CGFloat GSTabBarDragThreshold = 4;
 
 - (void) setMinimumTabWidth: (CGFloat)width
 {
+  if (_minimumTabWidth != MAX(1, width))
+    _closingTabWidth = 0;
   _minimumTabWidth = MAX(1, width);
   _maximumTabWidth = MAX(_maximumTabWidth, _minimumTabWidth);
   [self _changed];
@@ -626,6 +652,8 @@ static const CGFloat GSTabBarDragThreshold = 4;
 
 - (void) setMaximumTabWidth: (CGFloat)width
 {
+  if (_maximumTabWidth != MAX(1, width))
+    _closingTabWidth = 0;
   _maximumTabWidth = MAX(1, width);
   _minimumTabWidth = MIN(_minimumTabWidth, _maximumTabWidth);
   [self _changed];
@@ -659,6 +687,10 @@ static const CGFloat GSTabBarDragThreshold = 4;
     {
       return 0;
     }
+  if (_closingTabWidth > 0)
+    {
+      return _closingTabWidth;
+    }
   width = floor((NSWidth([self _tabArea]) - (count - 1) * spacing) / count);
   return MAX(_minimumTabWidth, MIN(_maximumTabWidth, width));
 }
@@ -677,7 +709,16 @@ static const CGFloat GSTabBarDragThreshold = 4;
 
 - (void) _clampScrollOffset
 {
-  CGFloat limit = MAX(0, [self _contentWidth] - NSWidth([self _tabArea]));
+  CGFloat contentWidth = [self _contentWidth];
+  CGFloat limit = MAX(0, contentWidth - NSWidth([self _tabArea]));
+
+  /* While closing tabs, allow space after the last tab so that clamping
+   * does not slide the remaining close buttons to the right. */
+  if (_closingTabWidth > 0)
+    {
+      limit = MAX(limit, MIN(_closingScrollOffset,
+                            MAX(0, contentWidth - _closingTabWidth)));
+    }
 
   _scrollOffset = MAX(0, MIN(limit, _scrollOffset));
 }
@@ -776,8 +817,11 @@ static const CGFloat GSTabBarDragThreshold = 4;
 
 - (void) setFrameSize: (NSSize)size
 {
+  if (size.width != NSWidth([self frame]))
+    _closingTabWidth = 0;
   [super setFrameSize: size];
-  [self scrollItemToVisible: _selectedItem];
+  if (_closingTabWidth == 0)
+    [self scrollItemToVisible: _selectedItem];
   [self _updateToolTips];
 }
 
@@ -829,6 +873,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
 - (void) viewDidMoveToWindow
 {
   [super viewDidMoveToWindow];
+  [self _mouseLeftBar];
   if ([self window] != nil)
     {
       [self _addTrackingArea];
@@ -854,7 +899,16 @@ static const CGFloat GSTabBarDragThreshold = 4;
 
 - (void) _hoverAtPoint: (NSPoint)point
 {
-  NSUInteger index = [self indexOfItemAtPoint: point];
+  NSUInteger index;
+
+  if (!NSMouseInRect(point, [self bounds], YES))
+    {
+      [self _mouseLeftBar];
+      return;
+    }
+  _mouseInside = YES;
+  _mousePoint = point;
+  index = [self indexOfItemAtPoint: point];
 
   if (index == NSNotFound)
     {
@@ -879,9 +933,22 @@ static const CGFloat GSTabBarDragThreshold = 4;
   [self mouseMoved: event];
 }
 
+- (void) _mouseLeftBar
+{
+  _mouseInside = NO;
+  if (_closingTabWidth > 0)
+    {
+      _closingTabWidth = 0;
+      [self _clampScrollOffset];
+      [self _updateToolTips];
+      [self setNeedsDisplay: YES];
+    }
+  [self _setHovered: -1 overClose: NO];
+}
+
 - (void) mouseExited: (NSEvent *)event
 {
-  [self _setHovered: -1 overClose: NO];
+  [self _mouseLeftBar];
 }
 
 /* ---- Drawing ------------------------------------------------------------- */
@@ -979,6 +1046,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
   NSPoint    point = [self convertPoint: [event locationInWindow] fromView: nil];
   NSUInteger index;
 
+  [self _hoverAtPoint: point];
   if (_showsAddButton && NSMouseInRect(point, [self addButtonRect], YES))
     {
       NSInteger pressed = -1;
@@ -1007,8 +1075,6 @@ static const CGFloat GSTabBarDragThreshold = 4;
                              value: index])
         {
           [self performCloseItemAtIndex: index];
-          [self _hoverAtPoint: [self convertPoint:
-            [[NSApp currentEvent] locationInWindow] fromView: nil]];
         }
       return;
     }
@@ -1084,6 +1150,7 @@ static const CGFloat GSTabBarDragThreshold = 4;
   NSPoint    point = [self convertPoint: [event locationInWindow] fromView: nil];
   NSUInteger index = [self indexOfItemAtPoint: point];
 
+  [self _hoverAtPoint: point];
   if ([event buttonNumber] == 2 && index != NSNotFound)
     {
       [self performCloseItemAtIndex: index];
@@ -1108,7 +1175,8 @@ static const CGFloat GSTabBarDragThreshold = 4;
 {
   CGFloat delta = [event deltaX] != 0 ? [event deltaX] : [event deltaY];
 
-  if ([self _contentWidth] <= NSWidth([self _tabArea]) || delta == 0)
+  if (([self _contentWidth] <= NSWidth([self _tabArea]) && _scrollOffset == 0)
+      || delta == 0)
     {
       [super scrollWheel: event];
       return;
@@ -1147,6 +1215,8 @@ static const CGFloat GSTabBarDragThreshold = 4;
       return NO;
     }
   [self selectItem: item];
+  if (_closingTabWidth > 0)
+    [self scrollItemToVisible: item];
   if (_action != NULL)
     {
       [NSApp sendAction: _action to: _target from: self];

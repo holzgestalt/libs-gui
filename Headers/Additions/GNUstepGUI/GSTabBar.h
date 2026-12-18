@@ -168,6 +168,10 @@ APPKIT_EXPORT_CLASS
   BOOL _showsAddButton;
   BOOL _addButtonPressed;
   BOOL _canHover;
+  BOOL _mouseInside;
+  NSPoint _mousePoint;
+  CGFloat _closingTabWidth;       // nonzero while tab widths are held after a close
+  CGFloat _closingScrollOffset;   // scroll offset before the first close
   void *_reserved;
 }
 
