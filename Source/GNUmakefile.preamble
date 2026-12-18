@@ -84,5 +84,10 @@ libgnustep-gui_LIBRARIES_DEPEND_UPON = -l$(FOUNDATION_LIBRARY_NAME) $(ADDITIONAL
 					  $(MOVIE_BASE_LIBS) $(SOUND_LIBS) \
 					  $(OBJC_LIBS)
 
+# NSColorSpace can load the optional Core Graphics implementation at runtime.
+ifneq (,$(findstring linux,$(GNUSTEP_TARGET_OS)))
+libgnustep-gui_LIBRARIES_DEPEND_UPON += -ldl
+endif
+
 # Keep the generic variable in sync for compatibility with older make setups.
 LIBRARIES_DEPEND_UPON = $(libgnustep-gui_LIBRARIES_DEPEND_UPON)

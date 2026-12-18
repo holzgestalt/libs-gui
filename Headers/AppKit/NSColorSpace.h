@@ -36,6 +36,7 @@
 
 @class NSData;
 @class NSString;
+typedef struct CGColorSpace *CGColorSpaceRef;
 
 /**
  * NSColorSpace represents and manages color space information used
@@ -69,6 +70,8 @@ APPKIT_EXPORT_CLASS
   NSColorSpaceModel _colorSpaceModel;
   NSData *_iccData;
   void *_colorSyncProfile;
+@private
+  id _cgColorSpace;
 }
 
 /**
@@ -132,6 +135,13 @@ APPKIT_EXPORT_CLASS
  * Initializes the color space using ICC profile data.
  */
 - (id)initWithICCProfileData:(NSData *)iccData;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Initializes the color space from a Core Graphics color space. */
+- (instancetype)initWithCGColorSpace:(CGColorSpaceRef)colorSpace;
+/** Returns the Core Graphics representation, if available. */
+@property (readonly) CGColorSpaceRef CGColorSpace;
+#endif
 
 /**
  * Returns a localized, human-readable name for this color space.

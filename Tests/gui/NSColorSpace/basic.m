@@ -84,5 +84,50 @@ main(int argc, char **argv)
       "the generic and device RGB spaces are different objects");
   END_SET("standard spaces are shared")
 
+  START_SET("Core Graphics color spaces")
+    PASS([[NSColorSpace alloc] initWithCGColorSpace: NULL] == nil,
+      "a null Core Graphics color space is rejected");
+
+    NSColorSpace *rgb = [NSColorSpace deviceRGBColorSpace];
+    NSColorSpace *gray = [NSColorSpace deviceGrayColorSpace];
+    if (rgb.CGColorSpace == NULL)
+      SKIP("Core Graphics implementation is unavailable")
+
+    NSColorSpace *wrapped = AUTORELEASE([[NSColorSpace alloc]
+      initWithCGColorSpace: rgb.CGColorSpace]);
+    PASS(wrapped != nil && [wrapped colorSpaceModel] == NSRGBColorSpaceModel
+      && [wrapped numberOfColorComponents] == 3 && wrapped.CGColorSpace != NULL,
+      "an RGB Core Graphics color space can be wrapped and retrieved");
+
+    wrapped = AUTORELEASE([[NSColorSpace alloc]
+      initWithCGColorSpace: gray.CGColorSpace]);
+    PASS(wrapped != nil && [wrapped colorSpaceModel] == NSGrayColorSpaceModel
+      && [wrapped numberOfColorComponents] == 1,
+      "a grayscale Core Graphics color space keeps its model and component count");
+
+    NSMutableData *truncated = [NSMutableData dataWithLength: 128];
+    unsigned char *header = [truncated mutableBytes];
+    header[3] = 128;
+    [truncated replaceBytesInRange: NSMakeRange(16, 4) withBytes: "RGB "];
+    [truncated replaceBytesInRange: NSMakeRange(36, 4) withBytes: "acsp"];
+    NSColorSpace *incomplete = AUTORELEASE([[NSColorSpace alloc]
+      initWithICCProfileData: truncated]);
+    PASS(incomplete.CGColorSpace == NULL,
+      "an incomplete ICC profile cannot produce a Core Graphics color space");
+
+    NSData *profile = [[NSColorSpace sRGBColorSpace] ICCProfileData];
+    if (profile != nil)
+      {
+        NSColorSpace *custom = [[NSColorSpace alloc] initWithICCProfileData: profile];
+        wrapped = AUTORELEASE([[NSColorSpace alloc]
+          initWithCGColorSpace: custom.CGColorSpace]);
+        RELEASE(custom);
+
+        PASS(wrapped != nil && wrapped.CGColorSpace != NULL
+          && [[wrapped ICCProfileData] isEqualToData: profile],
+          "an ICC-backed color space survives wrapping and releasing its original owner");
+      }
+  END_SET("Core Graphics color spaces")
+
   return 0;
 }

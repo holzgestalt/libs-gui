@@ -28,6 +28,9 @@
 */ 
 
 #include <string.h>
+#if defined(__linux__) || defined(__APPLE__)
+#include <dlfcn.h>
+#endif
 
 #import <Foundation/NSBundle.h>
 #import <Foundation/NSCoder.h>
@@ -35,6 +38,48 @@
 #import <Foundation/NSString.h>
 #import <AppKit/NSColorSpace.h>
 #import "GSGuiPrivate.h"
+
+/* Opal implements CGColorSpaceRef as an Objective-C object. Keep the
+ * optional bridge usable with any display backend and without linking the
+ * GUI library against Opal. */
+@interface NSObject (GSOpalColorSpace)
++ (id) colorSpaceSRGB;
++ (id) colorSpaceGenericGray;
++ (id) colorSpaceGenericCMYK;
+- (id) initWithICCProfile: (NSData *)data;
+- (int) model;
+- (size_t) numberOfComponents;
+- (NSData *) ICCProfile;
+@end
+
+static Class
+GSOpalColorSpaceClass(void)
+{
+  Class cls = NSClassFromString(@"OPColorSpaceLCMS");
+
+#if defined(__linux__) || defined(__APPLE__)
+  if (cls == Nil)
+    {
+      @synchronized([NSColorSpace class])
+        {
+          static void *opalLibrary;
+
+          if (opalLibrary == NULL)
+            {
+#if defined(__APPLE__)
+              opalLibrary = dlopen("libopal.dylib", RTLD_LAZY | RTLD_LOCAL);
+#else
+              opalLibrary = dlopen("libopal.so", RTLD_LAZY | RTLD_LOCAL);
+              if (opalLibrary == NULL)
+                opalLibrary = dlopen("libopal.so.0", RTLD_LAZY | RTLD_LOCAL);
+#endif
+            }
+          cls = NSClassFromString(@"OPColorSpaceLCMS");
+        }
+    }
+#endif
+  return cls;
+}
 
 @implementation NSColorSpace
 
@@ -151,9 +196,77 @@
   return self;
 }
 
+- (instancetype) initWithCGColorSpace: (CGColorSpaceRef)colorSpace
+{
+  id space = (id)colorSpace;
+  Class opalClass;
+  NSColorSpaceModel model;
+
+  if (space == nil)
+    {
+      RELEASE(self);
+      return nil;
+    }
+  opalClass = GSOpalColorSpaceClass();
+  if (opalClass == Nil || ![space isKindOfClass: opalClass])
+    {
+      RELEASE(self);
+      return nil;
+    }
+
+  /* The supported Core Graphics model values match NSColorSpaceModel. */
+  model = (NSColorSpaceModel)[space model];
+  if (model < NSGrayColorSpaceModel || model > NSDeviceNColorSpaceModel)
+    {
+      RELEASE(self);
+      return nil;
+    }
+  if ((self = [self _initWithColorSpaceModel: model]))
+    {
+      ASSIGN(_cgColorSpace, space);
+      ASSIGN(_iccData, [space ICCProfile]);
+    }
+  return self;
+}
+
+- (CGColorSpaceRef) CGColorSpace
+{
+  @synchronized(self)
+    {
+      if (_cgColorSpace == nil)
+        {
+          Class opalClass = GSOpalColorSpaceClass();
+          if ([_iccData length] >= 128 && _colorSpaceModel != NSUnknownColorSpaceModel
+              && memcmp((const char *)[_iccData bytes] + 36, "acsp", 4) == 0)
+            {
+              _cgColorSpace = [[opalClass alloc] initWithICCProfile: _iccData];
+            }
+          else if (_iccData == nil)
+            {
+              switch (_colorSpaceModel)
+                {
+                  case NSGrayColorSpaceModel:
+                    _cgColorSpace = RETAIN([opalClass colorSpaceGenericGray]);
+                    break;
+                  case NSRGBColorSpaceModel:
+                    _cgColorSpace = RETAIN([opalClass colorSpaceSRGB]);
+                    break;
+                  case NSCMYKColorSpaceModel:
+                    _cgColorSpace = RETAIN([opalClass colorSpaceGenericCMYK]);
+                    break;
+                  default:
+                    break;
+                }
+            }
+        }
+      return (CGColorSpaceRef)_cgColorSpace;
+    }
+}
+
 -(void) dealloc
 {
   // FIXME: Free _colorSyncProfile
+  RELEASE(_cgColorSpace);
   TEST_RELEASE(_iccData);
   [super dealloc];
 }
@@ -199,6 +312,9 @@
 
 - (int) numberOfColorComponents
 {
+  if (_colorSpaceModel == NSDeviceNColorSpaceModel && _cgColorSpace != nil)
+    return (int)[_cgColorSpace numberOfComponents];
+
   switch (_colorSpaceModel)
     {
       default:
