@@ -189,6 +189,15 @@ APPKIT_EXPORT_CLASS
                                     yRadius:(CGFloat)yRadius;
 #endif
 
+/**
+ * Creates a rounded rectangle whose corner curvature blends smoothly into
+ * the straight edges. The corner transitions are limited to half the
+ * corresponding rectangle dimension. A nonpositive radius produces a rectangle.
+ */
++ (NSBezierPath *)bezierPathWithContinuousRoundedRect:(NSRect)aRect
+                                              xRadius:(CGFloat)xRadius
+                                              yRadius:(CGFloat)yRadius;
+
 //
 // Immediate mode drawing of common paths
 //

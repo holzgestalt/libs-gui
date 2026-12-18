@@ -83,6 +83,30 @@ static void quadratic_to_cubic(NSPoint p, NSPoint pts[3])
   pts[1] = NSMakePoint((pts[2].x + 2 * c.x) / 3, (pts[2].y + 2 * c.y) / 3);
 }
 
+/* Two symmetric cubic segments approximate a fourth-order superellipse.
+   Their midpoint is on the superellipse and the control points give zero
+   curvature at the straight edges and continuous curvature at the midpoint. */
+static void appendContinuousCorner(NSBezierPath *path, NSPoint corner,
+                                   NSPoint incoming, NSPoint outgoing)
+{
+  const CGFloat midpoint = 0.1591035847462855; // 1 - 2^(-1/4)
+  const CGFloat edgeControl = 0.5891389418004916;
+  NSPoint middle = NSMakePoint(corner.x + midpoint * (incoming.x + outgoing.x),
+                               corner.y + midpoint * (incoming.y + outgoing.y));
+  NSPoint end = NSMakePoint(corner.x + outgoing.x, corner.y + outgoing.y);
+
+  [path curveToPoint: middle
+       controlPoint1: NSMakePoint(corner.x + edgeControl * incoming.x,
+                                  corner.y + edgeControl * incoming.y)
+       controlPoint2: NSMakePoint(corner.x + 2 * midpoint * incoming.x,
+                                  corner.y + 2 * midpoint * incoming.y)];
+  [path curveToPoint: end
+       controlPoint1: NSMakePoint(corner.x + 2 * midpoint * outgoing.x,
+                                  corner.y + 2 * midpoint * outgoing.y)
+       controlPoint2: NSMakePoint(corner.x + edgeControl * outgoing.x,
+                                  corner.y + edgeControl * outgoing.y)];
+}
+
 static NSWindingRule default_winding_rule = NSNonZeroWindingRule;
 static CGFloat default_line_width = 1.0;
 static CGFloat default_flatness = 0.6;
@@ -155,6 +179,48 @@ static CGFloat default_miter_limit = 10.0;
                                 xRadius: xRadius
                                 yRadius: yRadius];
 
+  return path;
+}
+
++ (NSBezierPath *)bezierPathWithContinuousRoundedRect: (NSRect)aRect
+                                              xRadius: (CGFloat)xRadius
+                                              yRadius: (CGFloat)yRadius
+{
+  NSBezierPath *path = [self bezierPath];
+  CGFloat left = NSMinX(aRect);
+  CGFloat right = NSMaxX(aRect);
+  CGFloat top = NSMaxY(aRect);
+  CGFloat bottom = NSMinY(aRect);
+  CGFloat xExtent, yExtent;
+
+  if (NSIsEmptyRect(aRect) || !(xRadius > 0) || !(yRadius > 0))
+    {
+      [path appendBezierPathWithRect: aRect];
+      return path;
+    }
+
+  /* The smooth transition starts beyond the nominal circular corner radius.
+     Limit each extent so that opposing corners cannot overlap. */
+  xExtent = MIN(1.5 * xRadius, NSWidth(aRect) / 2.0);
+  yExtent = MIN(1.5 * yRadius, NSHeight(aRect) / 2.0);
+
+  [path moveToPoint: NSMakePoint(left + xExtent, top)];
+  appendContinuousCorner(path, NSMakePoint(left, top),
+                         NSMakePoint(xExtent, 0), NSMakePoint(0, -yExtent));
+
+  [path lineToPoint: NSMakePoint(left, bottom + yExtent)];
+  appendContinuousCorner(path, NSMakePoint(left, bottom),
+                         NSMakePoint(0, yExtent), NSMakePoint(xExtent, 0));
+
+  [path lineToPoint: NSMakePoint(right - xExtent, bottom)];
+  appendContinuousCorner(path, NSMakePoint(right, bottom),
+                         NSMakePoint(-xExtent, 0), NSMakePoint(0, yExtent));
+
+  [path lineToPoint: NSMakePoint(right, top - yExtent)];
+  appendContinuousCorner(path, NSMakePoint(right, top),
+                         NSMakePoint(0, -yExtent), NSMakePoint(-xExtent, 0));
+
+  [path closePath];
   return path;
 }
 
