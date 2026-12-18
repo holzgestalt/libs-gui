@@ -51,6 +51,10 @@ int main()
            "tableColumns contains an added column");
       PASS([[tv tableColumns] objectAtIndex: 0] == c1,
            "the first column is the first one added");
+#if __has_feature(objc_generics) && __has_feature(objc_subscripting)
+      PASS([tv.tableColumns[1].identifier isEqual: @"c2"],
+           "subscripting tableColumns gives a typed table column");
+#endif
 
       [tv moveColumn: 0 toColumn: 1];
       PASS([[tv tableColumns] objectAtIndex: 0] == c2,

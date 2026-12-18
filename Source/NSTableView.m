@@ -2389,7 +2389,7 @@ static void computeNewSelection
   [self _autosaveTableColumns];
 }
 
-- (NSArray *) tableColumns
+- (GS_GENERIC_CLASS(NSArray, NSTableColumn *) *) tableColumns
 {
   return AUTORELEASE ([_tableColumns mutableCopyWithZone:
 				       NSDefaultMallocZone ()]);

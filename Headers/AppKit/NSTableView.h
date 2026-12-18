@@ -30,15 +30,15 @@
 #ifndef _GNUstep_H_NSTableView
 #define _GNUstep_H_NSTableView
 
+#import <Foundation/NSArray.h>
 #import <AppKit/NSControl.h>
 #import <AppKit/NSDragging.h>
+#import <AppKit/NSTableColumn.h>
 #import <AppKit/NSUserInterfaceValidation.h>
 #import <AppKit/NSUserInterfaceItemIdentification.h>
 
-@class NSArray;
 @class NSIndexSet;
 @class NSMutableIndexSet;
-@class NSTableColumn;
 @class NSTableHeaderView;
 @class NSTableRowView;
 @class NSText;
@@ -280,7 +280,7 @@ APPKIT_EXPORT_CLASS
 - (void) addTableColumn: (NSTableColumn *)aColumn;
 - (void) removeTableColumn: (NSTableColumn *)aColumn;
 - (void) moveColumn: (NSInteger)columnIndex toColumn: (NSInteger)newIndex;
-- (NSArray *) tableColumns;
+- (GS_GENERIC_CLASS(NSArray, NSTableColumn *) *) tableColumns;
 - (NSInteger) columnWithIdentifier: (id)identifier;
 - (NSTableColumn *) tableColumnWithIdentifier: (id)anObject;
 
