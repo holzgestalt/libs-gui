@@ -132,6 +132,17 @@
   NSColor	*color = nil;
   NSString	*name = [self nameForElement: cell];
 
+  if ([view isKindOfClass: [NSButton class]] && [(NSButton *)view cell] == cell
+      && [(NSButton *)view borderShape] == NSControlBorderShapeCircle)
+    {
+      CGFloat diameter = MIN(NSWidth(frame), NSHeight(frame));
+      frame = NSMakeRect(NSMidX(frame) - diameter / 2,
+                         NSMidY(frame) - diameter / 2, diameter, diameter);
+      if (style != NSHelpButtonBezelStyle && style != NSDisclosureBezelStyle
+          && style != NSRoundedDisclosureBezelStyle)
+        style = NSCircularBezelStyle;
+    }
+
   if (name == nil)
     {
       name = GSStringFromBezelStyle(style);

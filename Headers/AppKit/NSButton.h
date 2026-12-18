@@ -42,7 +42,8 @@
 APPKIT_EXPORT_CLASS
 @interface NSButton : NSControl
 {
-  // Attributes
+@private
+  NSControlBorderShape _borderShape;
 }
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
@@ -130,6 +131,14 @@ APPKIT_EXPORT_CLASS
 - (void)setBezelStyle:(NSBezelStyle)bezelStyle;
 - (void)setShowsBorderOnlyWhileMouseInside:(BOOL)show;
 - (BOOL)showsBorderOnlyWhileMouseInside;
+#endif
+
+/** The preferred border shape. The current theme determines its appearance. */
+#if GS_HAS_DECLARED_PROPERTIES
+@property NSControlBorderShape borderShape;
+#else
+- (NSControlBorderShape) borderShape;
+- (void) setBorderShape: (NSControlBorderShape)shape;
 #endif
 
 //

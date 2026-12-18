@@ -45,6 +45,14 @@
 @class NSEvent;
 @class NSTextView;
 
+typedef NS_ENUM(NSInteger, NSControlBorderShape)
+{
+  NSControlBorderShapeAutomatic = 0,
+  NSControlBorderShapeCapsule,
+  NSControlBorderShapeRoundedRectangle,
+  NSControlBorderShapeCircle
+};
+
 /**
  * NSControl is an abstract class that defines the common interface and
  * behavior for user interface controls. It provides the basic functionality

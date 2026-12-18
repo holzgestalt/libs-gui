@@ -127,8 +127,19 @@ NSString *part = [self nameForElement:cell];
     fill = [(NSButtonCell *)cell bezelColor];
   if (!enabled) fill=MacGray(0.94);
   if (primary && pressed) fill=[fill blendedColorWithFraction:0.15 ofColor:MacGray(0)];
-  CGFloat radius = style==NSCircularBezelStyle || style==NSHelpButtonBezelStyle
-    ? MIN(NSWidth(frame),NSHeight(frame))/2 : MIN(9,NSHeight(frame)/2);
+  NSControlBorderShape shape = NSControlBorderShapeAutomatic;
+  if ([view isKindOfClass:[NSButton class]] && [(NSButton *)view cell] == cell)
+    shape = [(NSButton *)view borderShape];
+  if (shape == NSControlBorderShapeCircle)
+    {
+      CGFloat diameter = MIN(NSWidth(frame), NSHeight(frame));
+      frame = NSMakeRect(NSMidX(frame) - diameter / 2,
+                         NSMidY(frame) - diameter / 2, diameter, diameter);
+    }
+  BOOL rounded = shape == NSControlBorderShapeCircle || shape == NSControlBorderShapeCapsule
+    || (shape == NSControlBorderShapeAutomatic
+        && (style == NSCircularBezelStyle || style == NSHelpButtonBezelStyle));
+  CGFloat radius = rounded ? MIN(NSWidth(frame), NSHeight(frame))/2 : MIN(9, NSHeight(frame)/2);
   MacRound(NSInsetRect(frame,1,1), radius, fill, primary && enabled ? fill : MacBorder());
   if (style==NSHelpButtonBezelStyle)
     { NSDictionary *a=@{NSFontAttributeName:[NSFont systemFontOfSize:13],NSForegroundColorAttributeName:MacGray(0.2)};

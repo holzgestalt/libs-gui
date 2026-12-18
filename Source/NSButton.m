@@ -30,6 +30,7 @@
 #include "config.h"
 
 #import <Foundation/NSCharacterSet.h>
+#import <Foundation/NSCoder.h>
 
 #import "AppKit/NSApplication.h"
 #import "AppKit/NSButton.h"
@@ -38,6 +39,7 @@
 #import "AppKit/NSWindow.h"
 
 #import "GSFastEnumeration.h"
+#import "GSGuiPrivate.h"
 
 //
 // class variables
@@ -60,7 +62,7 @@ static id buttonCellClass = nil;
 {
   if (self == [NSButton class])
     {
-      [self setVersion: 1];
+      [self setVersion: 2];
       [self setCellClass: [NSButtonCell class]];
     }
 }
@@ -446,6 +448,21 @@ static id buttonCellClass = nil;
   [self setNeedsDisplay: YES];
 }
 
+- (NSControlBorderShape) borderShape
+{
+  return _borderShape;
+}
+
+- (void) setBorderShape: (NSControlBorderShape)shape
+{
+  if (_borderShape != shape)
+    {
+      _borderShape = shape;
+      [self invalidateIntrinsicContentSize];
+      [self setNeedsDisplay: YES];
+    }
+}
+
 - (BOOL)showsBorderOnlyWhileMouseInside
 {
   return [_cell showsBorderOnlyWhileMouseInside];
@@ -698,6 +715,41 @@ static id buttonCellClass = nil;
     }
   
   return flag;
+}
+
+- (void) encodeWithCoder: (NSCoder *)coder
+{
+  [super encodeWithCoder: coder];
+  if ([coder allowsKeyedCoding])
+    {
+      if (_borderShape != NSControlBorderShapeAutomatic)
+        [coder encodeInteger: _borderShape forKey: @"NSControlBorderShape"];
+    }
+  else
+    {
+      NSInteger shape = _borderShape;
+      encode_NSInteger(coder, &shape);
+    }
+}
+
+- (id) initWithCoder: (NSCoder *)coder
+{
+  self = [super initWithCoder: coder];
+  if (self != nil)
+    {
+      if ([coder allowsKeyedCoding])
+        {
+          if ([coder containsValueForKey: @"NSControlBorderShape"])
+            _borderShape = [coder decodeIntegerForKey: @"NSControlBorderShape"];
+        }
+      else if ([coder versionForClassName: @"NSButton"] >= 2)
+        {
+          NSInteger shape;
+          decode_NSInteger(coder, &shape);
+          _borderShape = shape;
+        }
+    }
+  return self;
 }
 
 @end
