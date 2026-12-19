@@ -72,6 +72,7 @@ whenever this happens.
 #import <Foundation/NSObject.h>
 
 @class GNUstepLayoutManager;
+@class NSLayoutManager;
 @class NSTextView;
 
 enum {
@@ -198,7 +199,7 @@ that the current layout manager is connected to.
 /**
 Returns the layout manager of this text container.
 */
-- (GNUstepLayoutManager *) layoutManager;
+- (NSLayoutManager *) layoutManager;
 
 /**
 This method should not be called directly. It is called by the layout manager

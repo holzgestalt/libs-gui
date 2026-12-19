@@ -148,7 +148,7 @@ See [NSTextView -setTextContainer:] for more information about these calls.
   [_textView setTextContainer: self];
 }
 
-- (GNUstepLayoutManager*) layoutManager
+- (NSLayoutManager*) layoutManager
 {
   return _layoutManager;
 }
