@@ -52,7 +52,9 @@ the NSTextAttachment protocol.
 #import <Foundation/NSObject.h>
 #import <AppKit/NSCell.h>
 
+@class NSData;
 @class NSFileWrapper;
+@class NSImage;
 @class NSLayoutManager;
 @class NSTextAttachment;
 @class NSTextContainer;
@@ -159,6 +161,11 @@ APPKIT_EXPORT_CLASS
       unsigned cell_explicitly_set: 1;
       unsigned unused:31;
     } _taflags;
+    NSImage *_image;
+    NSImage *_contentsImage;
+    NSData *_contents;
+    NSString *_fileType;
+    NSRect _bounds;
 }
 
 /* 
@@ -181,6 +188,59 @@ APPKIT_EXPORT_CLASS
  */
 - (id <NSTextAttachmentCell>)attachmentCell;
 - (void)setAttachmentCell:(id <NSTextAttachmentCell>)cell;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
+/**
+   Creates an attachment for data of the given uniform type identifier. Both
+   may be nil, for an attachment that gets its image later.
+ */
+- (id) initWithData: (NSData *)contentData ofType: (NSString *)uti;
+
+/**
+   The data of the attachment, and its uniform type identifier. Setting one of
+   them discards the image and the file wrapper.
+ */
+- (NSData *) contents;
+- (void) setContents: (NSData *)contents;
+- (NSString *) fileType;
+- (void) setFileType: (NSString *)uti;
+
+/**
+   The image displayed for the attachment. Setting it discards the contents,
+   the file type, the file wrapper and the attachment cell.
+ */
+- (NSImage *) image;
+- (void) setImage: (NSImage *)image;
+
+/**
+   Where the attachment is drawn, relative to the current point on the
+   baseline; positive y is up. If it is NSZeroRect, the size of the image
+   is used.
+ */
+- (NSRect) bounds;
+- (void) setBounds: (NSRect)bounds;
+
+/**
+   The image to draw in imageBounds. Subclasses may override this, e.g. to load
+   the image when it is first needed. The default is -image or, without one, an
+   image made from the contents.
+ */
+- (NSImage *) imageForBounds: (NSRect)imageBounds
+	       textContainer: (NSTextContainer *)textContainer
+	      characterIndex: (NSUInteger)charIndex;
+
+/**
+   The bounds used for layout. Subclasses may override this, e.g. to fit the
+   image into the line fragment. The default is -bounds or, if that is
+   NSZeroRect, the size of the image.<br />
+   This and -imageForBounds:textContainer:characterIndex: aren't used for an
+   attachment with a cell of its own.
+ */
+- (NSRect) attachmentBoundsForTextContainer: (NSTextContainer *)textContainer
+		       proposedLineFragment: (NSRect)lineFrag
+			      glyphPosition: (NSPoint)position
+			     characterIndex: (NSUInteger)charIndex;
+#endif
 
 @end
 
