@@ -21,7 +21,8 @@ typedef enum
   GSSymbolCheckmark, GSSymbolCircle, GSSymbolSquare, GSSymbolSearch,
   GSSymbolHammer, GSSymbolEraser, GSSymbolSliders, GSSymbolPlay, GSSymbolStop,
   GSSymbolFilterCircle, GSSymbolFilterCircleFill, GSSymbolExclamationOctagon,
-  GSSymbolExclamationOctagonFill, GSSymbolDocText
+  GSSymbolExclamationOctagonFill, GSSymbolDocText,
+  GSSymbolBin, GSSymbolXmarkBin, GSSymbolCurvePath
 } GSSymbolShape;
 
 static const struct
@@ -50,7 +51,10 @@ static const struct
   { @"line.3.horizontal.decrease.circle.fill", GSSymbolFilterCircleFill },
   { @"exclamationmark.octagon", GSSymbolExclamationOctagon },
   { @"exclamationmark.octagon.fill", GSSymbolExclamationOctagonFill },
-  { @"doc.text", GSSymbolDocText }
+  { @"doc.text", GSSymbolDocText },
+  { @"trash", GSSymbolBin },
+  { @"xmark.bin", GSSymbolXmarkBin },
+  { @"point.bottomleft.forward.to.point.topright.scurvepath", GSSymbolCurvePath }
 };
 
 static void
@@ -221,6 +225,33 @@ drawSymbol(GSSymbolShape shape, CGFloat strokeWidth)
         addLine(path, NSMakePoint(6, 10.5), NSMakePoint(10, 10.5));
         addLine(path, NSMakePoint(6, 8), NSMakePoint(10, 8));
         addLine(path, NSMakePoint(6, 5.5), NSMakePoint(8.5, 5.5));
+        break;
+      case GSSymbolCurvePath:
+        /* A curve between two points. */
+        [path appendBezierPathWithOvalInRect: NSMakeRect(1.5, 1.5, 3, 3)];
+        [path appendBezierPathWithOvalInRect: NSMakeRect(11.5, 11.5, 3, 3)];
+        [path moveToPoint: NSMakePoint(4.5, 3)];
+        [path curveToPoint: NSMakePoint(11.5, 13)
+             controlPoint1: NSMakePoint(13, 3)
+             controlPoint2: NSMakePoint(3, 13)];
+        break;
+      case GSSymbolBin:
+      case GSSymbolXmarkBin:
+        /* The lid with its handle, and the bin below it. */
+        addLine(path, NSMakePoint(2.5, 12), NSMakePoint(13.5, 12));
+        addLine(path, NSMakePoint(6.5, 14), NSMakePoint(9.5, 14));
+        [path appendBezierPathWithPoints: (NSPoint[]){{3.5, 12}, {4.5, 2}, {11.5, 2}, {12.5, 12}}
+                                   count: 4];
+        if (shape == GSSymbolBin)
+          {
+            addLine(path, NSMakePoint(6.75, 9.5), NSMakePoint(6.75, 4.5));
+            addLine(path, NSMakePoint(9.25, 9.5), NSMakePoint(9.25, 4.5));
+          }
+        else
+          {
+            addLine(path, NSMakePoint(6.4, 5.4), NSMakePoint(9.6, 8.6));
+            addLine(path, NSMakePoint(6.4, 8.6), NSMakePoint(9.6, 5.4));
+          }
         break;
     }
 

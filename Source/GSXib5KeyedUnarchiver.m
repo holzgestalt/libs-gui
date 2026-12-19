@@ -2311,6 +2311,47 @@ didStartElement: (NSString*)elementName
   return object;
 }
 
+/* An image is named in an attribute, or since Xcode 11 in an imageReference
+   element with the same key, which is how system symbols are stored. */
+- (BOOL) hasImageForElement: (GSXibElement*)element key: (NSString*)key
+{
+  return [element attributeForKey: key] != nil
+    || [[element elementForKey: key] attributeForKey: @"image"] != nil;
+}
+
+- (NSImage*) imageForElement: (GSXibElement*)element key: (NSString*)key
+{
+  NSString *name = [element attributeForKey: key];
+  GSXibElement *reference;
+  NSImage *image = nil;
+
+  if (name != nil)
+    {
+      return [NSImage imageNamed: name];
+    }
+
+  reference = [element elementForKey: key];
+  name = [reference attributeForKey: @"image"];
+  if (name == nil)
+    {
+      return nil;
+    }
+  if ([@"system" isEqualToString: [reference attributeForKey: @"catalog"]])
+    {
+      image = [NSImage imageWithSystemSymbolName: name
+                        accessibilityDescription: nil];
+      if (image == nil)
+        {
+          NSWarnMLog(@"unknown system symbol: %@", name);
+        }
+    }
+  if (image == nil)
+    {
+      image = [NSImage imageNamed: name];
+    }
+  return image;
+}
+
 - (id) decodeCellContentsForElement: (GSXibElement*)element
 {
   Class class   = NSClassFromString([element attributeForKey: @"class"]);
@@ -2341,9 +2382,9 @@ didStartElement: (NSString*)elementName
           // the old way via <string>TITLE</string>...
           object = [self decodeObjectForKey: @"title"];
         }
-      else if ([element attributeForKey: @"image"])
+      else if ([self hasImageForElement: element key: @"image"])
         {
-          object = [NSImage imageNamed: [element attributeForKey: @"image"]];
+          object = [self imageForElement: element key: @"image"];
         }
 
 #if 0
@@ -2373,9 +2414,9 @@ didStartElement: (NSString*)elementName
         {
           object = [element attributeForKey: @"alternateTitle"];
         }
-      else if ([element attributeForKey: @"alternateImage"])
+      else if ([self hasImageForElement: element key: @"alternateImage"])
         {
-          object = [NSImage imageNamed: [element attributeForKey: @"alternateImage"]];
+          object = [self imageForElement: element key: @"alternateImage"];
         }
     }
 
@@ -2419,7 +2460,7 @@ didStartElement: (NSString*)elementName
 #if 0
       NSString          *bezelStyle    = [attributes objectForKey: @"bezelStyle"];
 #endif
-      NSString          *imageName     = [attributes objectForKey: @"image"];
+      BOOL               hasImage      = [self hasImageForElement: element key: @"image"];
       NSString          *focusRingType = [attributes objectForKey: @"focusRingType"];
       NSString          *borderStyle   = [attributes objectForKey: @"borderStyle"];
 
@@ -2454,7 +2495,7 @@ didStartElement: (NSString*)elementName
       mask.flags.useUserKeyEquivalent     = NO;
       mask.flags.showsFirstResponder      = NO;
 
-      if (imageName)
+      if (hasImage)
         mask.flags.type = NSImageCellType;
       else
         mask.flags.type = NSTextCellType;
@@ -2535,9 +2576,9 @@ didStartElement: (NSString*)elementName
 
   if ([class isSubclassOfClass: [NSCell class]])
     {
-      if ([element attributeForKey: @"image"])
+      if ([self hasImageForElement: element key: @"image"])
         {
-          object = [NSImage imageNamed: [element attributeForKey: @"image"]];
+          object = [self imageForElement: element key: @"image"];
         }
       else
         {
@@ -2568,9 +2609,9 @@ didStartElement: (NSString*)elementName
 
   if ([class isSubclassOfClass: [NSCell class]])
     {
-      if ([element attributeForKey: @"alternateImage"])
+      if ([self hasImageForElement: element key: @"alternateImage"])
         {
-          object = [NSImage imageNamed: [element attributeForKey: @"alternateImage"]];
+          object = [self imageForElement: element key: @"alternateImage"];
         }
       else
         {
@@ -2598,9 +2639,9 @@ didStartElement: (NSString*)elementName
 {
   id object = nil;
 
-  if ([element attributeForKey: @"image"])
+  if ([self hasImageForElement: element key: @"image"])
     {
-      object = [NSImage imageNamed: [element attributeForKey: @"image"]];
+      object = [self imageForElement: element key: @"image"];
     }
 
   return object;
@@ -2955,6 +2996,11 @@ didStartElement: (NSString*)elementName
 
 - (id) decodeToolbarImageForElement: (GSXibElement*)element
 {
+  if ([element attributeForKey: @"image"] == nil)
+    {
+      return [self imageForElement: element key: @"image"];
+    }
+
   NSString *name = [self decodeObjectForKey: @"image"];
 
   return [self findResourceWithName: name];

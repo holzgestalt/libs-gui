@@ -24,6 +24,9 @@
                         <modifierMask key="keyEquivalentModifierMask" />
                     </buttonCell>
                     <buttonCell type="push" title="Cell" id="cell4"/>
+                    <buttonCell type="bevel" imagePosition="only" id="cell5">
+                        <imageReference key="image" image="play.fill" catalog="system" symbolScale="large"/>
+                    </buttonCell>
                 </column>
             </cells>
         </matrix>

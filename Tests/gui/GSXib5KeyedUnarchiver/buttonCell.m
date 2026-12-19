@@ -62,6 +62,10 @@ int main()
 
   // Unlike NSMenuItem, the default for NSButtonCell is 0
   PASS_MODIFIER(3, 0)
+
+  // <imageReference key="image" image="play.fill" catalog="system"/> node
+  PASS([[cells objectAtIndex: 4] image] != nil,
+    "A button's system symbol image is loaded")
   
   END_SET("GSXib5KeyedUnarchiver NSButtonCell tests")
 

@@ -28,7 +28,8 @@ main(void)
   START_SET("system symbol images")
 
   NSArray *names = @[@"chevron.up", @"chevron.down", @"xmark", @"stop.fill",
-                     @"hammer", @"eraser", @"slider.horizontal.3"];
+                     @"hammer", @"eraser", @"slider.horizontal.3",
+                     @"trash", @"xmark.bin"];
   for (NSString *name in names)
     {
       NSImage *image = [NSImage imageWithSystemSymbolName: name
@@ -36,6 +37,8 @@ main(void)
       PASS([image isTemplate] && [image symbolConfiguration] != nil,
            "%s is available as a configurable template", [name UTF8String]);
     }
+  PASS([[NSImage imageNamed: NSImageNamePathTemplate] isTemplate],
+       "NSImageNamePathTemplate is available as a template");
   PASS([NSImage imageWithSystemSymbolName: @"unknown.test.symbol"
                   accessibilityDescription: nil] == nil,
        "Unknown system symbol names return nil");

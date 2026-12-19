@@ -818,6 +818,17 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
               AUTORELEASE(image);
             }
         }
+      else if ([realName isEqualToString: NSImageNamePathTemplate]
+        || [realName isEqualToString: NSImageNameStopProgressFreestandingTemplate])
+        {
+          /* No image files: symbols draw them. */
+          image = [self imageWithSystemSymbolName:
+            [realName isEqualToString: NSImageNamePathTemplate]
+              ? @"point.bottomleft.forward.to.point.topright.scurvepath" : @"xmark"
+                         accessibilityDescription: nil];
+          [image setName: realName];
+          image->_flags.archiveByName = YES;
+        }
     }
 
   IF_NO_GC([[image retain] autorelease]);
