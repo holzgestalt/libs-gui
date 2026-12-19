@@ -135,6 +135,8 @@ typedef enum _NSBezelStyle {
   NSBezelStyleRoundRect = NSRoundRectBezelStyle,
   NSBezelStyleRecessed = NSRecessedBezelStyle,
   NSBezelStyleRoundedDisclosure = NSRoundedDisclosureBezelStyle,
+  // GNUstep has no inline style of its own
+  NSBezelStyleInline = NSRoundRectBezelStyle,
 #endif
 #if OS_API_VERSION(MAC_OS_VERSION_14_0, GS_API_LATEST)
   // The names since macOS 14

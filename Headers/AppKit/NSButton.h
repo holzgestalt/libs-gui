@@ -118,6 +118,11 @@ APPKIT_EXPORT_CLASS
 - (void)setAlternateImage:(NSImage *)anImage;
 - (void)setImage:(NSImage *)anImage;
 - (void)setImagePosition:(NSCellImagePosition)aPosition;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** How the button's cell scales the image. */
+- (NSImageScaling)imageScaling;
+- (void)setImageScaling:(NSImageScaling)scaling;
+#endif
 
 //
 // Modifying Graphic Attributes 

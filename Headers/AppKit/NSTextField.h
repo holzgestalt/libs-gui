@@ -57,6 +57,8 @@ APPKIT_EXPORT_CLASS
   id _delegate;
   SEL _error_action;
   NSText *_text_object;
+  NSInteger _maximumNumberOfLines;
+  BOOL _allowsDefaultTighteningForTruncation;
 }
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
@@ -146,6 +148,18 @@ APPKIT_EXPORT_CLASS
 - (void)setBezelStyle:(NSTextFieldBezelStyle)style;
 - (NSTextFieldBezelStyle)bezelStyle;
 #endif 
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
+/** The most lines the field shows, or 0 for no limit.  With 1 its cell uses
+ * the single line mode; GNUstep only keeps other limits. */
+- (NSInteger) maximumNumberOfLines;
+- (void) setMaximumNumberOfLines: (NSInteger)lines;
+
+/** Whether letters may move closer together before the text is truncated.
+ * GNUstep keeps the value but always truncates. */
+- (BOOL) allowsDefaultTighteningForTruncation;
+- (void) setAllowsDefaultTighteningForTruncation: (BOOL)flag;
+#endif
 
 @end
 

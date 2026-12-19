@@ -391,6 +391,17 @@ static id buttonCellClass = nil;
   [self setNeedsDisplay: YES];
 }
 
+- (NSImageScaling) imageScaling
+{
+  return [_cell imageScaling];
+}
+
+- (void) setImageScaling: (NSImageScaling)scaling
+{
+  [_cell setImageScaling: scaling];
+  [self setNeedsDisplay: YES];
+}
+
 //
 // Modifying Graphic Attributes
 //

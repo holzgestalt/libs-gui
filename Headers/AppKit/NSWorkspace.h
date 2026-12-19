@@ -131,6 +131,13 @@ APPKIT_EXPORT_CLASS
 // Requesting Information about Files
 //
 - (NSString*) fullPathForApplication: (NSString*)appName;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/**
+ * Returns the application that -openURL: would open the URL with, or nil if
+ * there is none.
+ */
+- (NSURL*) URLForApplicationToOpenURL: (NSURL*)url;
+#endif
 - (BOOL) getFileSystemInfoForPath: (NSString*)fullPath
 		      isRemovable: (BOOL*)removableFlag
 		       isWritable: (BOOL*)writableFlag

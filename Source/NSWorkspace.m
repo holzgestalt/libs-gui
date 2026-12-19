@@ -1103,6 +1103,28 @@ static NSDictionary		*urlPreferences = nil;
   return YES;
 }
 
+- (NSURL*) URLForApplicationToOpenURL: (NSURL*)url
+{
+  NSString	*appName;
+  NSString	*path;
+
+  if (url == nil)
+    {
+      return nil;
+    }
+  if ([url isFileURL])
+    {
+      appName = [self getBestAppInRole: nil
+			  forExtension: [[url path] pathExtension]];
+    }
+  else
+    {
+      appName = [self getBestAppInRole: nil forScheme: [url scheme]];
+    }
+  path = (appName != nil) ? [self fullPathForApplication: appName] : nil;
+  return (path != nil) ? [NSURL fileURLWithPath: path] : nil;
+}
+
 - (BOOL) openURL: (NSURL*)url
 {
   if ([url isFileURL])
@@ -1234,6 +1256,24 @@ inFileViewerRootedAtPath: (NSString*)rootFullpath
   NS_HANDLER
     // workspace manager problem ... fall through to default code
   NS_ENDHANDLER
+
+  /* Without a workspace application, show the folder in the file manager of
+     the desktop. */
+  if ([fullPath length] == 0)
+    {
+      fullPath = rootFullpath;
+    }
+  if ([fullPath length] > 0)
+    {
+      BOOL	isDirectory = NO;
+
+      if ([[NSFileManager defaultManager] fileExistsAtPath: fullPath
+					       isDirectory: &isDirectory])
+	{
+	  return [self _openUnknown: isDirectory ? fullPath
+	    : [fullPath stringByDeletingLastPathComponent]];
+	}
+    }
 
   return NO;
 }

@@ -889,6 +889,28 @@ static Class textFieldCellClass;
  * other font bindings, value, displayPatternValue1
  */
 
+- (NSInteger) maximumNumberOfLines
+{
+  return _maximumNumberOfLines;
+}
+
+- (void) setMaximumNumberOfLines: (NSInteger)lines
+{
+  _maximumNumberOfLines = lines;
+  [_cell setUsesSingleLineMode: lines == 1];
+  [self setNeedsDisplay: YES];
+}
+
+- (BOOL) allowsDefaultTighteningForTruncation
+{
+  return _allowsDefaultTighteningForTruncation;
+}
+
+- (void) setAllowsDefaultTighteningForTruncation: (BOOL)flag
+{
+  _allowsDefaultTighteningForTruncation = flag;
+}
+
 - (void) bind: (NSString *)binding
      toObject: (id)anObject
   withKeyPath: (NSString *)keyPath

@@ -6399,6 +6399,36 @@ static char GSViewDrawsSubviewsIntoLayerKey;
   return [objc_getAssociatedObject(self, &GSViewWantsLayerKey) boolValue];
 }
 
+- (NSPoint) convertPointToLayer: (NSPoint)aPoint
+{
+  return aPoint;
+}
+
+- (NSPoint) convertPointFromLayer: (NSPoint)aPoint
+{
+  return aPoint;
+}
+
+- (NSSize) convertSizeToLayer: (NSSize)aSize
+{
+  return aSize;
+}
+
+- (NSSize) convertSizeFromLayer: (NSSize)aSize
+{
+  return aSize;
+}
+
+- (NSRect) convertRectToLayer: (NSRect)aRect
+{
+  return aRect;
+}
+
+- (NSRect) convertRectFromLayer: (NSRect)aRect
+{
+  return aRect;
+}
+
 - (void) setWantsLayer: (BOOL)flag
 {
   if (flag == [self wantsLayer])

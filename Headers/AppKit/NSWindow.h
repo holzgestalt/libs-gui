@@ -599,7 +599,11 @@ PACKAGE_SCOPE
 - (void) orderOut: (id)sender;
 - (void) orderWindow: (NSWindowOrderingMode)place
 	  relativeTo: (NSInteger)otherWin;
+#if GS_HAS_DECLARED_PROPERTIES
+@property (readonly, getter=isVisible) BOOL visible;
+#else
 - (BOOL) isVisible;
+#endif
 - (void) setIsVisible: (BOOL)flag;
 - (NSInteger) level;
 - (void) setLevel: (NSInteger)newLevel;

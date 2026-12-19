@@ -1235,6 +1235,27 @@ static char celllessHighlightKey;
     }
 }
 
+- (NSLineBreakMode) lineBreakMode
+{
+  return [_cell lineBreakMode];
+}
+
+- (void) setLineBreakMode: (NSLineBreakMode)mode
+{
+  [_cell setLineBreakMode: mode];
+  [self setNeedsDisplay: YES];
+}
+
+- (BOOL) allowsExpansionToolTips
+{
+  return _allowsExpansionToolTips;
+}
+
+- (void) setAllowsExpansionToolTips: (BOOL)flag
+{
+  _allowsExpansionToolTips = flag;
+}
+
 - (NSSize) sizeThatFits: (NSSize)size
 {
   // FIXME: This is a stub

@@ -79,6 +79,7 @@ APPKIT_EXPORT_CLASS
   NSInteger _tag;
   id _cell; // id so compiler wont complain too much for subclasses
   BOOL _ignoresMultiClick;
+  BOOL _allowsExpansionToolTips;
 }
 
 //
@@ -124,6 +125,15 @@ APPKIT_EXPORT_CLASS
 - (void)setEnabled:(BOOL)flag;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
+/** The line break mode of the control's cell. */
+- (NSLineBreakMode) lineBreakMode;
+- (void) setLineBreakMode: (NSLineBreakMode)mode;
+
+/** Whether text that doesn't fit is shown in full in a tool tip.  GNUstep
+ * keeps the value but doesn't show these tool tips. */
+- (BOOL) allowsExpansionToolTips;
+- (void) setAllowsExpansionToolTips: (BOOL)flag;
+
 /** Whether the control is highlighted. */
 #if GS_HAS_DECLARED_PROPERTIES
 @property (getter=isHighlighted) BOOL highlighted;

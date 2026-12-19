@@ -197,6 +197,8 @@ APPKIT_EXPORT_CLASS
 
 - (void) _bootstrapAutoLayout;
 
+- (void) updateConstraintsIfNeeded;
+
 - (void) layoutIfNeeded;
 
 @end

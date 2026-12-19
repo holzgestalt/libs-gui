@@ -2767,6 +2767,16 @@ static void computeNewSelection
   return _selectionHighlightStyle;
 }
 
+- (NSTableViewStyle) style
+{
+  return _style;
+}
+
+- (void) setStyle: (NSTableViewStyle)style
+{
+  _style = style;
+}
+
 - (NSTableViewDraggingDestinationFeedbackStyle) draggingDestinationFeedbackStyle
 {
   NSNumber *value = objc_getAssociatedObject(self,

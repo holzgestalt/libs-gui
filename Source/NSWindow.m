@@ -5876,8 +5876,10 @@ current key view.<br />
     }
   RELEASE(child);
 
+  /* A visible window shows its new child, also one whose backend window is
+     deferred: ordering it creates that window. */
   childWindowNumber = [child windowNumber];
-  if (childWindowNumber != 0 && _windowNum != 0)
+  if (_windowNum != 0 && (childWindowNumber != 0 || [self isVisible]))
     {
       [child orderWindow: place relativeTo: _windowNum];
     }

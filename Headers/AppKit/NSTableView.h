@@ -83,6 +83,17 @@ typedef enum _NSTableViewSelectionHighlightStyle
 } NSTableViewSelectionHighlightStyle;
 #endif
 
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+typedef NS_ENUM(NSInteger, NSTableViewStyle)
+{
+  NSTableViewStyleAutomatic = 0,
+  NSTableViewStyleFullWidth,
+  NSTableViewStyleInset,
+  NSTableViewStyleSourceList,
+  NSTableViewStylePlain
+};
+#endif
+
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
 typedef enum _NSTableViewAnimationOptions
 {
@@ -128,6 +139,7 @@ APPKIT_EXPORT_CLASS
   NSColor           *_gridColor;
   NSColor           *_backgroundColor;
   NSTableViewSelectionHighlightStyle _selectionHighlightStyle;
+  NSInteger _style;
   CGFloat              _rowHeight;
   NSSize             _intercellSpacing;
   id                 _delegate;
@@ -265,6 +277,12 @@ APPKIT_EXPORT_CLASS
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
 - (void)setSelectionHighlightStyle: (NSTableViewSelectionHighlightStyle)s;
 - (NSTableViewSelectionHighlightStyle) selectionHighlightStyle;
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+/** The style for the rows' insets.  GNUstep keeps the value but draws all
+ * styles as NSTableViewStylePlain. */
+- (NSTableViewStyle) style;
+- (void) setStyle: (NSTableViewStyle)style;
+#endif
 #endif
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
 /** Controls the destination indicator shown during a drag. Regular is the

@@ -994,6 +994,16 @@ APPKIT_EXPORT NSString *NSViewGlobalFrameDidChangeNotification;
 @property (retain) CALayer *layer;
 /** Returns a new layer for the view.  Override it to use another class. */
 - (CALayer *) makeBackingLayer;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/** Conversions to and from the coordinates of the view's layer.  They are those
+ * of the view itself, so the values are returned as they are. */
+- (NSPoint) convertPointToLayer: (NSPoint)aPoint;
+- (NSPoint) convertPointFromLayer: (NSPoint)aPoint;
+- (NSSize) convertSizeToLayer: (NSSize)aSize;
+- (NSSize) convertSizeFromLayer: (NSSize)aSize;
+- (NSRect) convertRectToLayer: (NSRect)aRect;
+- (NSRect) convertRectFromLayer: (NSRect)aRect;
+#endif
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_8, GS_API_LATEST)
 /** Returns NO: views always draw with -drawRect:. */
 @property (readonly) BOOL wantsUpdateLayer;
