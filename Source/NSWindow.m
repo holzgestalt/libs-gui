@@ -6428,7 +6428,8 @@ current key view.<br />
 + (NSInteger)windowNumberAtPoint:(NSPoint)point
      belowWindowWithWindowNumber:(NSInteger)windowNumber
 {
-  return 0;
+  return [GSCurrentServer() windowNumberAtPoint: point
+                   belowWindowWithWindowNumber: windowNumber];
 }
 
 @end

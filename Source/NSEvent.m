@@ -1224,8 +1224,7 @@ static const char *eventTypes[] = {
 
 + (NSUInteger) pressedMouseButtons
 {
-  // FIXME
-  return 0;
+  return [GSCurrentServer() pressedMouseButtons];
 }
 
 + (NSTimeInterval) doubleClickInterval

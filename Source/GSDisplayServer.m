@@ -37,6 +37,7 @@
 
 #import "AppKit/NSApplication.h"
 #import "AppKit/NSEvent.h"
+#import "AppKit/NSGraphics.h"
 #import "AppKit/NSImage.h"
 #import "AppKit/NSWindow.h"
 #import "GNUstepGUI/GSDisplayServer.h"
@@ -747,6 +748,34 @@ GSCurrentServer(void)
   return [list valueForKey:@"windowNumber"];
 }
 
+/** Finds a window at a screen point, using the backend's window order.
+ * Backends with native hit testing can also account for other applications.
+ */
+- (NSInteger) windowNumberAtPoint: (NSPoint)point
+       belowWindowWithWindowNumber: (NSInteger)windowNumber
+{
+  BOOL below = (windowNumber == 0);
+
+  for (NSNumber *number in [self windowlist])
+    {
+      NSInteger candidate = [number integerValue];
+
+      if (!below)
+        {
+          below = (candidate == windowNumber);
+          continue;
+        }
+
+      NSWindow *window = GSWindowWithNumber(candidate);
+      if ([window isVisible] && ![window ignoresMouseEvents]
+          && NSPointInRect(point, [window frame]))
+        {
+          return candidate;
+        }
+    }
+  return 0;
+}
+
 /** Returns the depth of the window */
 - (int) windowdepth: (int) win
 {
@@ -851,6 +880,12 @@ GSCurrentServer(void)
 {
   [self subclassResponsibility: _cmd];
   return NSZeroPoint;
+}
+
+/** The current pressed mouse buttons, in AppKit button-number order. */
+- (NSUInteger) pressedMouseButtons
+{
+  return 0;
 }
 
 /** Grabs the pointer device so that all future mouse events will be

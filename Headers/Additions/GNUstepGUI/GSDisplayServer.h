@@ -154,6 +154,8 @@ APPKIT_EXPORT_CLASS
 - (void) setwindowlevel: (int)level : (int)win;
 - (int) windowlevel: (int)win;
 - (NSArray *) windowlist;
+- (NSInteger) windowNumberAtPoint: (NSPoint)point
+       belowWindowWithWindowNumber: (NSInteger)windowNumber;
 - (int) windowdepth: (int)win;
 - (void) setmaxsize: (NSSize)size : (int)win;
 - (void) setminsize: (NSSize)size : (int)win;
@@ -169,6 +171,7 @@ APPKIT_EXPORT_CLASS
 
 - (NSPoint) mouselocation;
 - (NSPoint) mouseLocationOnScreen: (int)aScreen window: (int *)win;
+- (NSUInteger) pressedMouseButtons;
 - (BOOL) capturemouse: (int)win;
 - (void) releasemouse;
 - (void) setMouseLocation: (NSPoint)mouseLocation onScreen: (int)aScreen;
