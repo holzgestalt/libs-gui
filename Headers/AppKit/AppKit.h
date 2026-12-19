@@ -283,6 +283,7 @@
 #import <AppKit/NSTextStorage.h>
 #import <AppKit/NSTextTable.h>
 #import <AppKit/NSTextView.h>
+#import <AppKit/NSTypesetter.h>
 #import <AppKit/NSTitlebarAccessoryViewController.h>
 #import <AppKit/NSTouch.h>
 #import <AppKit/NSTouchBar.h>

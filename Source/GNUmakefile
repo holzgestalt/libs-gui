@@ -653,6 +653,7 @@ NSTextList.h \
 NSTextStorage.h \
 NSTextTable.h \
 NSTextView.h \
+NSTypesetter.h \
 NSTitlebarAccessoryViewController.h \
 NSToolbar.h \
 NSToolbarItem.h \

@@ -440,6 +440,60 @@ static void draw_in_rect(cache_t *c, NSRect rect)
     }
 }
 
+/* Draws with the start of the first baseline at the point. */
+static void draw_at_baseline(cache_t *c, NSPoint point)
+{
+  NSRect line;
+  CGFloat baseline;
+
+  if ([c->layoutManager numberOfGlyphs] == 0)
+    return;
+
+  /* Both are from the top of the text. */
+  line = [c->layoutManager lineFragmentRectForGlyphAtIndex: 0
+                                            effectiveRange: NULL];
+  baseline = NSMinY(line) + [c->layoutManager locationForGlyphAtIndex: 0].y;
+
+  if ([[NSView focusView] isFlipped])
+    point.y -= baseline;
+  else
+    point.y -= NSMaxY(c->usedRect) - baseline;
+  draw_at_point(c, point);
+}
+
+@interface NSStringDrawingContext (Private)
+- (void) _setTotalBounds: (NSRect)bounds;
+@end
+
+@implementation NSStringDrawingContext
+
+- (CGFloat) minimumScaleFactor
+{
+  return _minimumScaleFactor;
+}
+
+- (void) setMinimumScaleFactor: (CGFloat)factor
+{
+  _minimumScaleFactor = factor;
+}
+
+- (CGFloat) actualScaleFactor
+{
+  return 1.0;
+}
+
+- (NSRect) totalBounds
+{
+  return _totalBounds;
+}
+
+- (void) _setTotalBounds: (NSRect)bounds
+{
+  _totalBounds = bounds;
+}
+
+@end
+
 @implementation NSAttributedString (NSStringDrawing)
 
 - (void) drawAtPoint: (NSPoint)point
@@ -472,18 +526,27 @@ static void draw_in_rect(cache_t *c, NSRect rect)
 - (void) drawWithRect: (NSRect)rect
               options: (NSStringDrawingOptions)options
 {
-  // FIXME: This ignores options
+  // FIXME: This ignores the options other than the line fragment origin
   cache_t *c;
 
-  if (rect.size.width <= 0 || rect.size.height <= 0)
+  if ((options & NSStringDrawingUsesLineFragmentOrigin)
+    && (rect.size.width <= 0 || rect.size.height <= 0))
     return;
       
   cache_lock();
   NS_DURING
     {
       prepare_attributed_string(self);
-      c = cache_lookup(YES, rect.size, use_screen_fonts());
-      draw_in_rect(c, rect);
+      if (options & NSStringDrawingUsesLineFragmentOrigin)
+        {
+          c = cache_lookup(YES, rect.size, use_screen_fonts());
+          draw_in_rect(c, rect);
+        }
+      else
+        {
+          c = cache_lookup(NO, NSZeroSize, use_screen_fonts());
+          draw_at_baseline(c, rect.origin);
+        }
     }
   NS_HANDLER
     {
@@ -532,6 +595,27 @@ static void draw_in_rect(cache_t *c, NSRect rect)
   return result;
 }
 
+- (void) drawWithRect: (NSRect)rect
+              options: (NSStringDrawingOptions)options
+              context: (NSStringDrawingContext *)context
+{
+  if (context != nil)
+    {
+      [self boundingRectWithSize: rect.size options: options context: context];
+    }
+  [self drawWithRect: rect options: options];
+}
+
+- (NSRect) boundingRectWithSize: (NSSize)size
+                        options: (NSStringDrawingOptions)options
+                        context: (NSStringDrawingContext *)context
+{
+  NSRect bounds = [self boundingRectWithSize: size options: options];
+
+  [context _setTotalBounds: bounds];
+  return bounds;
+}
+
 @end
 
 
@@ -568,18 +652,27 @@ static void draw_in_rect(cache_t *c, NSRect rect)
               options: (NSStringDrawingOptions)options
            attributes: (NSDictionary *)attrs
 {
-  // FIXME: This ignores options
+  // FIXME: This ignores the options other than the line fragment origin
   cache_t *c;
 
-  if (rect.size.width <= 0 || rect.size.height <= 0)
+  if ((options & NSStringDrawingUsesLineFragmentOrigin)
+    && (rect.size.width <= 0 || rect.size.height <= 0))
     return;
   
   cache_lock();
   NS_DURING
     {    
       prepare_string(self, attrs);
-      c = cache_lookup(YES, rect.size, use_screen_fonts());
-      draw_in_rect(c, rect);
+      if (options & NSStringDrawingUsesLineFragmentOrigin)
+        {
+          c = cache_lookup(YES, rect.size, use_screen_fonts());
+          draw_in_rect(c, rect);
+        }
+      else
+        {
+          c = cache_lookup(NO, NSZeroSize, use_screen_fonts());
+          draw_at_baseline(c, rect.origin);
+        }
     }
   NS_HANDLER
     {
@@ -623,6 +716,27 @@ static void draw_in_rect(cache_t *c, NSRect rect)
   cache_unlock();
 
   return result;
+}
+
+- (void) drawWithRect: (NSRect)rect
+              options: (NSStringDrawingOptions)options attributes: (NSDictionary *)attrs
+              context: (NSStringDrawingContext *)context
+{
+  if (context != nil)
+    {
+      [self boundingRectWithSize: rect.size options: options attributes: attrs context: context];
+    }
+  [self drawWithRect: rect options: options attributes: attrs];
+}
+
+- (NSRect) boundingRectWithSize: (NSSize)size
+                        options: (NSStringDrawingOptions)options attributes: (NSDictionary *)attrs
+                        context: (NSStringDrawingContext *)context
+{
+  NSRect bounds = [self boundingRectWithSize: size options: options attributes: attrs];
+
+  [context _setTotalBounds: bounds];
+  return bounds;
 }
 
 @end

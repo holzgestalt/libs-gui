@@ -254,6 +254,7 @@ APPKIT_EXPORT_CLASS
 
   NSParagraphStyle *_defaultParagraphStyle;
   NSDictionary *_linkTextAttributes;
+  NSArray *_allowedInputSourceLocales;
   NSRange _markedRange;
 
   // Text checking (spelling/grammar)
@@ -569,6 +570,36 @@ user/programmatic changes of the text.
 
 @end
 
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/* The methods of NSTextInputClient whose older forms are in NSTextInput. */
+@interface NSTextView (NSTextInputClient)
+
+/**
+ * Replaces the text in replacementRange, or the selection if its location is
+ * NSNotFound, as if the user had typed it.  -insertText: calls this method, so
+ * that a subclass can override it to see all the text that is entered.
+ */
+- (void) insertText: (id)insertString
+   replacementRange: (NSRange)replacementRange;
+
+/**
+ * Returns the rectangle of the first line of the characters in screen
+ * coordinates, and in actualRange the characters it encloses.  An empty range
+ * gives the rectangle of the insertion point.
+ */
+- (NSRect) firstRectForCharacterRange: (NSRange)aRange
+                          actualRange: (NSRangePointer)actualRange;
+
+/**
+ * The locales of the input sources that can be used in the view, or nil for
+ * all.  GNUstep keeps the value, but it doesn't choose the input source.
+ */
+- (NSArray *) allowedInputSourceLocales;
+- (void) setAllowedInputSourceLocales: (NSArray *)locales;
+
+@end
+#endif
 
 @interface NSTextView (leftovers)
 

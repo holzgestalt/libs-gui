@@ -1224,6 +1224,7 @@ that makes decoding and encoding compatible with the old code.
   DESTROY(_backgroundColor);
   DESTROY(_defaultParagraphStyle);
   DESTROY(_linkTextAttributes);
+  DESTROY(_allowedInputSourceLocales);
   DESTROY(_undoObject);
 
   [super dealloc];
@@ -2366,6 +2367,58 @@ here. */
     return NSZeroRect;
 }
 
+- (NSRect) firstRectForCharacterRange: (NSRange)aRange
+                          actualRange: (NSRangePointer)actualRange
+{
+  NSUInteger length = [_textStorage length];
+  NSRect rect;
+
+  if (_layoutManager == nil)
+    {
+      return NSZeroRect;
+    }
+
+  aRange.location = MIN(aRange.location, length);
+  aRange.length = MIN(aRange.length, length - aRange.location);
+  if (aRange.length == 0)
+    {
+      rect = [_layoutManager insertionPointRectForCharacterIndex: aRange.location
+                                                 inTextContainer: _textContainer];
+    }
+  else
+    {
+      NSRange glyphs, line;
+
+      rect = [self firstRectForCharacterRange: aRange];
+      glyphs = [_layoutManager glyphRangeForCharacterRange: aRange
+                                      actualCharacterRange: NULL];
+      [_layoutManager lineFragmentRectForGlyphAtIndex: glyphs.location
+                                       effectiveRange: &line];
+      aRange = NSIntersectionRange(aRange,
+        [_layoutManager characterRangeForGlyphRange: line
+                                   actualGlyphRange: NULL]);
+    }
+  if (actualRange != NULL)
+    {
+      *actualRange = aRange;
+    }
+
+  rect.origin.x += _textContainerOrigin.x;
+  rect.origin.y += _textContainerOrigin.y;
+  rect = [self convertRect: rect toView: nil];
+  return _window != nil ? [_window convertRectToScreen: rect] : rect;
+}
+
+- (NSArray *) allowedInputSourceLocales
+{
+  return _allowedInputSourceLocales;
+}
+
+- (void) setAllowedInputSourceLocales: (NSArray *)locales
+{
+  ASSIGNCOPY(_allowedInputSourceLocales, locales);
+}
+
 /* Unlike NSResponder, we should _not_ send the selector down the responder
 chain if we can't handle it. */
 - (void) doCommandBySelector: (SEL)aSelector
@@ -2401,9 +2454,28 @@ This method is for user changes; see NSTextView_actions.m.
 */
 - (void) insertText: (id)insertString
 {
+  [self insertText: insertString
+  replacementRange: NSMakeRange(NSNotFound, 0)];
+}
+
+- (void) insertText: (id)insertString
+   replacementRange: (NSRange)replacementRange
+{
   NSRange insertRange = [self rangeForUserTextChange];
   NSString *string;
   BOOL isAttributed;
+
+  /* The range for a change by the user is also NSNotFound if the text can't be
+     edited, so it has to be checked for a given range too. */
+  if (insertRange.location != NSNotFound
+    && replacementRange.location != NSNotFound)
+    {
+      NSUInteger length = [_textStorage length];
+
+      insertRange.location = MIN(replacementRange.location, length);
+      insertRange.length = MIN(replacementRange.length,
+        length - insertRange.location);
+    }
 
   if (insertRange.location == NSNotFound)
     {
@@ -2441,7 +2513,7 @@ This method is for user changes; see NSTextView_actions.m.
 	  [_textStorage replaceCharactersInRange: insertRange
 	    withAttributedString: AUTORELEASE([[NSAttributedString alloc]
 	      initWithString: insertString
-	      attributes: _layoutManager->_typingAttributes])];
+	      attributes: [self typingAttributes]])];
 	}
     }
   else
@@ -2511,7 +2583,7 @@ by checking if the text storage is empty.
       NSAttributedString *as;
       as = [[NSAttributedString alloc]
                initWithString: aString
-               attributes: _layoutManager->_typingAttributes];
+               attributes: [self typingAttributes]];
       [_textStorage replaceCharactersInRange: aRange
                     withAttributedString: as];
       DESTROY(as);

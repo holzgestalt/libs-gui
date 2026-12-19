@@ -47,6 +47,21 @@ typedef enum {
 } GSInsertionPointMovementDirection;
 
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_0, GS_API_LATEST)
+/**
+The delegate methods GNUstep's layout managers call.
+*/
+@protocol NSLayoutManagerDelegate <NSObject>
+#if GS_PROTOCOLS_HAVE_OPTIONAL
+@optional
+- (void) layoutManager: (GNUstepLayoutManager *)layoutManager
+  didCompleteLayoutForTextContainer: (NSTextContainer *)textContainer
+  atEnd: (BOOL)atEnd;
+#endif
+@end
+#endif
+
+
 APPKIT_EXPORT_CLASS
 @interface NSLayoutManager : GNUstepLayoutManager
 {
@@ -130,6 +145,18 @@ APPKIT_EXPORT_CLASS
 - (NSUInteger) glyphIndexForPoint: (NSPoint)point
 	inTextContainer: (NSTextContainer *)container
 	fractionOfDistanceThroughGlyph: (CGFloat *)partialFraction;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/**
+Returns the index of the character at the point, and in partialFraction how
+far the point is between the insertion points before and after it: 0.0 before
+the first character of a line, 1.0 after the last one. Returns 0 for an empty
+container.
+*/
+- (NSUInteger) characterIndexForPoint: (NSPoint)point
+	inTextContainer: (NSTextContainer *)container
+	fractionOfDistanceBetweenInsertionPoints: (CGFloat *)partialFraction;
+#endif
 
 
 /*

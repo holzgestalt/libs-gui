@@ -588,6 +588,54 @@ GSIsLineEnd(unichar c)
     + (next != nil ? [next paragraphSpacingBefore] : 0.0);
 }
 
+/* Asks the text container for the next line fragment of the line starting at
+   currentGlyphIndex.  A container whose class overrides the method without
+   directions (as on macOS) is asked with that one. */
+- (NSRect) _lineFragmentRectForProposedRect: (NSRect)proposed
+                          movementDirection: (NSLineMovementDirection)direction
+                              remainingRect: (NSRect *)remain
+{
+  SEL sel = @selector(lineFragmentRectForProposedRect:atIndex:writingDirection:remainingRect:);
+
+  if ([currentTextContainer methodForSelector: sel]
+    != [NSTextContainer instanceMethodForSelector: sel])
+    {
+      NSUInteger charIndex = [currentTextStorage length];
+      NSRect rect;
+      BOOL valid;
+
+      /* The method can move the line down, which only the first fragment of a
+         line may do. */
+      if (direction == NSLineDoesntMove && NSIsEmptyRect(proposed))
+        {
+          *remain = NSZeroRect;
+          return NSZeroRect;
+        }
+      [currentLayoutManager glyphAtIndex: currentGlyphIndex
+                            isValidIndex: &valid];
+      if (valid)
+        {
+          charIndex = [currentLayoutManager
+            characterIndexForGlyphAtIndex: currentGlyphIndex];
+        }
+      *remain = NSZeroRect;
+      rect = [currentTextContainer
+        lineFragmentRectForProposedRect: proposed
+                                atIndex: charIndex
+                       writingDirection: [currentParagraphStyle baseWritingDirection]
+                          remainingRect: remain];
+      if (direction == NSLineDoesntMove && NSMinY(rect) != NSMinY(proposed))
+        {
+          return NSZeroRect;
+        }
+      return rect;
+    }
+  return [currentTextContainer lineFragmentRectForProposedRect: proposed
+                                                sweepDirection: NSLineSweepRight
+                                             movementDirection: direction
+                                                 remainingRect: remain];
+}
+
 - (NSRect)_getProposedRectForNewParagraph: (BOOL)newParagraph
                            withLineHeight: (CGFloat) lineHeight
 {
@@ -648,13 +696,16 @@ GSIsLineEnd(unichar c)
     {
       lineHeight = 15.0;
     }
+  if ([currentParagraphStyle lineHeightMultiple] > 0)
+    {
+      lineHeight *= [currentParagraphStyle lineHeightMultiple];
+    }
 
   rect = [self _getProposedRectForNewParagraph: newParagraph
                                 withLineHeight: lineHeight];
-  rect = [currentTextContainer lineFragmentRectForProposedRect: rect
-                                                sweepDirection: NSLineSweepRight
-                                             movementDirection: NSLineMovesDown
-                                                 remainingRect: &remain];
+  rect = [self _lineFragmentRectForProposedRect: rect
+                              movementDirection: NSLineMovesDown
+                                  remainingRect: &remain];
 
   if (!NSIsEmptyRect(rect))
     {
@@ -664,6 +715,16 @@ GSIsLineEnd(unichar c)
                                             usedRect: extraRect
                                        textContainer: currentTextContainer];
     }
+}
+
+/* The height of a line whose content is height tall.  The baseline stays at the
+   bottom of the line, so that a multiple above 1 adds space above the text. */
+static inline CGFloat
+GSLineHeight(NSParagraphStyle *style, CGFloat height)
+{
+  CGFloat multiple = [style lineHeightMultiple];
+
+  return multiple > 0 ? height * multiple : height;
 }
 
 static inline BOOL wantNewLineHeight(CGFloat height, CGFloat *lineHeight, CGFloat maxLineHeight)
@@ -833,7 +894,7 @@ static inline BOOL wantNewLineHeight(CGFloat height, CGFloat *lineHeight, CGFloa
           if (yOffset > 0 && fontDescender + yOffset > *descender)
             *descender = fontDescender + yOffset;
 
-          if (wantNewLineHeight(*ascender + *descender, lineHeight, maxLineHeight))
+          if (wantNewLineHeight(GSLineHeight(currentParagraphStyle, *ascender + *descender), lineHeight, maxLineHeight))
             return YES;
         }
 
@@ -967,7 +1028,7 @@ static inline BOOL wantNewLineHeight(CGFloat height, CGFloat *lineHeight, CGFloa
               /* Update ascender and descender. Adjust line height and
                  baseline if necessary. */
 
-              if (wantNewLineHeight(*ascender + *descender, lineHeight, maxLineHeight))
+              if (wantNewLineHeight(GSLineHeight(currentParagraphStyle, *ascender + *descender), lineHeight, maxLineHeight))
                 return YES;
             }
 
@@ -1356,7 +1417,8 @@ static inline BOOL wantNewLineHeight(CGFloat height, CGFloat *lineHeight, CGFloa
     if (maxLineHeight > 0 && maxLineHeight < min)
       maxLineHeight = min;
 
-    lineHeight = [glyphCache->font defaultLineHeightForFont];
+    lineHeight = GSLineHeight(currentParagraphStyle,
+      [glyphCache->font defaultLineHeightForFont]);
     ascender = [glyphCache->font ascender];
     descender = -[glyphCache->font descender];
 
@@ -1403,10 +1465,9 @@ static inline BOOL wantNewLineHeight(CGFloat height, CGFloat *lineHeight, CGFloa
             width 1e8)
           */
           lineFragmentCount = 0;
-          rect = [currentTextContainer lineFragmentRectForProposedRect: remain
-                                                        sweepDirection: NSLineSweepRight
-                                                     movementDirection: NSLineMovesDown
-                                                         remainingRect: &remain];
+          rect = [self _lineFragmentRectForProposedRect: remain
+                                      movementDirection: NSLineMovesDown
+                                          remainingRect: &remain];
           while (!NSIsEmptyRect(rect))
             {
               lineFragmentCount++;
@@ -1418,10 +1479,9 @@ static inline BOOL wantNewLineHeight(CGFloat height, CGFloat *lineHeight, CGFloa
               lineFragments[lineFragmentCount - 1].rect = rect;
               lineFragments[lineFragmentCount - 1].truncationGlyph = NSNullGlyph;
 
-              rect = [currentTextContainer lineFragmentRectForProposedRect: remain
-                                                            sweepDirection: NSLineSweepRight
-                                                         movementDirection: NSLineDoesntMove
-                                                             remainingRect: &remain];
+              rect = [self _lineFragmentRectForProposedRect: remain
+                                          movementDirection: NSLineDoesntMove
+                                              remainingRect: &remain];
             }
           if (lineFragmentCount == 0)
             {

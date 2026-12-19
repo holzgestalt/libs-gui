@@ -116,6 +116,11 @@ use bounds rectangle instead of frame? */
   return self;
 }
 
+- (instancetype) initWithSize: (NSSize)aSize
+{
+  return [self initWithContainerSize: aSize];
+}
+
 - (id) init
 {
   return [self initWithContainerSize: NSMakeSize(1e7, 1e7)];
@@ -266,6 +271,16 @@ framework intact.
 - (NSSize) containerSize
 {
   return _containerRect.size;
+}
+
+- (void) setSize: (NSSize)aSize
+{
+  [self setContainerSize: aSize];
+}
+
+- (NSSize) size
+{
+  return [self containerSize];
 }
 
 - (void) setWidthTracksTextView: (BOOL)flag
@@ -451,6 +466,25 @@ framework intact.
   return NSMakeRect(minx, miny,
                     (maxx > minx) ? maxx - minx : 0.0,
                     (maxy > miny) ? maxy - miny : 0.0);
+}
+
+- (NSRect) lineFragmentRectForProposedRect: (NSRect)proposedRect
+                                   atIndex: (NSUInteger)characterIndex
+                          writingDirection: (NSWritingDirection)baseWritingDirection
+                             remainingRect: (NSRect *)remainingRect
+{
+  NSRect remaining = NSZeroRect;
+  NSRect rect;
+
+  rect = [self lineFragmentRectForProposedRect: proposedRect
+                                sweepDirection: NSLineSweepRight
+                             movementDirection: NSLineMovesDown
+                                 remainingRect: &remaining];
+  if (remainingRect != NULL)
+    {
+      *remainingRect = remaining;
+    }
+  return rect;
 }
 
 - (BOOL) isSimpleRectangularTextContainer

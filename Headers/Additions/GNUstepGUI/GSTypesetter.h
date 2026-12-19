@@ -126,6 +126,13 @@ Subclasses need to implement this method.
 		    nextGlyphIndex: (unsigned int *)nextGlyphIndex
 	     numberOfLineFragments: (unsigned int)howMany;
 
+/*
+Returns the distance from the bottom of the glyph's line fragment rectangle
+to the baseline of the glyph, as NSTypesetter does.
+*/
+- (CGFloat) baselineOffsetInLayoutManager: (GNUstepLayoutManager *)layoutManager
+			       glyphIndex: (NSUInteger)glyphIndex;
+
 @end
 
 #endif

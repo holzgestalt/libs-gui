@@ -620,6 +620,32 @@ line frag rect. */
 	       fractionOfDistanceThroughGlyph: NULL];
 }
 
+/* TODO: the insertion points within a ligature. */
+- (NSUInteger) characterIndexForPoint: (NSPoint)point
+                      inTextContainer: (NSTextContainer *)container
+  fractionOfDistanceBetweenInsertionPoints: (CGFloat *)partialFraction
+{
+  CGFloat fraction = 0.0;
+  NSUInteger glyph;
+
+  glyph = [self glyphIndexForPoint: point
+                   inTextContainer: container
+    fractionOfDistanceThroughGlyph: &fraction];
+  if (glyph == NSNotFound)
+    {
+      fraction = 0.0;
+    }
+  if (partialFraction != NULL)
+    {
+      *partialFraction = fraction;
+    }
+  if (glyph == NSNotFound || [self numberOfGlyphs] == 0)
+    {
+      return 0;
+    }
+  return [self characterIndexForGlyphAtIndex: glyph];
+}
+
 /*
 TODO: decide on behavior wrt. invisible glyphs and pointer far away from
 anything visible

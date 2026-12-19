@@ -27,6 +27,7 @@
 
 #import <Foundation/NSDictionary.h>
 #import "AppKit/NSAttributedString.h"
+#import "AppKit/NSLayoutManager.h"
 #import "GNUstepGUI/GSTypesetter.h"
 #import "GNUstepGUI/GSLayoutManager.h"
 #import "GNUstepGUI/GSHorizontalTypesetter.h"
@@ -65,6 +66,16 @@
 {
   [self subclassResponsibility: _cmd];
   return 0;
+}
+
+- (CGFloat) baselineOffsetInLayoutManager: (GNUstepLayoutManager *)layoutManager
+			       glyphIndex: (NSUInteger)glyphIndex
+{
+  NSRect line = [layoutManager lineFragmentRectForGlyphAtIndex: glyphIndex
+						effectiveRange: NULL];
+
+  return NSHeight(line)
+    - [(NSLayoutManager *)layoutManager locationForGlyphAtIndex: glyphIndex].y;
 }
 
 @end

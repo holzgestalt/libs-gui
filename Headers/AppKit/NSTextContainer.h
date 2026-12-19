@@ -70,6 +70,8 @@ whenever this happens.
 
 #import <Foundation/NSGeometry.h>
 #import <Foundation/NSObject.h>
+// for NSWritingDirection
+#import <AppKit/NSParagraphStyle.h>
 
 @class GNUstepLayoutManager;
 @class NSLayoutManager;
@@ -110,6 +112,13 @@ APPKIT_EXPORT_CLASS
 Initializes a new instance and sets the container size to aSize.
 */
 - (id) initWithContainerSize: (NSSize)aSize;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
+/**
+The name of -initWithContainerSize: since macOS 10.11, which it calls.
+*/
+- (instancetype) initWithSize: (NSSize)aSize;
+#endif
 
 
 /**
@@ -171,6 +180,20 @@ this makes writing a subclass easier, but it is <em>not</em> safe.
 			    sweepDirection: (NSLineSweepDirection)sweepDir
 			 movementDirection: (NSLineMovementDirection)moveDir
 			     remainingRect: (NSRect *)remainingRect;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/**
+The same for the line that starts at characterIndex, without the directions.
+This calls -lineFragmentRectForProposedRect:sweepDirection:movementDirection:remainingRect:
+with lines that sweep right and move down. The typesetter uses this method for
+the containers whose class overrides it, and the older one for all others.
+remainingRect may be NULL.
+*/
+- (NSRect) lineFragmentRectForProposedRect: (NSRect)proposedRect
+				   atIndex: (NSUInteger)characterIndex
+			  writingDirection: (NSWritingDirection)baseWritingDirection
+			     remainingRect: (NSRect *)remainingRect;
+#endif
 
 /**
 Returns YES if aPoint is inside the region.
@@ -237,6 +260,15 @@ must be valid.
 */
 - (void) setContainerSize: (NSSize)aSize;
 - (NSSize) containerSize;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
+/**
+The names of -setContainerSize: and -containerSize since macOS 10.11, which
+they call.
+*/
+- (void) setSize: (NSSize)aSize;
+- (NSSize) size;
+#endif
 
 
 /**

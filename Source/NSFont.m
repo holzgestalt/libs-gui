@@ -1654,6 +1654,77 @@ static BOOL flip_hack;
 
 @end
 
+/* Core Text's functions send these messages to their CTFontRef, so a font
+   can be cast to CTFontRef for them, as on macOS. Opal's OPFont declares
+   them; libs-gui doesn't depend on Opal, thus the plain types. */
+@implementation NSFont (GSCoreText)
+
+- (bool) getGraphicsGlyphsForCharacters: (const unichar *)characters
+                         graphicsGlyphs: (const unsigned short *)glyphs
+                                  count: (NSInteger)count
+{
+  /* Opal declares the result as const. */
+  unsigned short *result = (unsigned short *)glyphs;
+  bool all = true;
+  NSInteger i;
+
+  for (i = 0; i < count; i++)
+    {
+      NSGlyph glyph = [fontInfo glyphForCharacter: characters[i]];
+
+      if (glyph == NSNullGlyph)
+        {
+          all = false;
+        }
+      result[i] = glyph;
+    }
+  return all;
+}
+
+- (double) getAdvancesForGraphicsGlyphs: (const unsigned short *)glyphs
+                               advances: (NSSize *)advances
+                            orientation: (uint32_t)orientation
+                                  count: (NSInteger)count
+{
+  double sum = 0;
+  NSInteger i;
+
+  for (i = 0; i < count; i++)
+    {
+      NSSize advance = [self advancementForGlyph: glyphs[i]];
+
+      if (advances != NULL)
+        {
+          advances[i] = advance;
+        }
+      sum += advance.width;
+    }
+  return sum;
+}
+
+- (NSRect) getBoundingRectsForGraphicsGlyphs: (const unsigned short *)glyphs
+                                       rects: (NSRect *)rects
+                                 orientation: (uint32_t)orientation
+                                       count: (NSInteger)count
+{
+  NSRect all = NSZeroRect;
+  NSInteger i;
+
+  for (i = 0; i < count; i++)
+    {
+      NSRect rect = [self boundingRectForGlyph: glyphs[i]];
+
+      if (rects != NULL)
+        {
+          rects[i] = rect;
+        }
+      all = NSUnionRect(all, rect);
+    }
+  return all;
+}
+
+@end
+
 
 int NSConvertGlyphsToPackedGlyphs(NSGlyph *glBuf, 
                                   int count, 

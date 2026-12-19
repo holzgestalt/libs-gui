@@ -53,6 +53,25 @@ typedef enum
 } NSStringDrawingOptions;
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
+/**
+ * The options and results of drawing a string.  GNUstep never scales the text,
+ * so the minimum scale factor has no effect and the actual one is 1.
+ */
+APPKIT_EXPORT_CLASS
+@interface NSStringDrawingContext : NSObject
+{
+  CGFloat _minimumScaleFactor;
+  NSRect _totalBounds;
+}
+- (CGFloat) minimumScaleFactor;
+- (void) setMinimumScaleFactor: (CGFloat)factor;
+- (CGFloat) actualScaleFactor;
+/** The bounds of the string that was drawn or measured last. */
+- (NSRect) totalBounds;
+@end
+#endif
+
 @interface NSString (NSStringDrawing)
 
 - (void) drawAtPoint: (NSPoint)point withAttributes: (NSDictionary*)attrs;
@@ -63,9 +82,24 @@ typedef enum
 - (NSRect) boundingRectWithSize: (NSSize)size
                         options: (NSStringDrawingOptions)options
                      attributes: (NSDictionary *)attributes;
+/**
+ * Draws the string in rect.  Without NSStringDrawingUsesLineFragmentOrigin the
+ * origin of rect is the start of the baseline, and the text is drawn on one
+ * line without regard to the size of rect.
+ */
 - (void) drawWithRect: (NSRect)rect
               options: (NSStringDrawingOptions)options
            attributes: (NSDictionary *)attributes;
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
+- (void) drawWithRect: (NSRect)rect
+              options: (NSStringDrawingOptions)options
+           attributes: (NSDictionary *)attributes
+              context: (NSStringDrawingContext *)context;
+- (NSRect) boundingRectWithSize: (NSSize)size
+                        options: (NSStringDrawingOptions)options
+                     attributes: (NSDictionary *)attributes
+                        context: (NSStringDrawingContext *)context;
 #endif
 
 @end
@@ -81,6 +115,14 @@ typedef enum
                         options: (NSStringDrawingOptions)options;
 - (void) drawWithRect: (NSRect)rect
               options: (NSStringDrawingOptions)options;
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
+- (void) drawWithRect: (NSRect)rect
+              options: (NSStringDrawingOptions)options
+              context: (NSStringDrawingContext *)context;
+- (NSRect) boundingRectWithSize: (NSSize)size
+                        options: (NSStringDrawingOptions)options
+                        context: (NSStringDrawingContext *)context;
 #endif
 
 @end
