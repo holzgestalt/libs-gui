@@ -544,6 +544,50 @@ For bigger values the width gets ignored.
 }
 
 
+/* The characters that end a paragraph, and those that end a line. */
+static inline BOOL
+GSIsParagraphEnd(unichar c)
+{
+  return c == NSNewlineCharacter || c == NSParagraphSeparatorCharacter;
+}
+
+static inline BOOL
+GSIsLineEnd(unichar c)
+{
+  return GSIsParagraphEnd(c) || c == NSLineSeparatorCharacter;
+}
+
+/* The space between the paragraph starting at currentGlyphIndex and the one
+   before it: the paragraphSpacing of the latter and the
+   paragraphSpacingBefore of the former.  After the last paragraph (for the
+   extra line fragment) both are those of the last paragraph. */
+- (CGFloat) _spacingBeforeCurrentParagraph
+{
+  NSParagraphStyle *previous;
+  NSParagraphStyle *next;
+  unsigned int charIndex;
+  BOOL valid;
+
+  charIndex = [currentLayoutManager
+    characterIndexForGlyphAtIndex: currentGlyphIndex - 1];
+  previous = [currentTextStorage attribute: NSParagraphStyleAttributeName
+                                   atIndex: charIndex
+                            effectiveRange: NULL];
+  next = previous;
+  [currentLayoutManager glyphAtIndex: currentGlyphIndex isValidIndex: &valid];
+  if (valid)
+    {
+      charIndex = [currentLayoutManager
+        characterIndexForGlyphAtIndex: currentGlyphIndex];
+      next = [currentTextStorage attribute: NSParagraphStyleAttributeName
+                                   atIndex: charIndex
+                            effectiveRange: NULL];
+    }
+  /* Without a style both are 0, as in the default paragraph style. */
+  return (previous != nil ? [previous paragraphSpacing] : 0.0)
+    + (next != nil ? [next paragraphSpacingBefore] : 0.0);
+}
+
 - (NSRect)_getProposedRectForNewParagraph: (BOOL)newParagraph
                            withLineHeight: (CGFloat) lineHeight
 {
@@ -569,7 +613,7 @@ For bigger values the width gets ignored.
                     lineHeight + [currentParagraphStyle lineSpacing]);
 }
 
-- (void) _addExtraLineFragment
+- (void) _addExtraLineFragmentForNewParagraph: (BOOL)newParagraph
 {
   NSRect rect, extraRect, remain;
   CGFloat lineHeight;
@@ -605,7 +649,7 @@ For bigger values the width gets ignored.
       lineHeight = 15.0;
     }
 
-  rect = [self _getProposedRectForNewParagraph: YES
+  rect = [self _getProposedRectForNewParagraph: newParagraph
                                 withLineHeight: lineHeight];
   rect = [currentTextContainer lineFragmentRectForProposedRect: rect
                                                 sweepDirection: NSLineSweepRight
@@ -811,9 +855,10 @@ static inline BOOL wantNewLineHeight(CGFloat height, CGFloat *lineHeight, CGFloa
 
           previousHadNonNominalWidth = NO;
 
-          if (character == NSNewlineCharacter)
+          if (GSIsLineEnd(character))
             {
-              *newParagraph = YES;
+              /* A line separator starts a new line in the same paragraph. */
+              *newParagraph = GSIsParagraphEnd(character);
               break;
             }
 
@@ -1075,7 +1120,7 @@ static inline BOOL wantNewLineHeight(CGFloat height, CGFloat *lineHeight, CGFloa
                     glyphEntry->position = *position;
 
                     if (glyphEntry->glyph == NSControlGlyph
-                        && [[currentTextStorage string] characterAtIndex: glyphEntry->characterIndex] == NSNewlineCharacter)
+                        && GSIsLineEnd([[currentTextStorage string] characterAtIndex: glyphEntry->characterIndex]))
                       break;
                   }
 
@@ -1258,6 +1303,14 @@ static inline BOOL wantNewLineHeight(CGFloat height, CGFloat *lineHeight, CGFloa
      before jumping back to do all the expensive checking).
   */
 
+  /* Paragraphs are separated here, not where the previous one ended, so that
+     it also works when layout continues at the start of a paragraph or after
+     reused layout.  As on macOS there is no space at the top of a container. */
+  if (newParagraph && currentGlyphIndex > 0 && currentPoint.y > 0)
+    {
+      currentPoint.y += [self _spacingBeforeCurrentParagraph];
+    }
+
   /* TODO: doesn't have to be a simple horizontal container, but it's easier
      to handle that way. */
   if ([currentTextContainer isSimpleRectangularTextContainer] &&
@@ -1281,7 +1334,14 @@ static inline BOOL wantNewLineHeight(CGFloat height, CGFloat *lineHeight, CGFloa
       */
       if (newParagraph)
         {
-          [self _addExtraLineFragment];
+          [self _addExtraLineFragmentForNewParagraph: YES];
+        }
+      else if (currentGlyphIndex > 0
+        && [[currentTextStorage string] characterAtIndex:
+             [currentLayoutManager characterIndexForGlyphAtIndex:
+               currentGlyphIndex - 1]] == NSLineSeparatorCharacter)
+        {
+          [self _addExtraLineFragmentForNewParagraph: NO];
         }
 
       return 2;
@@ -1515,9 +1575,8 @@ static inline BOOL wantNewLineHeight(CGFloat height, CGFloat *lineHeight, CGFloa
 
   if (newParagraph)
     {
-      /* This line ended a paragraph; add its trailing spacing before the
-         next paragraph begins. */
-      currentPoint.y += [currentParagraphStyle paragraphSpacing];
+      /* This line ended a paragraph; the spacing is added when the next
+         one begins. */
       return 3;
     }
   else
@@ -1589,10 +1648,7 @@ NS_DURING
 
               character = [[currentTextStorage string] characterAtIndex: charIndex];
 
-              if (character == '\n')
-                newParagraph = YES;
-              else
-                newParagraph = NO;
+              newParagraph = GSIsParagraphEnd(character);
             }
         }
       else if (realRet == 3)

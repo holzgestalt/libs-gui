@@ -140,7 +140,11 @@ fb04 'ffl'
       unsigned int ch, ch2;
 
       ch = buf[i];
-      if (characterIsMember(cs, cim_sel, ch))
+      /* The line and paragraph separators aren't control characters, but
+         like a newline they end a line instead of being drawn. */
+      if (characterIsMember(cs, cim_sel, ch)
+        || ch == NSLineSeparatorCharacter
+        || ch == NSParagraphSeparatorCharacter)
         {
           *g = NSControlGlyph;
           g++;
