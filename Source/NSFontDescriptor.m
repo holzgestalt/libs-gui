@@ -39,6 +39,7 @@
 
 #import "AppKit/NSFontDescriptor.h"
 #import "AppKit/NSFontManager.h"
+#import "GNUstepGUI/GSFontInfo.h"
 
 @interface NSFontManager (GNUstep)
 - (NSArray*) matchingFontDescriptorsFor: (NSDictionary*)attributes;
@@ -119,7 +120,9 @@
 {
   NSDictionary *traits;
 
-  traits = [self objectForKey: NSFontTraitsAttribute];
+  /* Only the explicit traits: those of the named font (its weight, say)
+     would contradict the new ones. */
+  traits = [_attributes objectForKey: NSFontTraitsAttribute];
   if (traits == nil)
     {
       traits = [NSDictionary dictionaryWithObject: 
@@ -240,7 +243,26 @@
 
 - (id) objectForKey: (NSString*)attribute
 {
-  return [_attributes objectForKey: attribute];
+  id value = [_attributes objectForKey: attribute];
+
+  /* As on macOS, a descriptor that names a font also answers for the
+     attributes of that font that it doesn't hold itself. */
+  if (value == nil
+    && ([attribute isEqual: NSFontFamilyAttribute]
+      || [attribute isEqual: NSFontFaceAttribute]
+      || [attribute isEqual: NSFontTraitsAttribute]))
+    {
+      NSString *name = [_attributes objectForKey: NSFontNameAttribute];
+
+      if (name != nil)
+	{
+	  NSFontDescriptor *fd
+	    = [GSFontEnumerator _fontDescriptorForFontName: name];
+
+	  value = [[fd fontAttributes] objectForKey: attribute];
+	}
+    }
+  return value;
 }
 
 - (CGFloat) pointSize

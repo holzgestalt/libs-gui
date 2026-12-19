@@ -146,7 +146,10 @@ static GSFontEnumerator *sharedEnumerator = nil;
 	      NSNumber *weight = [fontDef objectAtIndex: 2];
 	      NSNumber *traits = [fontDef objectAtIndex: 3];
 	      NSDictionary *fontTraits;
-	      float fweight = ([weight intValue] - 6) / 6.0;
+	      float w = [weight floatValue];
+	      /* From 1 (thin) to 13 (ultra black), with 5 for regular, to the
+		 trait's scale from -1 to 1, with 0 for regular. */
+	      float fweight = (w <= 5.0) ? (w - 5.0) / 4.0 : (w - 5.0) / 8.0;
 
 	      fontTraits = [NSDictionary dictionaryWithObjectsAndKeys:
 					   traits, NSFontSymbolicTrait,
@@ -170,6 +173,29 @@ static GSFontEnumerator *sharedEnumerator = nil;
     }
 
   return allFontDescriptors;
+}
+
++ (NSFontDescriptor *) _fontDescriptorForFontName: (NSString *)name
+{
+  NSEnumerator *fdEnumerator;
+  NSFontDescriptor *fd;
+
+  if (fontEnumeratorClass == Nil)
+    {
+      return nil;
+    }
+  fdEnumerator = [[[self sharedEnumerator] availableFontDescriptors]
+    objectEnumerator];
+  while ((fd = [fdEnumerator nextObject]) != nil)
+    {
+      /* Not -objectForKey:, which may come back here. */
+      if ([[[fd fontAttributes] objectForKey: NSFontNameAttribute]
+	isEqualToString: name])
+	{
+	  return fd;
+	}
+    }
+  return nil;
 }
 
 - (NSArray *) availableFontNamesMatchingFontDescriptor: (NSFontDescriptor *)descriptor

@@ -58,6 +58,9 @@ APPKIT_EXPORT_CLASS
 - (NSArray*) availableFontFamilies;
 - (NSArray*) availableMembersOfFontFamily: (NSString*)family;
 - (NSArray*) availableFontDescriptors;
+// The descriptor of an available font with its family, face and traits; nil if
+// there is no such font, or no backend yet
++ (NSFontDescriptor *) _fontDescriptorForFontName: (NSString *)name;
 
 // Font matching and searching
 - (NSArray *) availableFontNamesMatchingFontDescriptor: (NSFontDescriptor *)descriptor;
