@@ -41,7 +41,14 @@ typedef enum _NSLevelIndicatorStyle
   NSRelevancyLevelIndicatorStyle,
   NSContinuousCapacityLevelIndicatorStyle,
   NSDiscreteCapacityLevelIndicatorStyle,
-  NSRatingLevelIndicatorStyle
+  NSRatingLevelIndicatorStyle,
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
+  // The names since macOS 10.12
+  NSLevelIndicatorStyleRelevancy = NSRelevancyLevelIndicatorStyle,
+  NSLevelIndicatorStyleContinuousCapacity = NSContinuousCapacityLevelIndicatorStyle,
+  NSLevelIndicatorStyleDiscreteCapacity = NSDiscreteCapacityLevelIndicatorStyle,
+  NSLevelIndicatorStyleRating = NSRatingLevelIndicatorStyle
+#endif
 } NSLevelIndicatorStyle;
 
 APPKIT_EXPORT_CLASS

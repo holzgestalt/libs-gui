@@ -40,7 +40,14 @@ typedef enum _NSTickMarkPosition
     NSTickMarkBelow = 0,
     NSTickMarkAbove,
     NSTickMarkLeft = 0,
-    NSTickMarkRight
+    NSTickMarkRight,
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
+    // The names since macOS 10.12
+    NSTickMarkPositionBelow = NSTickMarkBelow,
+    NSTickMarkPositionAbove = NSTickMarkAbove,
+    NSTickMarkPositionLeading = NSTickMarkLeft,
+    NSTickMarkPositionTrailing = NSTickMarkRight
+#endif
 } NSTickMarkPosition;
 
 typedef enum _NSSliderType
