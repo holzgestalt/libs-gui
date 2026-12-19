@@ -459,6 +459,11 @@ typedef	struct {
     }
 }
 
++ (NSString*) defaultBackendName
+{
+  return nil;
+}
+
 + (GSTheme*) loadThemeNamed: (NSString*)aName
 {
   if ([aName length] == 0

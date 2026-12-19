@@ -550,6 +550,12 @@ APPKIT_EXPORT_CLASS
 /** Returns the single provider selected when the application was linked. */
 + (GSTheme*) theme;
 
+/** The backend the provider draws with, such as @"wayland", or nil for the
+ * default backend. AppKit loads it when the GSBackend default is not set,
+ * so an application needs no platform code to pick it.
+ */
++ (NSString*) defaultBackendName;
+
 /**
  * <p>This method is called automatically when the receiver is made into
  * the currently active theme by the +setTheme: method. Subclasses may

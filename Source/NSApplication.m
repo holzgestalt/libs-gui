@@ -297,6 +297,11 @@ initialize_gnustep_backend(void)
 
 	/* What backend ? */
 	bundleName = [defs stringForKey: @"GSBackend"];
+	if (bundleName == nil)
+	  {
+	    /* The linked theme may need a particular backend.  */
+	    bundleName = [[[GSTheme theme] class] defaultBackendName];
+	  }
 	path = gnustep_backend_framework (bundleName);
 	if (path == nil)
 	  {
