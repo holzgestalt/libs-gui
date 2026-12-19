@@ -207,7 +207,7 @@
     }
   NS_HANDLER
     {
-      NSLog(@"Exception occurred while loading model: %@",[localException reason]);
+      NSLog(@"Exception occurred while loading model: %@", localException);
     }
   NS_ENDHANDLER
 

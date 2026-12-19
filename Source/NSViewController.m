@@ -315,14 +315,33 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
 - (void)loadView
 {
   NSNib *nib;
+  NSString *name = [self nibName];
 
-  if (_vcFlags.nib_is_loaded || ([self nibName] == nil))
+  if (_vcFlags.nib_is_loaded)
     {
       return;
     }
 
+  if (name == nil)
+    {
+      NSBundle *bundle = [self nibBundle];
+
+      /* Without a name, use the nib named after the class, if there is one.
+         The name of a Swift class starts with its module. */
+      name = [[NSStringFromClass([self class])
+        componentsSeparatedByString: @"."] lastObject];
+      if (bundle == nil)
+        {
+          bundle = [NSBundle mainBundle];
+        }
+      if ([bundle pathForNibResource: name] == nil)
+        {
+          return;
+        }
+    }
+
   [self viewWillLoad];
-  nib = [[NSNib alloc] initWithNibNamed: [self nibName]
+  nib = [[NSNib alloc] initWithNibNamed: name
 				 bundle: [self nibBundle]];
   if ((nib != nil) && [nib instantiateNibWithOwner: self
 				    topLevelObjects: &_topLevelObjects])
@@ -335,11 +354,7 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
     }
   else
     {
-      if (_nibName != nil)
-	{
-	  NSLog(@"%@: could not load nib named %@.nib",
-		[self class], _nibName);
-	}
+      NSLog(@"%@: could not load nib named %@.nib", [self class], name);
     }
   RELEASE(nib);
 }
