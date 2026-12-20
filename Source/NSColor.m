@@ -59,6 +59,13 @@
 
 static Class	NSColorClass;
 
+/* Opal implements CGColorRef as an Objective-C object, just like
+ * CGColorSpaceRef. The colour space bridge loads Opal if available. */
+@interface NSObject (GSOpalColor)
+- (id) initWithColorSpace: (CGColorSpaceRef)colorSpace
+               components: (const CGFloat *)components;
+@end
+
 /* This interface must be provided in NSColorList to let us manage
  * system colors.
  */
@@ -66,7 +73,6 @@ static Class	NSColorClass;
 + (void) _setDefaultSystemColorList: (NSColorList*)aList;
 + (void) _setThemeSystemColorList: (NSColorList*)aList;
 @end
-
 
 @interface GSNamedColor : NSColor
 {
@@ -2291,6 +2297,38 @@ assetColorAppearance(id appearances, NSUInteger *mask, NSUInteger *value)
 	}
       return [self initWithCoder: aDecoder];
     }
+}
+
+@end
+
+@implementation NSColor (GSQuartz)
+
+- (CGColorRef) CGColor
+{
+  NSColor *color = self;
+  NSColorSpace *space = [color colorSpace];
+  CGColorSpaceRef cgSpace;
+  Class colorClass;
+  NSInteger count;
+
+  if (space == nil)
+    {
+      color = [self colorUsingColorSpaceName: NSCalibratedRGBColorSpace];
+      space = [color colorSpace];
+    }
+  cgSpace = [space CGColorSpace];
+  colorClass = NSClassFromString(@"CGColor");
+  if (cgSpace == NULL || colorClass == Nil)
+    return NULL;
+
+  count = [color numberOfComponents];
+  if (count != [space numberOfColorComponents] + 1)
+    return NULL;
+
+  CGFloat components[count];
+  [color getComponents: components];
+  return (CGColorRef)AUTORELEASE([[colorClass alloc]
+    initWithColorSpace: cgSpace components: components]);
 }
 
 @end

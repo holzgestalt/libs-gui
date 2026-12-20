@@ -50,6 +50,20 @@ int main()
   PASS([ts attribute: @"testAttr" atIndex: 5 effectiveRange: NULL] == nil,
        "the attribute is absent outside its range");
 
+  NSTextStorage *empty = AUTORELEASE([[NSTextStorage alloc] initWithString: @""]);
+  [empty setAttributes: @{@"testAttr": @"testVal"} range: NSMakeRange(0, 0)];
+  PASS([empty length] == 0, "setting attributes on empty text storage is a no-op");
+  PASS_EXCEPTION([empty setAttributes: nil range: NSMakeRange(1, 0)],
+    NSRangeException, "an empty range outside the text storage is rejected");
+
+  [ts beginEditing];
+  [ts setAttributes: nil range: NSMakeRange(1, 0)];
+  [ts setAttributes: nil range: NSMakeRange([ts length], 0)];
+  PASS([ts editedMask] == 0, "empty attribute ranges do not record an edit");
+  [ts endEditing];
+  PASS([[ts attribute: @"testAttr" atIndex: 1 effectiveRange: NULL]
+         isEqual: @"testVal"], "empty ranges leave existing attributes intact");
+
   lm = AUTORELEASE([[NSLayoutManager alloc] init]);
   [ts addLayoutManager: lm];
   PASS([[ts layoutManagers] count] == 1, "a layout manager can be added");

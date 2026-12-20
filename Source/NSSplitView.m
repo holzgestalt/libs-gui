@@ -72,6 +72,21 @@ static CGFloat minimumPaneSize(NSView *view, BOOL vertical)
 {
   CGFloat minimum = 0;
   NSLayoutAttribute attribute = vertical ? NSLayoutAttributeWidth : NSLayoutAttributeHeight;
+  NSSplitView *splitView = (NSSplitView *)[view superview];
+  id delegate = [splitView delegate];
+
+  if ([delegate isKindOfClass: [NSSplitViewController class]])
+    {
+      for (NSSplitViewItem *item in [delegate splitViewItems])
+        {
+          if ([[item viewController] view] == view)
+            {
+              if (![item canCollapse] || ![item isCollapsed])
+                minimum = MAX(minimum, [item minimumThickness]);
+              break;
+            }
+        }
+    }
   for (NSLayoutConstraint *constraint in [view constraints])
     if ([constraint firstItem] == view && [constraint secondItem] == nil
         && [constraint firstAttribute] == attribute

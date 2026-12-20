@@ -1573,10 +1573,11 @@ static const CGFloat GSLayoutFrameSizeStrength = 1.0e9;
    Frame-managed views continue to use NSView's springs and struts; only their
    current geometry is imported, so split/scroll/table layout keeps ownership
    of those frames. */
-- (void) updateFrameConstraintsForView: (NSView *)view
+- (BOOL) prepareFrameConstraintsForView: (NSView *)view
+                                   rect: (NSRect *)newRect
 {
   if ([view window] == nil || [view window] != [_contentView window])
-    return;
+    return NO;
   NSRect rect = [view convertRect: [view bounds] toView: _contentView];
   NSRect bounds = [_contentView bounds];
   rect.origin.x -= NSMinX(bounds);
@@ -1596,7 +1597,7 @@ static const CGFloat GSLayoutFrameSizeStrength = 1.0e9;
       }
   NSDictionary *old = [_frameConstraintsByView objectForKey: view];
   if (old != nil && NSEqualRects([[old objectForKey: @"rect"] rectValue], rect))
-    return;
+    return NO;
 
   NSArray *previous = [old objectForKey: @"constraints"];
   if ([previous count] != 0)
@@ -1604,6 +1605,13 @@ static const CGFloat GSLayoutFrameSizeStrength = 1.0e9;
       [_solver removeConstraints: previous];
       [_solverConstraints removeObjectsInArray: previous];
     }
+  [_frameConstraintsByView removeObjectForKey: view];
+  *newRect = rect;
+  return YES;
+}
+
+- (void) addFrameConstraintsForView: (NSView *)view rect: (NSRect)rect
+{
   GSLayoutAttribute attributes[] = { GSLayoutAttributeMinX,
     GSLayoutAttributeMinY, GSLayoutAttributeWidth, GSLayoutAttributeHeight };
   CGFloat values[] = { NSMinX(rect), NSMinY(rect), NSWidth(rect), NSHeight(rect) };
@@ -1627,6 +1635,13 @@ static const CGFloat GSLayoutFrameSizeStrength = 1.0e9;
     [NSValue valueWithRect: rect], @"rect", constraints, @"constraints", nil] forKey: view];
 }
 
+- (void) updateFrameConstraintsForView: (NSView *)view
+{
+  NSRect rect;
+  if ([self prepareFrameConstraintsForView: view rect: &rect])
+    [self addFrameConstraintsForView: view rect: rect];
+}
+
 - (void) prepareForLayout
 {
   if (_preparingLayout || _contentView == nil)
@@ -1640,16 +1655,28 @@ static const CGFloat GSLayoutFrameSizeStrength = 1.0e9;
       [_solver beginUpdates];
       @try
         {
+          NSMutableArray *frameUpdates = [NSMutableArray array];
           [self updateContentViewSize];
           FOR_IN(NSView *, view, _trackedViews)
             if (view != _contentView && [view window] == [_contentView window]
                 && [view translatesAutoresizingMaskIntoConstraints]
                 && [self hasAddedWidthAndHeightConstraintsToView: view])
-              [self updateFrameConstraintsForView: view];
+              {
+                NSRect rect;
+                if ([self prepareFrameConstraintsForView: view rect: &rect])
+                  [frameUpdates addObject: [NSArray arrayWithObjects: view,
+                    [NSValue valueWithRect: rect], nil]];
+              }
             else if (![view translatesAutoresizingMaskIntoConstraints]
                 && [self hasAddedWidthAndHeightConstraintsToView: view])
               [self addIntrinsicContentSizeConstraintsToView: view];
           END_FOR_IN(_trackedViews);
+          /* Remove all stale frame constraints before importing new ones.
+             Required constraints can connect multiple frame-managed views
+             that moved together during a resize. */
+          for (NSArray *update in frameUpdates)
+            [self addFrameConstraintsForView: [update objectAtIndex: 0]
+              rect: [[update objectAtIndex: 1] rectValue]];
         }
       @finally
         {

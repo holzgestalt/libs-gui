@@ -1,5 +1,6 @@
 #import "Testing.h"
 #import <Foundation/NSArray.h>
+#import <Foundation/NSUserDefaults.h>
 #import <AppKit/NSApplication.h>
 #import <AppKit/NSView.h>
 #import <AppKit/NSViewController.h>
@@ -59,6 +60,22 @@ main(int argc, const char **argv)
       PASS([svc.childViewControllers firstObject] == vc1
         && vc1.parentViewController == svc,
         "split items expose their controllers as children");
+
+      [sv setVertical: YES];
+      [it1 setCanCollapse: NO];
+      [it1 setMinimumThickness: 100.0];
+      [sv setAutosaveName: @"MinimumThicknessTest"];
+      [[NSUserDefaults standardUserDefaults]
+        setObject: @{ @"0": @0 } forKey: @"NSSplitView Dividers MinimumThicknessTest"];
+      [sv adjustSubviews];
+      PASS(NSWidth([[vc1 view] frame]) >= 100.0,
+        "restoring a collapsed proportion respects a noncollapsible item's minimum thickness");
+      [sv setPosition: 0.0 ofDividerAtIndex: 0];
+      PASS(NSWidth([[vc1 view] frame]) >= 100.0,
+        "moving the divider respects the item's minimum thickness");
+      [[NSUserDefaults standardUserDefaults]
+        removeObjectForKey: @"NSSplitView Dividers MinimumThicknessTest"];
+      [sv setAutosaveName: nil];
 
       [vc1 removeFromParentViewController];
       PASS([[svc splitViewItems] count] == 1 && vc1.parentViewController == nil,

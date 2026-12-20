@@ -683,19 +683,16 @@ _attributesAtIndexEffectiveRange(
   NSZone	*z = [self zone];
   GSTextInfo	*info;
 
+  tmpLength = [_textChars length];
+  GS_RANGE_CHECK(range, tmpLength);
   if (range.length == 0)
-    {
-      NSWarnMLog(@"Attempt to set attribute for zero-length range");
-      return;
-    }
+    return;
   if (attributes == nil)
     {
       attributes = blank;
     }
   attributes = cacheAttributes(attributes);
 SANITY();
-  tmpLength = [_textChars length];
-  GS_RANGE_CHECK(range, tmpLength);
   arraySize = (*cntImp)(_infoArray, cntSel);
   beginRangeLoc = range.location;
   afterRangeLoc = NSMaxRange(range);

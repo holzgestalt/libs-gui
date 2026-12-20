@@ -3899,13 +3899,36 @@ struct _DelegateWrapper
  */
 
 /**
- * OS X scripting method to return document objects being handled by
- * application.  <em>Not implemented yet under GNUstep.</em>
+ * Returns the open documents in window order, starting with the current
+ * document. Documents without an ordered window follow in document controller
+ * order.
  */
 - (NSArray *) orderedDocuments
 {
-  // FIXME
-  return nil;
+  NSDocumentController *controller = [NSDocumentController sharedDocumentController];
+  NSMutableArray *remaining = [NSMutableArray arrayWithArray: [controller documents]];
+  NSMutableArray *ordered = [NSMutableArray arrayWithCapacity: [remaining count]];
+  NSDocument *document = [controller currentDocument];
+  NSWindow *window;
+
+  if (document != nil && [remaining containsObject: document])
+    {
+      [ordered addObject: document];
+      [remaining removeObject: document];
+    }
+
+  for (window in [self orderedWindows])
+    {
+      document = [controller documentForWindow: window];
+      if (document != nil && [remaining containsObject: document])
+        {
+          [ordered addObject: document];
+          [remaining removeObject: document];
+        }
+    }
+
+  [ordered addObjectsFromArray: remaining];
+  return ordered;
 }
 
 /**

@@ -66,8 +66,8 @@ typedef struct CGContext *CGContextRef;
  * drawn from them.</p>
  * <p>A view makes its layer when <code>wantsLayer</code> is set; see
  * <code>-[NSView makeBackingLayer]</code>.</p>
- * <p>Colors are kept as given and not retained, since GNUstep has no
- * CGColorRetain() without Opal.</p>
+ * <p>Opal implements CGColorRef as an Objective-C object, which the layer
+ * retains while it uses the color.</p>
  */
 @interface CALayer : NSObject
 {

@@ -27,6 +27,17 @@
 #import <Foundation/Foundation.h>
 #import "QuartzCore/CALayer.h"
 
+/* Opal's CGColorRef is an Objective-C object, but not declared as one, so
+ * ASSIGN() can't be used for it. */
+static void
+setColor(CGColorRef *ivar, CGColorRef color)
+{
+  id old = (id)*ivar;
+
+  *ivar = (CGColorRef)RETAIN((id)color);
+  RELEASE(old);
+}
+
 @implementation CALayer
 
 + (instancetype) layer
@@ -58,6 +69,9 @@
       sublayer->_superlayer = nil;
     }
   RELEASE(_sublayers);
+  RELEASE((id)_backgroundColor);
+  RELEASE((id)_borderColor);
+  RELEASE((id)_shadowColor);
   RELEASE(_contents);
   RELEASE(_name);
   RELEASE(_filters);
@@ -149,7 +163,7 @@
 
 - (void) setBackgroundColor: (CGColorRef)color
 {
-  _backgroundColor = color;
+  setColor(&_backgroundColor, color);
 }
 
 - (CGColorRef) borderColor
@@ -159,7 +173,7 @@
 
 - (void) setBorderColor: (CGColorRef)color
 {
-  _borderColor = color;
+  setColor(&_borderColor, color);
 }
 
 - (CGFloat) borderWidth
@@ -229,7 +243,7 @@
 
 - (void) setShadowColor: (CGColorRef)color
 {
-  _shadowColor = color;
+  setColor(&_shadowColor, color);
 }
 
 - (float) shadowOpacity

@@ -58,6 +58,34 @@ main(int argc, const char **argv)
       PASS(fabs(after.size.width - 350.0) < 0.01
         && fabs(after.size.height - 275.0) < 0.01,
         "the subview reflows to the new content size");
+
+      /* Both frame-managed views move in the solver's top-down coordinates
+         when the window height changes, and their required alignment must
+         stay satisfied throughout the frame import. */
+      NSWindow *alignedWindow = AUTORELEASE([[NSWindow alloc]
+        initWithContentRect: NSMakeRect(0, 0, 300, 200)
+                  styleMask: NSWindowStyleMaskBorderless
+                    backing: NSBackingStoreBuffered
+                      defer: NO]);
+      NSView *alignedContent = [alignedWindow contentView];
+      NSView *left = AUTORELEASE([[NSView alloc]
+        initWithFrame: NSMakeRect(20, 40, 50, 20)]);
+      NSView *right = AUTORELEASE([[NSView alloc]
+        initWithFrame: NSMakeRect(120, 40, 50, 20)]);
+      [left setTranslatesAutoresizingMaskIntoConstraints: YES];
+      [right setTranslatesAutoresizingMaskIntoConstraints: YES];
+      [left setAutoresizingMask: NSViewNotSizable];
+      [right setAutoresizingMask: NSViewNotSizable];
+      [alignedContent addSubview: left];
+      [alignedContent addSubview: right];
+      [[[left topAnchor] constraintEqualToAnchor: [right topAnchor]] setActive: YES];
+      [alignedWindow layoutIfNeeded];
+
+      PASS_RUNS([alignedWindow setContentSize: NSMakeSize(400, 300)],
+        "aligned frame-managed views are updated together on resize");
+      PASS(fabs(NSMinY([left frame]) - 40.0) < 0.01
+        && fabs(NSMinY([right frame]) - 40.0) < 0.01,
+        "frame-managed views preserve their bottom positions and alignment");
     }
   NS_HANDLER
     if ([[localException name] isEqualToString: NSInternalInconsistencyException]
