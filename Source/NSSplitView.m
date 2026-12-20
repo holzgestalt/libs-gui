@@ -1347,20 +1347,10 @@ static inline NSPoint centerSizeInRect(NSSize innerSize, NSRect outerRect)
 
 - (void) drawThinDividerInRect: (NSRect) aRect
 {
-  CGFloat lineWidth  = (_isVertical ? aRect.size.width : aRect.size.height);
-  NSPoint startPoint = aRect.origin;
-  NSPoint endPoint   = NSMakePoint(NSMaxX(aRect), NSMinY(aRect));
-  NSBezierPath *path = [NSBezierPath bezierPath];
-
-  if (_isVertical)
-  {
-    endPoint = NSMakePoint(NSMinX(aRect), NSMaxY(aRect));
-  }
-
-  [path setLineWidth: lineWidth];
-  [path moveToPoint: startPoint];
-  [path lineToPoint: endPoint];
-  [path stroke];
+  /* Fill the divider. A line stroked along its edge would straddle the
+   * pixel boundary and bleed into the pane before it. */
+  [[self dividerColor] set];
+  NSRectFill(aRect);
 }
 
 - (void) drawDividerInRect: (NSRect)aRect
