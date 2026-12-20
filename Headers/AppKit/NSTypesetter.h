@@ -28,7 +28,11 @@
 #import <GNUstepGUI/GSTypesetter.h>
 
 /* GNUstep's typesetters are GSTypesetters. They have only some of the
-   methods of NSTypesetter. */
-@compatibility_alias NSTypesetter GSTypesetter;
+   methods of NSTypesetter. A macro rather than @compatibility_alias:
+   clang emits an alias, with a reference to GSTypesetter, in every file
+   that sees one, so tools that include AppKit headers without linking
+   gnustep-gui would fail to link. GSTypesetter.m registers the alias
+   for the runtime. */
+#define NSTypesetter GSTypesetter
 
 #endif

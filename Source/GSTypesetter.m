@@ -32,6 +32,10 @@
 #import "GNUstepGUI/GSLayoutManager.h"
 #import "GNUstepGUI/GSHorizontalTypesetter.h"
 
+/* NSTypesetter.h makes NSTypesetter a macro; the runtime gets the name here. */
+#undef NSTypesetter
+@compatibility_alias NSTypesetter GSTypesetter;
+
 @implementation GSTypesetter
 
 + (NSSize) printingAdjustmentsInLayoutManager: (GNUstepLayoutManager *)layoutManager
