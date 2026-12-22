@@ -36,6 +36,7 @@
 #import "AppKit/NSApplication.h"
 #import "AppKit/NSBitmapImageRep.h"
 #import "AppKit/NSNibLoading.h"
+#import "AppKit/NSWindowController.h"
 #import "AppKit/NSEvent.h"
 #import "AppKit/NSGraphicsContext.h"
 #import "AppKit/NSGraphics.h"
@@ -107,9 +108,16 @@ NSApplicationMain(int argc, const char **argv)
 	    }
 	  else
 	    {
+	      id controller;
+
 	      [NSStoryboard _setMainStoryboard: storyboard];
 	      [storyboard _instantiateApplicationScene];
-	      [storyboard instantiateInitialController];
+	      controller = [storyboard instantiateInitialController];
+	      // The main storyboard's initial window is shown, as in AppKit.
+	      if ([controller isKindOfClass: [NSWindowController class]])
+		{
+		  [controller showWindow: nil];
+		}
 	    }
 	}
     }

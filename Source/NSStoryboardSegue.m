@@ -119,17 +119,42 @@
 	{
 	  NSWindow *w = [_sourceController window];
 	  [_sourceController setContentViewController: _destinationController];
-	  [w setTitle: [_destinationController title]];
-	  [_sourceController showWindow: self];
+	  if ([_destinationController title] != nil)
+	    {
+	      [w setTitle: [_destinationController title]];
+	    }
 	}
       else if ([_relationship isEqualToString: @"splitItems"])
 	{
-	  NSView *v = [_destinationController view];
 	  NSSplitViewController *svc = (NSSplitViewController *)_sourceController;
-	  [[svc splitView] addSubview: v];
-	  NSUInteger idx = [[[svc splitView] subviews] count] - 1;
-	  NSSplitViewItem *item = [[svc splitViewItems] objectAtIndex: idx];
-	  [item setViewController: _destinationController];
+	  NSArray *items = [svc splitViewItems];
+	  NSSplitViewItem *item = nil;
+	  NSUInteger idx;
+
+	  // Each segue fills the next item the storyboard declares...
+	  for (idx = 0; idx < [items count]; idx++)
+	    {
+	      if ([[items objectAtIndex: idx] viewController] == nil)
+		{
+		  item = [items objectAtIndex: idx];
+		  break;
+		}
+	    }
+	  if (item != nil)
+	    {
+	      // Reinsert it, so its view becomes a pane of the split view.
+	      RETAIN(item);
+	      [svc removeSplitViewItem: item];
+	      [item setViewController: _destinationController];
+	      [svc insertSplitViewItem: item atIndex: idx];
+	      RELEASE(item);
+	    }
+	  else
+	    {
+	      // ... or a new one, if it declares none.
+	      [svc addSplitViewItem:
+		[NSSplitViewItem splitViewItemWithViewController: _destinationController]];
+	    }
 	}
       else if ([_relationship isEqualToString: @"tabItems"])
 	{

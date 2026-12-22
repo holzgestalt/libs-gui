@@ -1227,18 +1227,20 @@ static BOOL _isAutolaunchChecked = NO;
 	}
       if (shouldOpen)
 	{
-	  if (docBased)
+	  // As in AppKit, a delegate that opens untitled files itself (with
+	  // a start window, say) does so in document based applications too.
+	  if ([_delegate respondsToSelector:
+                           @selector(applicationOpenUntitledFile:)])
+	    {
+	      [_delegate applicationOpenUntitledFile: self];
+	    }
+	  else if (docBased)
 	    {
 	      NSError *err = nil;
 	      if ([sdc openUntitledDocumentAndDisplay: YES error: &err] == nil)
 		{
 		  [sdc presentError: err];
 		}
-	    }
-	  else if ([_delegate respondsToSelector:
-                                @selector(applicationOpenUntitledFile:)])
-	    {
-	      [_delegate applicationOpenUntitledFile: self];
 	    }
         }
     }

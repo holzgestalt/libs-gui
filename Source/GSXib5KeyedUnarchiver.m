@@ -201,6 +201,7 @@ static NSArray      *XmlBoolDefaultYes  = nil;
                             @"NSMutableArray", @"objects",
                             @"NSMutableArray", @"items",
                             @"NSMutableArray", @"tabViewItems",
+                            @"NSMutableArray", @"splitViewItems",
                             @"NSMutableArray", @"connections",
                             @"NSMutableArray", @"subviews",
                             @"NSMutableArray", @"tableColumns",
@@ -834,6 +835,15 @@ didStartElement: (NSString*)elementName
               ([@"customObject" isEqualToString: elementName] == NO))
             {
               className = [attributes objectForKey: @"customClass"];
+              /* As AppKit does, an unknown custom class is logged and the
+                 element's own class used, rather than failing the file. */
+              if (className != nil && NSClassFromString(className) == Nil
+                  && [[self class] classNameForXibTag: elementName] != nil)
+                {
+                  NSLog(@"Unknown class '%@', using '%@' instead.", className,
+                        [[self class] classNameForXibTag: elementName]);
+                  className = nil;
+                }
             }
         }
       else

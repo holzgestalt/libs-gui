@@ -859,16 +859,28 @@ didStartElement: (NSString*)elementName
   NSArray *values = [element values];
   int max = [values count];
   id list[max];
+  int count = 0;
   int i;
 
   for (i = 0; i < max; i++)
     {
-      list[i] = [self objectForXib: [values objectAtIndex: i]];
-      if (list[i] == nil)
-        NSLog(@"No object for %@ at index %d", [values objectAtIndex: i], i);
+      GSXibElement *value = [values objectAtIndex: i];
+      id object = [self objectForXib: value];
+
+      /* Leave out what decodes to nothing, as AppKit does: the named colors
+         and images of <resources> describe resources, not objects. */
+      if (object != nil)
+        {
+          list[count++] = object;
+        }
+      else if (![[value type] isEqualToString: @"namedColor"]
+        && ![[value type] isEqualToString: @"image"])
+        {
+          NSLog(@"No object for %@ at index %d", value, i);
+        }
     }
 
-  return [NSArray arrayWithObjects: list count: max];
+  return [NSArray arrayWithObjects: list count: count];
 }
 
 - (id) _decodeDictionaryOfObjectsForElement: (GSXibElement*)element

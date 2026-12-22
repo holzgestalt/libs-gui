@@ -44,6 +44,7 @@
 #import "GNUstepGUI/GSModelLoaderFactory.h"
 #import "GSStoryboardTransform.h"
 #import "GSFastEnumeration.h"
+#import "NSDocumentFrameworkPrivate.h"
 
 static NSStoryboard *__mainStoryboard = nil;
 
@@ -110,7 +111,14 @@ static NSStoryboard *__mainStoryboard = nil;
   self = [super init];
   if (self != nil)
     {
-      NSString *path = [bundle pathForResource: name
+      NSString *path;
+
+      // As in AppKit, a nil bundle is the main bundle.
+      if (bundle == nil)
+	{
+	  bundle = [NSBundle mainBundle];
+	}
+      path = [bundle pathForResource: name
 					ofType: @"storyboard"];
       NSData *data = [NSData dataWithContentsOfFile: path];
       _transform = [[GSStoryboardTransform alloc] initWithData: data];
@@ -244,6 +252,7 @@ static NSStoryboard *__mainStoryboard = nil;
 	  // Depending on which kind of controller we have, do the correct thing....
 	  if (w != nil && wc != nil)
 	    {
+	      [wc windowWillLoad];
 	      [wc setWindow: w];
 	    }
 
@@ -251,6 +260,14 @@ static NSStoryboard *__mainStoryboard = nil;
 	  FOR_IN(NSStoryboardSeguePerformAction*, ssa, seguesToPerform)
 	    [ssa doAction: result];  // this will, as far as I know, only happen with window controllers, to set content.
 	  END_FOR_IN(seguesToPerform);
+
+	  /* As in AppKit, a window controller from a storyboard gets
+	     -windowDidLoad once its window and content view controller are
+	     set; it is shown by whoever asked for it. */
+	  if (w != nil && wc != nil)
+	    {
+	      [wc _windowDidLoad];
+	    }
 	}
       else
 	{
