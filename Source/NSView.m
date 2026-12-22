@@ -67,6 +67,8 @@ void GSDrawNativeView(NSView *view, NSRect rect)
   @try { drawWithAppearance(view, rect); }
   @finally { nativeDrawingView = previous; nativeDrawingRect = previousRect; }
 }
+BOOL GSIsDrawingNativeView(NSView *view)
+{ return view != nil && nativeDrawingView == view; }
 void GSSetNativeViewPeer(NSView *view, id<GSNativeViewPeer> peer)
 {
   if (!view || [nativeViewPeers objectForKey:view] == peer) return;

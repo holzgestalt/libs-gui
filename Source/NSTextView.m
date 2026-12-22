@@ -4361,7 +4361,8 @@ Figure out how the additional layout stuff is supposed to work.
                forContentView: self];
 
   if ([self shouldDrawInsertionPoint] &&
-      [NSGraphicsContext currentContextDrawingToScreen])
+      ([NSGraphicsContext currentContextDrawingToScreen] ||
+       GSIsDrawingNativeView(self)))
     {
       if (NSIntersectsRect(rect, _insertionPointRect))
         {

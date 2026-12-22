@@ -20,6 +20,11 @@
 @end
 /* Draw only this view, with native dirty-region queries, in the current context. */
 APPKIT_EXPORT void GSDrawNativeView(NSView *view, NSRect rect);
+/* True while a native peer is drawing this view for display. */
+APPKIT_EXPORT BOOL GSIsDrawingNativeView(NSView *view);
+@class NSSplitView;
+/* Report completed native divider movement after pane frames are updated. */
+APPKIT_EXPORT void GSNativeSplitViewDidResizeSubviews(NSSplitView *view);
 @protocol GSNativeEventSource <NSObject>
 - (NSEvent *)nativeEventMatchingMask:(NSUInteger)mask dequeue:(BOOL)dequeue;
 @end

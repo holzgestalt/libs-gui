@@ -65,6 +65,17 @@
 static NSNotificationCenter *nc = nil;
 static char holdingPrioritiesKey;
 
+@interface NSSplitView (GSNativeResize)
+- (void) _autosaveSubviewProportions;
+@end
+
+void GSNativeSplitViewDidResizeSubviews(NSSplitView *view)
+{
+  [view _autosaveSubviewProportions];
+  [nc postNotificationName: NSSplitViewDidResizeSubviewsNotification
+      object: view];
+}
+
 /* Required dimensions on a frame-managed pane also constrain the divider.
    Enforce these before setting any frame, so a restored collapsed proportion
    never temporarily overlaps another pane or gives a scroll view zero width. */
@@ -288,6 +299,12 @@ static CGFloat constrainedPaneSize(NSView *view, BOOL vertical, CGFloat proposed
                 {
                   oldTotal +=  NSWidth(frames[i]);
                 }
+            }
+
+          if (oldTotal <= 0)
+            {
+              RELEASE(config);
+              return;
             }
 
           for (i = 0; i < (count - 1); i++)
