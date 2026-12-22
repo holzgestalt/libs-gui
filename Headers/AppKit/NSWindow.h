@@ -213,6 +213,14 @@ typedef NS_ENUM(NSInteger, NSWindowTitleVisibility)
 };
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_9, GS_API_LATEST)
+/** Which parts of a window can be seen; see -occlusionState. */
+typedef NS_OPTIONS(NSUInteger, NSWindowOcclusionState)
+{
+  NSWindowOcclusionStateVisible = 1UL << 1
+};
+#endif
+
 #if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
 /** How a window's toolbar is laid out with its title. */
 typedef NS_ENUM(NSInteger, NSWindowToolbarStyle)
@@ -792,6 +800,13 @@ PACKAGE_SCOPE
 - (void) miniaturize: (id)sender;
 - (void) performMiniaturize: (id)sender;
 - (BOOL) isMiniaturized;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_9, GS_API_LATEST)
+/** Whether any part of the window can be seen. GNUstep does not know
+ * whether other windows cover it, so an ordered-in window that is not
+ * miniaturized counts as visible. */
+- (NSWindowOcclusionState) occlusionState;
+#endif
 
 /*
  * The miniwindow

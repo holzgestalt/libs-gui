@@ -1937,6 +1937,11 @@ titleWithRepresentedFilename(NSString *representedFilename)
   return _f.is_miniaturized;
 }
 
+- (NSWindowOcclusionState) occlusionState
+{
+  return (_f.visible && !_f.is_miniaturized) ? NSWindowOcclusionStateVisible : 0;
+}
+
 - (BOOL) isVisible
 {
   return _f.visible;
