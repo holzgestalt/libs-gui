@@ -236,6 +236,7 @@ APPKIT_EXPORT_CLASS
   BOOL _nativeTableViewDeclined;
   BOOL _rowMovesInUpdates;
   BOOL _rowReloadInUpdates;
+  BOOL _doesNotFloatGroupRows;
 }
 
 /* Data Source */
@@ -275,6 +276,10 @@ APPKIT_EXPORT_CLASS
 - (BOOL) usesAlternatingRowBackgroundColors;
 #endif
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Whether group rows stay at the top while the rows below them scroll.
+ * YES by default. GNUstep keeps the setting but does not float rows yet. */
+- (BOOL) floatsGroupRows;
+- (void) setFloatsGroupRows: (BOOL)flag;
 - (void)setSelectionHighlightStyle: (NSTableViewSelectionHighlightStyle)s;
 - (NSTableViewSelectionHighlightStyle) selectionHighlightStyle;
 #if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)

@@ -2735,6 +2735,16 @@ static void computeNewSelection
   }
 }
 
+- (BOOL) floatsGroupRows
+{
+  return !_doesNotFloatGroupRows;
+}
+
+- (void) setFloatsGroupRows: (BOOL)flag
+{
+  _doesNotFloatGroupRows = !flag;
+}
+
 - (BOOL) usesAlternatingRowBackgroundColors
 {
   return _usesAlternatingRowBackgroundColors;
