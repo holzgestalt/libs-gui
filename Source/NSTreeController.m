@@ -189,22 +189,28 @@
 {
   if (_arranged_objects == nil)
     {
-      [self rearrangeObjects];
+      [self _buildArrangedObjects];
     }
   return _arranged_objects;
+}
+
+/* Builds the tree of arranged objects. Without content it is an empty tree:
+   left nil, every read of -arrangedObjects rebuilt it and notified its
+   observers, which read it again, without end. */
+- (void) _buildArrangedObjects
+{
+  NSArray *content = [_content isKindOfClass: [NSArray class]]
+    ? (NSArray *)_content : [NSArray array];
+
+  DESTROY(_arranged_objects);
+  _arranged_objects = [[GSControllerTreeProxy alloc] initWithContent: content
+						      withController: self];
 }
 
 - (void) rearrangeObjects
 {
   [self willChangeValueForKey: @"arrangedObjects"];
-  DESTROY(_arranged_objects);
-
-  if ([_content isKindOfClass: [NSArray class]])
-    {
-      _arranged_objects = [[GSControllerTreeProxy alloc] initWithContent: _content
-							  withController: self];
-    }
-
+  [self _buildArrangedObjects];
   [self didChangeValueForKey: @"arrangedObjects"];
 }
 

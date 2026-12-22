@@ -81,6 +81,14 @@
 			 forKey: @"value"];
 }
 
+/* As in AppKit, a binding to arrangedObjects.<key> (a table column's value
+   in an outline view, say) reads the key of the content objects, as from an
+   array, rather than raising for a key the tree root doesn't have. */
+- (id) valueForUndefinedKey: (NSString *)key
+{
+  return [[self children] valueForKey: key];
+}
+
 // These return the value in the cases where the parent class method is called...
 - (NSArray *) childNodes
 {
