@@ -109,8 +109,12 @@ APPKIT_EXPORT_CLASS
 #endif
 - (void) sizeToFit;
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isHidden) BOOL hidden;
+#else
 - (void) setHidden: (BOOL)hidden;
 - (BOOL) isHidden;
+#endif
 #endif
 /*
  * Controlling editability 

@@ -476,6 +476,9 @@ APPKIT_EXPORT_CLASS
  * functionality or to prevent interaction during processing states.
  */
 - (void)setEnabled:(BOOL)flag;
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isEnabled) BOOL enabled;
+#endif
 
 //
 // Modifying Graphic Attributes
@@ -515,6 +518,10 @@ APPKIT_EXPORT_CLASS
  * while maintaining a clean, flat appearance for modern interfaces.
  */
 - (void)setBordered:(BOOL)flag;
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isBezeled) BOOL bezeled;
+@property (getter=isBordered) BOOL bordered;
+#endif
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
 - (NSFocusRingType)focusRingType;
 - (void)setFocusRingType:(NSFocusRingType)type;
@@ -641,6 +648,10 @@ APPKIT_EXPORT_CLASS
  * text content without allowing modifications.
  */
 - (void)setSelectable:(BOOL)flag;
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isEditable) BOOL editable;
+@property (getter=isSelectable) BOOL selectable;
+#endif
 /**
  * Sets whether the cell should support scrolling when content exceeds
  * the visible area. Scrollable cells can accommodate content larger
@@ -867,6 +878,9 @@ APPKIT_EXPORT_CLASS
 - (BOOL)isHighlighted;
 #if OS_API_VERSION(GS_API_MACOSX, GS_API_LATEST)
 - (void)setHighlighted: (BOOL) flag;
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isHighlighted) BOOL highlighted;
+#endif
 - (NSColor*)highlightColorWithFrame:(NSRect)cellFrame
 			     inView:(NSView *)controlView;
 - (void)setControlTint:(NSControlTint)controlTint;

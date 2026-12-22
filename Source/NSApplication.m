@@ -380,6 +380,10 @@ struct _NSModalSession {
   NSModalSession	previous;
 };
  
+@interface NSEvent (LocalMonitors)
++ (NSEvent *) _eventByCallingLocalMonitors: (NSEvent *)theEvent;
+@end
+
 @interface NSApplication (Private)
 - (void) _appIconInit;
 - (void) _loadAppIconImage;
@@ -1656,6 +1660,7 @@ static BOOL _isAutolaunchChecked = NO;
 				   inMode: NSDefaultRunLoopMode
 				  dequeue: YES];
 
+	  e = [NSEvent _eventByCallingLocalMonitors: e];
 	  if (e != nil)
 	    {
 	      NSEventType	type = [e type];
@@ -1971,8 +1976,13 @@ See Also: -runModalForWindow:
 
       if (event != nil)
 	{
-	  NSEventType	type = [_current_event type];
+	  event = [NSEvent _eventByCallingLocalMonitors: _current_event];
+	}
+      if (event != nil)
+	{
+	  NSEventType	type = [event type];
 
+	  ASSIGN(_current_event, event);
 	  [self sendEvent: _current_event];
 
 	  // update (en/disable) the services menu's items

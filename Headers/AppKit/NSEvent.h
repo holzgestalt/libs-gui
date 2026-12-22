@@ -498,6 +498,11 @@ typedef NSUInteger NSEventSwipeTrackingOptions;
  * different data types for different event categories, minimizing memory
  * usage while providing type-safe access to event-specific information.
  */
+@class NSEvent;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+DEFINE_BLOCK_TYPE(GSEventMonitorHandler, NSEvent*, NSEvent*);
+#endif
+
 APPKIT_EXPORT_CLASS
 @interface NSEvent : NSObject <NSCoding, NSCopying>
 {
@@ -1249,6 +1254,26 @@ APPKIT_EXPORT_CLASS
  * Returns: The NSEventPhase value for momentum scrolling
  */
 - (NSEventPhase) momentumPhase;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/**
+ * Installs a handler that sees events before the application dispatches
+ * them with -[NSApplication sendEvent:].  The handler is called for every
+ * event whose type is in mask.  It returns the event to dispatch: the one
+ * it was given, a different event, or nil to stop the event from being
+ * dispatched.  As on macOS, events consumed by nested tracking loops
+ * (control, menu or window tracking) are not passed to the handler.
+ * Returns: An opaque object that identifies the monitor for +removeMonitor:
+ */
++ (id) addLocalMonitorForEventsMatchingMask: (NSEventMask)mask
+                                    handler: (GSEventMonitorHandler)block;
+
+/**
+ * Removes a monitor installed with
+ * +addLocalMonitorForEventsMatchingMask:handler:.
+ */
++ (void) removeMonitor: (id)eventMonitor;
 #endif
 @end
 

@@ -116,6 +116,9 @@ APPKIT_EXPORT_CLASS
  * Returns whether the control is enabled for user interaction.
  * Returns: YES if the control is enabled, NO if disabled
  */
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isEnabled) BOOL enabled;
+#else
 - (BOOL)isEnabled;
 
 /**
@@ -123,6 +126,7 @@ APPKIT_EXPORT_CLASS
  * flag: YES to enable the control, NO to disable it
  */
 - (void)setEnabled:(BOOL)flag;
+#endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
 /** The line break mode of the control's cell. */

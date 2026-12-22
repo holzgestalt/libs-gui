@@ -127,10 +127,15 @@ APPKIT_EXPORT_CLASS
 //
 // Modifying Graphic Attributes 
 //
+#if GS_HAS_DECLARED_PROPERTIES
+@property (getter=isBordered) BOOL bordered;
+@property (getter=isTransparent) BOOL transparent;
+#else
 - (BOOL)isBordered;
 - (BOOL)isTransparent;
 - (void)setBordered:(BOOL)flag;
 - (void)setTransparent:(BOOL)flag;
+#endif
 #if OS_API_VERSION(GS_API_MACOSX, GS_API_LATEST)
 - (NSBezelStyle)bezelStyle;
 - (void)setBezelStyle:(NSBezelStyle)bezelStyle;

@@ -58,6 +58,30 @@
 #define GSCurrentThreadDictionary() [[NSThread currentThread] threadDictionary]
 #endif
 
+/* An installed local event monitor: the mask and handler it was added with.
+ */
+@interface GSLocalEventMonitor : NSObject
+{
+@public
+  NSEventMask		mask;
+  GSEventMonitorHandler	handler;
+}
+@end
+
+@implementation GSLocalEventMonitor
+- (void) dealloc
+{
+  if (handler != NULL)
+    {
+      Block_release(handler);
+    }
+  [super dealloc];
+}
+@end
+
+/* The installed local event monitors, oldest first. */
+static NSMutableArray	*localMonitors = nil;
+
 @implementation NSEvent
 
 /*
@@ -1225,6 +1249,66 @@ static const char *eventTypes[] = {
 + (NSUInteger) pressedMouseButtons
 {
   return [GSCurrentServer() pressedMouseButtons];
+}
+
++ (id) addLocalMonitorForEventsMatchingMask: (NSEventMask)mask
+                                    handler: (GSEventMonitorHandler)block
+{
+  GSLocalEventMonitor	*monitor;
+
+  if (block == NULL || mask == 0)
+    {
+      return nil;
+    }
+  monitor = [GSLocalEventMonitor new];
+  monitor->mask = mask;
+  monitor->handler = Block_copy(block);
+  if (localMonitors == nil)
+    {
+      localMonitors = [NSMutableArray new];
+    }
+  [localMonitors addObject: monitor];
+  return AUTORELEASE(monitor);
+}
+
++ (void) removeMonitor: (id)eventMonitor
+{
+  if (eventMonitor != nil)
+    {
+      [localMonitors removeObjectIdenticalTo: eventMonitor];
+    }
+}
+
+/* Private: passes theEvent through the local monitors whose mask matches,
+ * in the order they were added, each one getting what the one before it
+ * returned.  Returns the event to dispatch, or nil if a monitor dropped it.
+ * Called by NSApplication before -sendEvent:.
+ */
++ (NSEvent *) _eventByCallingLocalMonitors: (NSEvent *)theEvent
+{
+  NSArray	*monitors;
+  NSEnumerator	*enumerator;
+  GSLocalEventMonitor	*monitor;
+
+  if (theEvent == nil || [localMonitors count] == 0)
+    {
+      return theEvent;
+    }
+  /* Work on a copy so a handler may add or remove monitors.  */
+  monitors = AUTORELEASE([localMonitors copy]);
+  enumerator = [monitors objectEnumerator];
+  while (theEvent != nil && (monitor = [enumerator nextObject]) != nil)
+    {
+      if ([localMonitors indexOfObjectIdenticalTo: monitor] == NSNotFound)
+        {
+          continue;	// Removed by an earlier handler.
+        }
+      if ((monitor->mask & NSEventMaskFromType([theEvent type])) != 0)
+        {
+          theEvent = CALL_NON_NULL_BLOCK(monitor->handler, theEvent);
+        }
+    }
+  return theEvent;
 }
 
 + (NSTimeInterval) doubleClickInterval
