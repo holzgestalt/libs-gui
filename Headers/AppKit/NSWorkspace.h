@@ -184,6 +184,10 @@ APPKIT_EXPORT_CLASS
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
 - (NSString *) absolutePathForAppBundleWithIdentifier: (NSString *)bundleIdentifier;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** The URL of the application with the bundle identifier, or nil. */
+- (NSURL *) URLForApplicationWithBundleIdentifier: (NSString *)bundleIdentifier;
+#endif
 
 - (BOOL) launchAppWithBundleIdentifier: (NSString *)bundleIdentifier
 			       options: (NSWorkspaceLaunchOptions)options 

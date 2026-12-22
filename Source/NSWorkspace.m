@@ -2058,6 +2058,13 @@ GSShowItemsWithFileManager(NSArray *fileURLs)
   return YES;
 }
 
+- (NSURL *) URLForApplicationWithBundleIdentifier: (NSString *)bundleIdentifier
+{
+  NSString *path = [self absolutePathForAppBundleWithIdentifier: bundleIdentifier];
+
+  return path == nil ? nil : [NSURL fileURLWithPath: path];
+}
+
 - (NSString *) absolutePathForAppBundleWithIdentifier: (NSString *)bundleIdentifier
 {
   // TODO: full implementation
