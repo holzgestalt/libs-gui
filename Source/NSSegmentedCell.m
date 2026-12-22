@@ -492,27 +492,38 @@
 
 
 // Working with individual segments...
+/* As on macOS, a segment that doesn't exist is ignored by the setters, and
+ * the getters return nothing for it. */
+- (id) _itemForSegment: (NSInteger)seg
+{
+  if (seg >= 0 && seg < (NSInteger)[_items count])
+    {
+      return [_items objectAtIndex: seg];
+    }
+  return nil;
+}
+
 - (void) setWidth: (CGFloat)width forSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
   [segment setWidth: width];
 }
 
 - (CGFloat) widthForSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
   return [segment width];
 }
 
 - (void) setImage: (NSImage *)image forSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
   [segment setImage: image];
 }
 
 - (NSImage *) imageForSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
   return [segment image];
 }
 
@@ -541,49 +552,49 @@
 
 - (void) setLabel: (NSString *)label forSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
   [segment setLabel: label];
 }
 
 - (NSString *) labelForSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
   return [segment label];
 }
 
 - (BOOL) isSelectedForSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
   return [segment isSelected];
 }
 
 - (void) setEnabled: (BOOL)flag forSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
   return [segment setEnabled: flag];
 }
 
 - (BOOL) isEnabledForSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
   return [segment isEnabled];
 }
 
 - (void) setMenu: (NSMenu *)menu forSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
   return [segment setMenu: menu];
 }
 
 - (NSMenu *) menuForSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
   return [segment menu];
 }
 
 - (void) setToolTip: (NSString *) toolTip forSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
 
   [segment setToolTip: toolTip];
   /* The tooltip rectangles are made when the segments are laid out,
@@ -595,19 +606,19 @@
 
 - (NSString *) toolTipForSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
   return [segment toolTip];
 }
 
 - (void) setTag: (NSInteger)tag forSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
   return [segment setTag: tag];
 }
 
 - (NSInteger) tagForSegment: (NSInteger)seg
 {
-  id segment = [_items objectAtIndex: seg];
+  id segment = [self _itemForSegment: seg];
   return [segment tag];
 }
 

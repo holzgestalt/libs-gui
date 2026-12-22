@@ -58,9 +58,35 @@
  */
 static Class usedCellClass;
 static Class cellClass;
+static Class baseCellClass;
 static Class actionCellClass;
 static NSNotificationCenter *nc;
 static char celllessHighlightKey;
+static char celllessStateKey;
+
+/* What a control with no cell keeps that a cell would otherwise keep. */
+@interface GSCelllessControlState : NSObject
+{
+@public
+  id target; // not retained, as for a cell
+  SEL action;
+  BOOL disabled;
+  BOOL continuous;
+  NSInteger sendActionMask;
+}
+@end
+
+@implementation GSCelllessControlState
+- (id) init
+{
+  self = [super init];
+  if (self != nil)
+    {
+      sendActionMask = NSLeftMouseUpMask;
+    }
+  return self;
+}
+@end
 
 /**<p>TODO Description</p>
  */
@@ -75,7 +101,11 @@ static char celllessHighlightKey;
   if (self == [NSControl class])
     {
       [self setVersion: 1];
-      cellClass = [NSCell class];
+      /* As in AppKit, a control that names no cell class of its own has no
+         cell; it keeps its target, action and enabled state itself (see
+         GSCelllessControlState). */
+      baseCellClass = [NSCell class];
+      cellClass = Nil;
       usedCellClass = cellClass;
       actionCellClass = [NSActionCell class];
       // Cache the notifiaction centre for editing notifications
@@ -142,7 +172,7 @@ static char celllessHighlightKey;
  */
 - (void) setCell: (NSCell *)aCell
 {
-  if (aCell != nil && [aCell isKindOfClass: cellClass] == NO)
+  if (aCell != nil && [aCell isKindOfClass: baseCellClass] == NO)
     [NSException raise: NSInvalidArgumentException
 		format: @"attempt to set non-cell object for control cell"];
 
@@ -155,11 +185,37 @@ static char celllessHighlightKey;
   ASSIGN(_cell, aCell);
 }
 
+/* The state of a control that has no cell, nil while it has one. */
+- (GSCelllessControlState *) _celllessState
+{
+  GSCelllessControlState *state;
+
+  if (_cell != nil || [[self class] cellClass] != Nil)
+    {
+      return nil;
+    }
+  state = objc_getAssociatedObject(self, &celllessStateKey);
+  if (state == nil)
+    {
+      state = [GSCelllessControlState new];
+      objc_setAssociatedObject(self, &celllessStateKey, state,
+                               OBJC_ASSOCIATION_RETAIN);
+      RELEASE(state);
+    }
+  return state;
+}
+
 /**<p>Returns whether the selected cell of the NSControl is enabled.</p>
    <p>See Also: -setEnabled: [NSCell-isEnabled]</p>
  */
 - (BOOL) isEnabled
 {
+  GSCelllessControlState *state = [self _celllessState];
+
+  if (state != nil)
+    {
+      return !state->disabled;
+    }
   return [[self selectedCell] isEnabled];
 }
 
@@ -174,7 +230,16 @@ static char celllessHighlightKey;
     {
       return;
     }
-  [[self selectedCell] setEnabled: flag];
+  GSCelllessControlState *state = [self _celllessState];
+
+  if (state != nil)
+    {
+      state->disabled = !flag;
+    }
+  else
+    {
+      [[self selectedCell] setEnabled: flag];
+    }
   if (!flag)
     [self abortEditing];
 
@@ -842,6 +907,12 @@ static char celllessHighlightKey;
  */
 - (SEL) action
 {
+  GSCelllessControlState *state = [self _celllessState];
+
+  if (state != nil)
+    {
+      return state->action;
+    }
   return [_cell action];
 }
 
@@ -850,6 +921,12 @@ static char celllessHighlightKey;
  */
 - (BOOL) isContinuous
 {
+  GSCelllessControlState *state = [self _celllessState];
+
+  if (state != nil)
+    {
+      return state->continuous;
+    }
   return [_cell isContinuous];
 }
 
@@ -876,6 +953,15 @@ static char celllessHighlightKey;
 
 - (NSInteger) sendActionOn: (NSInteger)mask
 {
+  GSCelllessControlState *state = [self _celllessState];
+
+  if (state != nil)
+    {
+      NSInteger previous = state->sendActionMask;
+
+      state->sendActionMask = mask;
+      return previous;
+    }
   return [_cell sendActionOn: mask];
 }
 
@@ -884,6 +970,13 @@ static char celllessHighlightKey;
 */
 - (void) setAction: (SEL)aSelector
 {
+  GSCelllessControlState *state = [self _celllessState];
+
+  if (state != nil)
+    {
+      state->action = aSelector;
+      return;
+    }
   [_cell setAction: aSelector];
 }
 
@@ -892,6 +985,13 @@ static char celllessHighlightKey;
 */ 
 - (void) setContinuous: (BOOL)flag
 {
+  GSCelllessControlState *state = [self _celllessState];
+
+  if (state != nil)
+    {
+      state->continuous = flag;
+      return;
+    }
   [_cell setContinuous: flag];
 }
 
@@ -900,6 +1000,13 @@ static char celllessHighlightKey;
  */
 - (void) setTarget: (id)anObject
 {
+  GSCelllessControlState *state = [self _celllessState];
+
+  if (state != nil)
+    {
+      state->target = anObject;
+      return;
+    }
   [_cell setTarget: anObject];
 }
 
@@ -908,6 +1015,12 @@ static char celllessHighlightKey;
  */
 - (id) target
 {
+  GSCelllessControlState *state = [self _celllessState];
+
+  if (state != nil)
+    {
+      return state->target;
+    }
   return [_cell target];
 }
 
@@ -1130,8 +1243,8 @@ static char celllessHighlightKey;
         }
       else
         {
-          // This is needed for subclasses without cells, like NSColorWeel
-          // as we store some properties only on the cell.
+          // A subclass that names a cell class (NSColorWell keeps some
+          // properties only on its cell) gets one; others have none.
           cell = [[[self class] cellClass] new];
 
           [self setCell: cell];

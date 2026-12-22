@@ -50,6 +50,13 @@ static NSString *GSColorWellDidBecomeExclusiveNotification =
 
 @implementation NSColorWell
 
+/* A color well keeps its highlight on a cell, so unlike other controls
+   without a cell class of their own it gets one. */
++ (Class) cellClass
+{
+  return [NSCell class];
+}
+
 /*
  * Class methods
  */
