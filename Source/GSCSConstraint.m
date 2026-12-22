@@ -23,6 +23,10 @@
 #import "GSCSConstraint.h"
 #import "GSCSFloatComparator.h"
 #import "GSCSVariable.h"
+#import "GSCSLinearExpression.h"
+#import "GSCSStrength.h"
+#import "GSFastEnumeration.h"
+#include <math.h>
 
 @implementation GSCSConstraint
 
@@ -335,6 +339,39 @@ operator: (GSCSConstraintOperator) operator
 - (BOOL) isStayConstraint
 {
    return _type == GSCSConstraintTypeStay;
+}
+
+- (NSString *) description
+{
+  NSMutableString *text = [NSMutableString string];
+  NSString *strength = [_strength isRequired] ? @"required"
+    : [NSString stringWithFormat: @"%@ %g",
+                ([_strength name] != nil ? [_strength name] : @"strength"),
+                [_strength strength]];
+
+  if (_expression == nil)
+    {
+      return [NSString stringWithFormat: @"%@ %@ (%@)",
+        (_type == GSCSConstraintTypeEdit ? @"edit" : @"stay"),
+        [_variable name], strength];
+    }
+  FOR_IN(GSCSVariable *, variable, [_expression termVariables])
+    CGFloat coefficient = [_expression coefficientForTerm: variable];
+    NSString *name = [variable name] != nil ? [variable name] : [variable description];
+
+    if ([text length] > 0)
+      [text appendString: coefficient < 0 ? @" - " : @" + "];
+    else if (coefficient < 0)
+      [text appendString: @"-"];
+    if (fabs(coefficient) != 1)
+      [text appendFormat: @"%g*", fabs(coefficient)];
+    [text appendString: name];
+  END_FOR_IN([_expression termVariables])
+  if ([_expression constant] != 0 || [text length] == 0)
+    [text appendFormat: @" %@ %g", ([_expression constant] < 0 ? @"-" : @"+"),
+                         fabs([_expression constant])];
+  return [NSString stringWithFormat: @"%@ %@ 0 (%@)", text,
+    ([self isInequality] ? @">=" : @"=="), strength];
 }
 
 - (BOOL) isInequality

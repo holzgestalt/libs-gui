@@ -22,6 +22,7 @@
    Boston, MA 02110 USA.
 */
 
+#include <math.h>
 #import <Foundation/NSArray.h>
 #import <Foundation/NSCharacterSet.h>
 #import <Foundation/NSDictionary.h>
@@ -802,19 +803,69 @@ safeAreaView(id item, NSLayoutAttribute attribute, CGFloat *offset)
   [super dealloc];
 }
 
+static NSString *
+GSLayoutAttributeName(NSLayoutAttribute attribute)
+{
+  switch (attribute)
+    {
+      case NSLayoutAttributeLeft: return @"left";
+      case NSLayoutAttributeRight: return @"right";
+      case NSLayoutAttributeTop: return @"top";
+      case NSLayoutAttributeBottom: return @"bottom";
+      case NSLayoutAttributeLeading: return @"leading";
+      case NSLayoutAttributeTrailing: return @"trailing";
+      case NSLayoutAttributeWidth: return @"width";
+      case NSLayoutAttributeHeight: return @"height";
+      case NSLayoutAttributeCenterX: return @"centerX";
+      case NSLayoutAttributeCenterY: return @"centerY";
+      case NSLayoutAttributeLastBaseline: return @"lastBaseline";
+      case NSLayoutAttributeFirstBaseline: return @"firstBaseline";
+      default: return [NSString stringWithFormat: @"attribute%ld", (long)attribute];
+    }
+}
+
+static NSString *
+GSLayoutItemName(id item)
+{
+  if ([item respondsToSelector: @selector(identifier)] && [item identifier] != nil)
+    {
+      return [NSString stringWithFormat: @"%@:%p'%@'",
+        NSStringFromClass([item class]), item, [item identifier]];
+    }
+  return [NSString stringWithFormat: @"%@:%p", NSStringFromClass([item class]), item];
+}
+
+// As in AppKit: <NSLayoutConstraint:0x... 'id' View:0x....top == View:0x....top + 8>
 - (NSString *) description
 {
-  return [NSString stringWithFormat: @"%@ <firstItem = %@, firstAttribute = %ld, relation = %ld, secondItem = %@, "
-                   "secondAttribute = %ld, multiplier = %f, constant = %f, priority = %f>",
-                   [super description],
-                   _firstItem,
-                   _firstAttribute,
-                   _relation,
-                   _secondItem,
-                   _secondAttribute,
-                   _multiplier,
-                   _constant,
-                   _priority];
+  NSMutableString *text = [NSMutableString stringWithFormat: @"<%@:%p",
+    NSStringFromClass([self class]), self];
+  NSString *relation = _relation == NSLayoutRelationLessThanOrEqual ? @"<="
+    : (_relation == NSLayoutRelationGreaterThanOrEqual ? @">=" : @"==");
+
+  if (_identifier != nil)
+    [text appendFormat: @" '%@'", _identifier];
+  [text appendFormat: @" %@.%@ %@ ", GSLayoutItemName(_firstItem),
+    GSLayoutAttributeName(_firstAttribute), relation];
+  if (_secondItem != nil && _secondAttribute != NSLayoutAttributeNotAnAttribute)
+    {
+      if (_multiplier != 1)
+        [text appendFormat: @"%g*", _multiplier];
+      [text appendFormat: @"%@.%@", GSLayoutItemName(_secondItem),
+        GSLayoutAttributeName(_secondAttribute)];
+      if (_constant != 0)
+        [text appendFormat: @" %@ %g", (_constant < 0 ? @"-" : @"+"), fabs(_constant)];
+    }
+  else
+    {
+      [text appendFormat: @"%g", _constant];
+    }
+  if (_priority != NSLayoutPriorityRequired)
+    [text appendFormat: @" (priority %g)", _priority];
+  if (![self isActive])
+    [text appendString: @" (inactive)"];
+  [text appendString: @">"];
+  return text;
 }
 
 // item1.attribute1 = multiplier × item2.attribute2 + constant

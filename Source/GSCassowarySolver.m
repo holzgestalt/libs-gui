@@ -55,7 +55,7 @@
 
 - (GSCSVariable *) chooseSubject: (GSCSLinearExpression *)expression;
 
-- (void) addWithArtificialVariable: (GSCSLinearExpression *)expression;
+- (BOOL) addWithArtificialVariable: (GSCSLinearExpression *)expression;
 
 - (GSCSVariable *) exitVariableForMarker: (GSCSVariable *)marker;
 
@@ -96,6 +96,9 @@
       _editVariableManager = [[GSCSEditVariableManager alloc] init];
       ASSIGN(_markerVariables, [NSMapTable strongToStrongObjectsMapTable]);
       ASSIGN(_errorVariables, [NSMapTable strongToStrongObjectsMapTable]);
+      ASSIGN(_unsatisfiedConstraints, [NSHashTable hashTableWithOptions:
+        NSHashTableStrongMemory | NSHashTableObjectPointerPersonality]);
+      _brokenConstraints = [[NSMutableArray alloc] init];
       _externalVariables = [[NSMutableSet alloc] init];
       _artificialCounter = 0;
       _slackCounter = 0;
@@ -111,9 +114,16 @@
   GSCSLinearExpression *expression =
     [self expressionForNewConstraint: constraint marker: &marker errors: &errors];
 
-  if (![self tryAddingDirectly: expression])
+  if (![self tryAddingDirectly: expression]
+    && ![self addWithArtificialVariable: expression])
     {
-      [self addWithArtificialVariable: expression];
+      /* As AppKit does, a required constraint that conflicts with the ones
+         already added is logged and left out, rather than raised. */
+      NSDebugLLog(@"GSAutoLayout", @"Left out the conflicting constraint %@",
+                  constraint);
+      [_unsatisfiedConstraints addObject: constraint];
+      [_brokenConstraints addObject: constraint];
+      return;
     }
 
   if (marker != nil)
@@ -257,9 +267,27 @@
   [self resolve];
 }
 
+- (NSArray *) takeBrokenConstraints
+{
+  NSArray *broken;
+
+  if ([_brokenConstraints count] == 0)
+    {
+      return nil;
+    }
+  broken = AUTORELEASE([_brokenConstraints copy]);
+  [_brokenConstraints removeAllObjects];
+  return broken;
+}
+
 - (void) removeConstraintFromTableau: (GSCSConstraint *)constraint
 {
   GSCSVariable *marker = [_markerVariables objectForKey: constraint];
+  if (marker == nil && [_unsatisfiedConstraints containsObject: constraint])
+    {
+      [_unsatisfiedConstraints removeObject: constraint];
+      return;
+    }
   if (marker == nil)
     {
       [[NSException
@@ -625,8 +653,8 @@
 
 // Add a row that has no valid subject by first minimising an artificial
 // objective. If the artificial objective cannot reach zero the required
-// constraints are unsatisfiable.
-- (void) addWithArtificialVariable: (GSCSLinearExpression *)expression
+// constraints are unsatisfiable: the row is taken out again and NO returned.
+- (BOOL) addWithArtificialVariable: (GSCSLinearExpression *)expression
 {
   _artificialCounter++;
   GSCSVariable *artificial = [GSCSVariable slackVariableWithName:
@@ -646,12 +674,14 @@
   if (![GSCSFloatComparator isApproxiatelyZero: [optimizedRow constant]])
     {
       [_tableau removeRowForVariable: artificialObjective];
+      // The artificial variable is basic here, and only its row holds the
+      // new constraint: removing the row leaves the tableau as it was.
+      if ([_tableau hasRowForVariable: artificial])
+        {
+          [_tableau removeRowForVariable: artificial];
+        }
       [_tableau removeColumn: artificial];
-      [[NSException
-         exceptionWithName: NSInvalidArgumentException
-                    reason: @"Cannot satisfy the required constraints"
-                  userInfo: nil] raise];
-      return;
+      return NO;
     }
 
   GSCSLinearExpression *artificialRow =
@@ -662,7 +692,7 @@
         {
           [_tableau removeRowForVariable: artificial];
           [_tableau removeRowForVariable: artificialObjective];
-          return;
+          return YES;
         }
       GSCSVariable *entryVariable = [artificialRow anyPivotableVariable];
       [_tableau pivotWithEntryVariable: entryVariable
@@ -671,6 +701,7 @@
 
   [_tableau removeRowForVariable: artificialObjective];
   [_tableau removeColumn: artificial];
+  return YES;
 }
 
 // Choose the variable that leaves the basis when a marker is removed. Restricted
@@ -966,6 +997,8 @@
   RELEASE(_editVariableManager);
   RELEASE(_markerVariables);
   RELEASE(_errorVariables);
+  RELEASE(_unsatisfiedConstraints);
+  RELEASE(_brokenConstraints);
   RELEASE(_externalVariables);
   RELEASE(_objectivesByPriority);
   RELEASE(_priorityObjectives);

@@ -42,6 +42,14 @@ extern BOOL GSAutoLayoutEngineExists;
 extern NSUInteger GSLayoutGeneration;
 #define GSInvalidateLayout() (GSLayoutGeneration++)
 
+@class NSView;
+
+/* Whether the engine takes a view's frame as given instead of solving it:
+   a view that translates its autoresizing mask, or a pane of a split view,
+   whose frame the split view sets (AppKit pins panes to it with internal
+   constraints). */
+BOOL GSLayoutEngineImportsFrameOfView(NSView *view);
+
 @interface GSAutoLayoutEngine : NSObject
 {
    GSCassowarySolver *_solver;

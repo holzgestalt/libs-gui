@@ -62,6 +62,10 @@ const CGFloat NSSplitViewControllerAutomaticDimension = -FLT_MAX;
       NSSplitView *sv = [[NSSplitView alloc]
         initWithFrame: NSMakeRect(0, 0, 250, 200)];
 
+      /* As in AppKit, a split view controller's own split view lays its
+         panes out side by side, with a thin divider. */
+      [sv setVertical: YES];
+      [sv setDividerStyle: NSSplitViewDividerStyleThin];
       [self setSplitView: sv];
       RELEASE(sv);
     }

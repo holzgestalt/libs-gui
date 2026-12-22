@@ -68,6 +68,8 @@ typedef NSInteger GSLayoutViewAttribute;
 - (void) mapLayoutConstraint: (NSLayoutConstraint *)layoutConstraint
           toSolverConstraint: (GSCSConstraint *)solverConstraint;
 
+- (void) reportBrokenConstraints;
+
 - (void) updateAlignmentRectsForTrackedViews;
 
 - (void) updateAlignmentRectsForTrackedViewsForSolution:
@@ -236,6 +238,17 @@ NSUInteger GSLayoutGeneration = 0;
    weight, not a public NSLayoutPriority. */
 static const CGFloat GSLayoutFrameSizeStrength = 1.0e9;
 
+BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
+{
+  static Class splitViewClass = Nil;
+
+  if ([view translatesAutoresizingMaskIntoConstraints])
+    return YES;
+  if (splitViewClass == Nil)
+    splitViewClass = NSClassFromString(@"NSSplitView");
+  return [[view superview] isKindOfClass: splitViewClass];
+}
+
 @implementation GSAutoLayoutEngine
 
 - (instancetype) initWithSolver: (GSCassowarySolver *)cassowarySolver;
@@ -310,6 +323,7 @@ static const CGFloat GSLayoutFrameSizeStrength = 1.0e9;
 
   [_solver addConstraints: _batchedSolverConstraints];
   [_batchedSolverConstraints removeAllObjects];
+  [self reportBrokenConstraints];
   [self updateAlignmentRectsForTrackedViews];
 }
 
@@ -682,6 +696,137 @@ static const CGFloat GSLayoutFrameSizeStrength = 1.0e9;
   return viewIndex;
 }
 
+/* Logs a required constraint the solver had to leave out, as AppKit does,
+   with the constraints that share a variable with it and the views they
+   belong to. Variables are named "view<N>.<attribute>". */
+- (NSString *) descriptionForTrackedView: (NSView *)view
+{
+  NSMutableString *text = [NSMutableString stringWithFormat: @"%@:%p frame %@",
+    NSStringFromClass([view class]), view, NSStringFromRect([view frame])];
+
+  if ([view identifier] != nil)
+    [text appendFormat: @" identifier %@", [view identifier]];
+  if ([view translatesAutoresizingMaskIntoConstraints])
+    [text appendString: @" translatesAutoresizingMaskIntoConstraints"];
+  if ([view superview] != nil)
+    [text appendFormat: @" in %@:%p", NSStringFromClass([[view superview] class]),
+      [view superview]];
+  return text;
+}
+
+- (NSString *) sourceOfSolverConstraint: (GSCSConstraint *)constraint
+{
+  NSLayoutConstraint *layoutConstraint =
+    [_layoutConstraintsBySolverConstraint objectForKey: constraint];
+  NSEnumerator *enumerator;
+  id key;
+
+  if (layoutConstraint != nil)
+    return [layoutConstraint description];
+  enumerator = [_frameConstraintsByView keyEnumerator];
+  while ((key = [enumerator nextObject]) != nil)
+    if ([[[_frameConstraintsByView objectForKey: key] objectForKey: @"constraints"]
+          indexOfObjectIdenticalTo: constraint] != NSNotFound)
+      return [NSString stringWithFormat:
+        @"autoresizing frame of view%@", [self indexForView: key]];
+  enumerator = [_intrinsicConstraintsByView keyEnumerator];
+  while ((key = [enumerator nextObject]) != nil)
+    if ([[[_intrinsicConstraintsByView objectForKey: key] objectForKey: @"constraints"]
+          indexOfObjectIdenticalTo: constraint] != NSNotFound)
+      return [NSString stringWithFormat:
+        @"intrinsic content size of view%@", [self indexForView: key]];
+  enumerator = [_internalConstraintsByViewIndex keyEnumerator];
+  while ((key = [enumerator nextObject]) != nil)
+    if ([[_internalConstraintsByViewIndex objectForKey: key]
+          indexOfObjectIdenticalTo: constraint] != NSNotFound)
+      return [NSString stringWithFormat:
+        @"internal geometry of view%@", [self indexForView: key]];
+  enumerator = [_supportingConstraintsByConstraint keyEnumerator];
+  while ((key = [enumerator nextObject]) != nil)
+    if ([[_supportingConstraintsByConstraint objectForKey: key]
+          indexOfObjectIdenticalTo: constraint] != NSNotFound)
+      return [NSString stringWithFormat: @"supporting %@",
+        [self sourceOfSolverConstraint: key]];
+  return @"internal";
+}
+
+- (void) reportBrokenConstraints
+{
+  NSArray *broken = [_solver takeBrokenConstraints];
+
+  FOR_IN(GSCSConstraint *, constraint, broken)
+    NSMutableSet *variables = [NSMutableSet set];
+    NSMutableSet *viewIndexes = [NSMutableSet set];
+    NSMutableString *text = [NSMutableString string];
+    NSEnumerator *enumerator;
+    NSView *view;
+
+    FOR_IN(GSCSVariable *, variable, [[constraint expression] termVariables])
+      if ([variable isExternal])
+        [variables addObject: variable];
+    END_FOR_IN([[constraint expression] termVariables])
+
+    [text appendString: @"Unable to simultaneously satisfy constraints.\n"
+      @"Probably at least one of the constraints in the following list "
+      @"is one you don't want:\n(\n"];
+    /* Follow shared variables a few steps out, which is where conflicts
+       between a constraint and its views' frames show up. */
+    {
+      NSMutableArray *related = [NSMutableArray array];
+      NSUInteger step;
+
+      for (step = 0; step < 3; step++)
+        {
+          NSMutableSet *reached = [NSMutableSet set];
+
+          FOR_IN(GSCSConstraint *, other, _solverConstraints)
+            NSMutableSet *shared;
+
+            if (other == constraint || ![other isRequired]
+              || [related indexOfObjectIdenticalTo: other] != NSNotFound)
+              continue;
+            shared = [NSMutableSet setWithArray: [[other expression] termVariables]];
+            [shared intersectSet: variables];
+            if ([shared count] == 0)
+              continue;
+            [related addObject: other];
+            [reached addObjectsFromArray: [[other expression] termVariables]];
+          END_FOR_IN(_solverConstraints)
+          [reached minusSet: variables];
+          if ([reached count] == 0)
+            break;
+          [variables unionSet: reached];
+        }
+      FOR_IN(GSCSConstraint *, other, related)
+        [text appendFormat: @"    %@\n        from %@\n", other,
+          [self sourceOfSolverConstraint: other]];
+      END_FOR_IN(related)
+    }
+    [text appendFormat: @")\nWill attempt to recover by breaking constraint\n"
+      @"    %@\n        from %@\n", constraint,
+      [self sourceOfSolverConstraint: constraint]];
+
+    FOR_IN(GSCSVariable *, variable, [variables allObjects])
+      NSString *name = [variable name];
+
+      if ([name hasPrefix: @"view"])
+        [viewIndexes addObject: [NSNumber numberWithInteger:
+          [[name substringFromIndex: 4] integerValue]]];
+    END_FOR_IN([variables allObjects])
+    [text appendString: @"where\n"];
+    enumerator = [_viewIndexByViewHash keyEnumerator];
+    while ((view = [enumerator nextObject]) != nil)
+      {
+        NSNumber *index = [_viewIndexByViewHash objectForKey: view];
+
+        if ([viewIndexes containsObject: index])
+          [text appendFormat: @"    view%@ = %@\n", index,
+            [self descriptionForTrackedView: view]];
+      }
+    NSLog(@"%@", text);
+  END_FOR_IN(broken)
+}
+
 - (void) mapLayoutConstraint: (NSLayoutConstraint *)layoutConstraint
           toSolverConstraint: (GSCSConstraint *)solverConstraint
 {
@@ -699,7 +844,7 @@ static const CGFloat GSLayoutFrameSizeStrength = 1.0e9;
     {
       [self addInternalWidthConstraintForView: view];
       [self addInternalHeightConstraintForView: view];
-      if (![view translatesAutoresizingMaskIntoConstraints])
+      if (!GSLayoutEngineImportsFrameOfView(view))
         [self addIntrinsicContentSizeConstraintsToView: view];
       else if (view != _contentView && _contentView != nil)
         [self updateFrameConstraintsForView: view];
@@ -1028,6 +1173,7 @@ static const CGFloat GSLayoutFrameSizeStrength = 1.0e9;
         _batchDepth--;
         [_solver addConstraints: _batchedSolverConstraints];
         [_batchedSolverConstraints removeAllObjects];
+        [self reportBrokenConstraints];
       }
     [_intrinsicConstraintsByView setObject: [NSDictionary dictionaryWithObjectsAndKeys:
       signature, @"signature", added, @"constraints", nil] forKey: view];
@@ -1413,6 +1559,7 @@ static const CGFloat GSLayoutFrameSizeStrength = 1.0e9;
   else
     {
       [_solver addConstraint: constraint];
+      [self reportBrokenConstraints];
     }
 }
 
@@ -1659,7 +1806,7 @@ static const CGFloat GSLayoutFrameSizeStrength = 1.0e9;
           [self updateContentViewSize];
           FOR_IN(NSView *, view, _trackedViews)
             if (view != _contentView && [view window] == [_contentView window]
-                && [view translatesAutoresizingMaskIntoConstraints]
+                && GSLayoutEngineImportsFrameOfView(view)
                 && [self hasAddedWidthAndHeightConstraintsToView: view])
               {
                 NSRect rect;
@@ -1667,7 +1814,7 @@ static const CGFloat GSLayoutFrameSizeStrength = 1.0e9;
                   [frameUpdates addObject: [NSArray arrayWithObjects: view,
                     [NSValue valueWithRect: rect], nil]];
               }
-            else if (![view translatesAutoresizingMaskIntoConstraints]
+            else if (!GSLayoutEngineImportsFrameOfView(view)
                 && [self hasAddedWidthAndHeightConstraintsToView: view])
               [self addIntrinsicContentSizeConstraintsToView: view];
           END_FOR_IN(_trackedViews);

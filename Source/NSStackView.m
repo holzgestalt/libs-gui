@@ -166,47 +166,27 @@
 
 - (void) _layoutViewsWithOrientation: (NSUserInterfaceLayoutOrientation)o
 {
-  NSRect currentFrame = [self frame];
-  NSRect newFrame = currentFrame;
   NSArray *sv = [self subviews];
   NSUInteger n = [sv count];
   CGFloat sp = [self spacing];
   CGFloat x = 0.0;
   CGFloat y = 0.0;
-  CGFloat newHeight = 0.0;
+  /* The views are placed inside the stack view's frame: as in AppKit, a stack
+     view never changes its own frame, which belongs to its superview or to
+     Auto Layout. Growing it here made it larger, and moved it down, on every
+     refresh. */
+  CGFloat newHeight = NSHeight([self frame]); // start at top of view...
   NSUInteger i = 0;
-  
+
   // Advance vertically or horizontally depending on orientation...
-  if (o == NSUserInterfaceLayoutOrientationVertical)
+  if (sp == 0.0 && n > 0)
     {
-      if (sp == 0.0)
-        {
-          if (n > 0)
-            {
-              NSView *v = [sv objectAtIndex: 0];
-              sp = [v frame].size.height;
-            }
-        }
+      NSView *v = [sv objectAtIndex: 0];
 
-      newFrame.size.height += sp; // * 2; // expand height
-      newFrame.origin.y -= (sp / 2.0); // move the view down.
-      newHeight = newFrame.size.height; // start at top of view...
+      sp = o == NSUserInterfaceLayoutOrientationVertical
+        ? [v frame].size.height : [v frame].size.width;
     }
-  else
-    {
-      if (sp == 0.0)
-        {
-          if (n > 0)
-            {
-              NSView *v = [sv objectAtIndex: 0];
-              sp = [v frame].size.width;
-            }
-        }
 
-      newFrame.size.width += sp;
-    }
-  
-  [self setFrame: newFrame];
   FOR_IN(NSView*,v,sv)
     {
       NSRect f; 

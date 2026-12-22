@@ -135,6 +135,7 @@ id<GSNativeViewPeer> GSNativeViewPeerForView(NSView *view)
 #import "GSFastEnumeration.h"
 #import "GSGuiPrivate.h"
 #import "GSAutoLayoutEngine.h"
+#import "AppKit/NSSplitView.h"
 #import "GSAutoLayoutAnchorPrivate.h"
 #import "NSAutoresizingMaskLayoutConstraint.h"
 #import "NSViewPrivate.h"
@@ -187,6 +188,11 @@ const CGFloat NSViewNoIntrinsicMetric = -1;
 + (NSViewController *) _viewControllerForView: (NSView *)aView;
 - (void) _viewWillMoveToWindow: (NSWindow *)newWindow;
 - (void) _viewDidMoveToWindow;
+@end
+
+@interface NSView (GSConstraintInstalling)
+- (void) _addConstraints: (NSArray*)constraints
+       checkingHierarchy: (BOOL)check;
 @end
 
 @interface NSView (GSPrivateVisibleRect)
@@ -5187,7 +5193,8 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 
       // Decode the shadow...
       if ([aDecoder containsValueForKey: @"NSConstraints"])
-        [self addConstraints: [aDecoder decodeObjectForKey: @"NSConstraints"]];
+        [self _addConstraints: [aDecoder decodeObjectForKey: @"NSConstraints"]
+            checkingHierarchy: NO];
 
       if ([aDecoder containsValueForKey: @"NSViewShadow"])
 	{
@@ -5659,7 +5666,13 @@ static char GSViewEnclosingMenuItemKey;
         if ([engine hasLayoutForView: subview])
           {
             NSRect rect = [engine alignmentRectForView: subview];
-            if ([subview translatesAutoresizingMaskIntoConstraints])
+            if ([self isKindOfClass: [NSSplitView class]]
+                || [self isKindOfClass: [NSScrollView class]])
+              {
+                /* A split view sets its panes' frames itself, and a scroll
+                   view its clip view's and scrollers' (in -tile). */
+              }
+            else if (GSLayoutEngineImportsFrameOfView(subview))
               {
                 /* A frame-managed view's frame belongs to its superview (its
                    springs, or a split or scroll view); the engine only imported
@@ -6105,13 +6118,23 @@ static char GSViewEnclosingMenuItemKey;
 
 - (void) addConstraints: (NSArray*)constraints
 {
+  [self _addConstraints: constraints checkingHierarchy: YES];
+}
+
+/* An archive holds a view's constraints before the views they name are all
+   in place (a scroll view decodes its clip view after NSView's part), so
+   decoded constraints are installed without checking the hierarchy, as in
+   AppKit. */
+- (void) _addConstraints: (NSArray*)constraints
+       checkingHierarchy: (BOOL)check
+{
   FOR_IN(NSLayoutConstraint *, constraint, constraints)
     {
       NSView *owner = [NSLayoutConstraint _ownerForConstraint: constraint];
       NSView *first = [NSLayoutConstraint _viewForLayoutItem: [constraint firstItem]];
       NSView *second = [NSLayoutConstraint _viewForLayoutItem: [constraint secondItem]];
-      if (first == nil || ![first isDescendantOf: self]
-          || (second != nil && ![second isDescendantOf: self]))
+      if (check && (first == nil || ![first isDescendantOf: self]
+          || (second != nil && ![second isDescendantOf: self])))
         [NSException raise: NSInvalidArgumentException
                     format: @"Constraint items must belong to the installing view's hierarchy"];
       if (owner != nil && owner != self)

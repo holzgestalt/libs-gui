@@ -35,6 +35,9 @@
   GSCSEditVariableManager *_editVariableManager;
   NSMapTable *_markerVariables;
   NSMapTable *_errorVariables;
+  /* Required constraints that conflicted with others and were left out. */
+  NSHashTable *_unsatisfiedConstraints;
+  NSMutableArray *_brokenConstraints;
   NSMutableSet *_externalVariables;
   NSInteger _artificialCounter;
   NSInteger _slackCounter;
@@ -56,6 +59,10 @@
 - (void) addConstraint: (GSCSConstraint*)constraint;
 
 - (void) addConstraints: (NSArray*)constraints;
+
+/* The required constraints left out since the last call, because they
+   conflicted with the ones already added. */
+- (NSArray *) takeBrokenConstraints;
 
 - (void) removeConstraint: (GSCSConstraint*)constraint;
 
