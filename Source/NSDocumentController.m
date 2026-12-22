@@ -260,8 +260,8 @@ TypeInfoForHumanReadableName (NSArray *types, NSString *typeName)
 {
   if (sharedController == nil)
     {
-      // -init sets sharedController
-      [[self alloc] init];
+      // -init sets and retains sharedController
+      RELEASE([[self alloc] init]);
     }
 
   return sharedController;
@@ -288,8 +288,11 @@ TypeInfoForHumanReadableName (NSArray *types, NSString *typeName)
     name: NSWorkspaceWillPowerOffNotification
     object: nil];
 
+  /* As in Cocoa, the shared instance lives as long as the application:
+   * whoever made it need not keep it, as code compiled with ARC doesn't
+   * when it makes one with [[MyDocumentController alloc] init]. */
   if (sharedController == nil)
-    sharedController = self;
+    sharedController = RETAIN(self);
   return self;
 }
 
