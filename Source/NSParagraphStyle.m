@@ -690,15 +690,19 @@ static NSParagraphStyle	*defaultStyle = nil;
   return AUTORELEASE ([[NSParagraphStyle defaultParagraphStyle] mutableCopy]);
 }
 
+/* AppKit takes negative spacings, indents and line heights without an
+   exception, and lays text out as if they were 0: they are kept as 0. */
 - (void) setLineSpacing: (CGFloat)aFloat
 {
-  NSAssert (aFloat >= 0.0, NSInvalidArgumentException);
+  if (aFloat < 0.0)
+    aFloat = 0.0;
   _lineSpacing = aFloat;
 }
 
 - (void) setParagraphSpacing: (CGFloat)aFloat
 {
-  NSAssert (aFloat >= 0.0, NSInvalidArgumentException);
+  if (aFloat < 0.0)
+    aFloat = 0.0;
   _paragraphSpacing = aFloat;
 }
 
@@ -709,13 +713,15 @@ static NSParagraphStyle	*defaultStyle = nil;
 
 - (void) setFirstLineHeadIndent: (CGFloat)aFloat
 {
-  NSAssert (aFloat >= 0.0, NSInvalidArgumentException);
+  if (aFloat < 0.0)
+    aFloat = 0.0;
   _firstLineHeadIndent = aFloat;
 }
 
 - (void) setHeadIndent: (CGFloat)aFloat
 {
-  NSAssert (aFloat >= 0.0, NSInvalidArgumentException);
+  if (aFloat < 0.0)
+    aFloat = 0.0;
   _headIndent = aFloat;
 }
 
@@ -731,13 +737,15 @@ static NSParagraphStyle	*defaultStyle = nil;
 
 - (void) setMinimumLineHeight: (CGFloat)aFloat
 {
-  NSAssert (aFloat >= 0.0, NSInvalidArgumentException);
+  if (aFloat < 0.0)
+    aFloat = 0.0;
   _minimumLineHeight = aFloat;
 }
 
 - (void) setMaximumLineHeight: (CGFloat)aFloat
 {
-  NSAssert (aFloat >= 0.0, NSInvalidArgumentException);
+  if (aFloat < 0.0)
+    aFloat = 0.0;
   _maximumLineHeight = aFloat;
 }
 
