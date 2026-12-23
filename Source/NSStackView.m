@@ -27,6 +27,7 @@
 #import "AppKit/NSTextContainer.h"
 #import "AppKit/NSLayoutManager.h"
 #import "AppKit/NSButton.h"
+#import "AppKit/NSLayoutConstraint.h"
 
 #import "GSFastEnumeration.h"
 
@@ -290,11 +291,192 @@
           [c setFrame: f];
         }
     }
+  else if ([self translatesAutoresizingMaskIntoConstraints] == NO)
+    {
+      [self _updateStackConstraints];
+    }
   else
     {
       [self _layoutViewsWithOrientation: _orientation];
     }
   [self setNeedsDisplay: YES];
+}
+
+/* Adds a constraint the stack view makes for its arranged subviews. */
+static void
+addStackConstraint(NSMutableArray *constraints, id item1, NSLayoutAttribute a1,
+                   NSLayoutRelation relation, id item2, NSLayoutAttribute a2,
+                   CGFloat constant, NSLayoutPriority priority)
+{
+  NSLayoutConstraint *c;
+
+  c = [NSLayoutConstraint constraintWithItem: item1 attribute: a1
+                                   relatedBy: relation
+                                      toItem: item2 attribute: a2
+                                  multiplier: 1.0 constant: constant];
+  [c setPriority: priority];
+  [constraints addObject: c];
+}
+
+/* A stack view in an Auto Layout hierarchy arranges its views with
+   constraints, as in AppKit: one after the other along its orientation,
+   with its spacing and edge insets, aligned across it, and as small as its
+   views allow.  With a fill distribution the views fill the stack view,
+   and the one that hugs least takes the room left. */
+- (void) _updateStackConstraints
+{
+  BOOL horizontal = (_orientation == NSUserInterfaceLayoutOrientationHorizontal);
+  NSLayoutAttribute lead = horizontal ? NSLayoutAttributeLeading : NSLayoutAttributeTop;
+  NSLayoutAttribute trail = horizontal ? NSLayoutAttributeTrailing : NSLayoutAttributeBottom;
+  NSLayoutAttribute length = horizontal ? NSLayoutAttributeWidth : NSLayoutAttributeHeight;
+  NSLayoutAttribute crossLead = horizontal ? NSLayoutAttributeTop : NSLayoutAttributeLeading;
+  NSLayoutAttribute crossTrail = horizontal ? NSLayoutAttributeBottom : NSLayoutAttributeTrailing;
+  NSLayoutAttribute crossLength = horizontal ? NSLayoutAttributeHeight : NSLayoutAttributeWidth;
+  CGFloat insetLead = horizontal ? _edgeInsets.left : _edgeInsets.top;
+  CGFloat insetTrail = horizontal ? _edgeInsets.right : _edgeInsets.bottom;
+  CGFloat insetCrossLead = horizontal ? _edgeInsets.top : _edgeInsets.left;
+  CGFloat insetCrossTrail = horizontal ? _edgeInsets.bottom : _edgeInsets.right;
+  NSLayoutPriority hugging = horizontal ? _horizontalHuggingPriority : _verticalHuggingPriority;
+  NSLayoutPriority crossHugging = horizontal ? _verticalHuggingPriority : _horizontalHuggingPriority;
+  NSLayoutAttribute align = _alignment;
+  BOOL fills = (_distribution == NSStackViewDistributionFill
+                || _distribution == NSStackViewDistributionFillEqually
+                || _distribution == NSStackViewDistributionFillProportionally);
+  NSMutableArray *views = [NSMutableArray array];
+  NSView *previous = nil;
+  NSView *first = nil;
+
+  if (_stackConstraints == nil)
+    {
+      _stackConstraints = [[NSMutableArray alloc] init];
+    }
+  else
+    {
+      [self removeConstraints: _stackConstraints];
+      [_stackConstraints removeAllObjects];
+    }
+  if (hugging <= 0 || hugging >= NSLayoutPriorityRequired)
+    {
+      hugging = NSLayoutPriorityDefaultLow;
+    }
+  if (crossHugging <= 0 || crossHugging >= NSLayoutPriorityRequired)
+    {
+      crossHugging = NSLayoutPriorityDefaultLow;
+    }
+  /* A stack view decoded from a xib may have no alignment: AppKit then
+     centers the views across it. */
+  if (horizontal && align != NSLayoutAttributeTop
+      && align != NSLayoutAttributeBottom)
+    {
+      align = NSLayoutAttributeCenterY;
+    }
+  else if (!horizontal && align != NSLayoutAttributeLeading
+           && align != NSLayoutAttributeTrailing
+           && align != NSLayoutAttributeLeft
+           && align != NSLayoutAttributeRight)
+    {
+      align = NSLayoutAttributeCenterX;
+    }
+
+  FOR_IN(NSView*, v, _arrangedSubviews)
+    {
+      if ([v superview] == self && !(_detachesHiddenViews && [v isHidden]))
+        {
+          [views addObject: v];
+        }
+    }
+  END_FOR_IN(_arrangedSubviews);
+
+  FOR_IN(NSView*, v, views)
+    {
+      [v setTranslatesAutoresizingMaskIntoConstraints: NO];
+      if (previous == nil)
+        {
+          addStackConstraint(_stackConstraints, v, lead, NSLayoutRelationEqual,
+                             self, lead, insetLead, NSLayoutPriorityRequired);
+          first = v;
+        }
+      else
+        {
+          NSNumber *custom = [_customSpacingMap objectForKey: previous];
+          CGFloat spacing = _spacing;
+
+          if (custom != nil && [custom doubleValue] < FLT_MAX)
+            {
+              spacing = [custom doubleValue];
+            }
+          addStackConstraint(_stackConstraints, v, lead, NSLayoutRelationEqual,
+                             previous, trail, spacing, NSLayoutPriorityRequired);
+          if (_distribution == NSStackViewDistributionFillEqually)
+            {
+              addStackConstraint(_stackConstraints, v, length,
+                                 NSLayoutRelationEqual, first, length, 0,
+                                 NSLayoutPriorityRequired);
+            }
+        }
+
+      /* Across the stack view: inside its insets, and aligned. */
+      addStackConstraint(_stackConstraints, v, crossLead,
+                         NSLayoutRelationGreaterThanOrEqual, self, crossLead,
+                         insetCrossLead, NSLayoutPriorityRequired);
+      addStackConstraint(_stackConstraints, self, crossTrail,
+                         NSLayoutRelationGreaterThanOrEqual, v, crossTrail,
+                         insetCrossTrail, NSLayoutPriorityRequired);
+      if (align == crossLead
+          || (!horizontal && align == NSLayoutAttributeLeft))
+        {
+          addStackConstraint(_stackConstraints, v, align, NSLayoutRelationEqual,
+                             self, align, insetCrossLead, NSLayoutPriorityRequired);
+        }
+      else if (align == crossTrail
+               || (!horizontal && align == NSLayoutAttributeRight))
+        {
+          addStackConstraint(_stackConstraints, self, align, NSLayoutRelationEqual,
+                             v, align, insetCrossTrail, NSLayoutPriorityRequired);
+        }
+      else
+        {
+          addStackConstraint(_stackConstraints, v, align, NSLayoutRelationEqual,
+                             self, align, (insetCrossLead - insetCrossTrail) / 2,
+                             NSLayoutPriorityRequired);
+        }
+      previous = v;
+    }
+  END_FOR_IN(views);
+
+  if (previous != nil)
+    {
+      /* Along the stack view: a fill distribution ends at its end, the
+         others only within it, as close as its hugging allows. */
+      addStackConstraint(_stackConstraints, self, trail,
+                         fills ? NSLayoutRelationEqual : NSLayoutRelationGreaterThanOrEqual,
+                         previous, trail, insetTrail, NSLayoutPriorityRequired);
+      if (!fills)
+        {
+          addStackConstraint(_stackConstraints, self, trail, NSLayoutRelationEqual,
+                             previous, trail, insetTrail, hugging);
+        }
+    }
+  /* The stack view is as thin across as its views allow. */
+  addStackConstraint(_stackConstraints, self, crossLength, NSLayoutRelationEqual,
+                     nil, NSLayoutAttributeNotAnAttribute, 0, crossHugging);
+
+  [self addConstraints: _stackConstraints];
+  [self setNeedsLayout: YES];
+}
+
+- (void) setTranslatesAutoresizingMaskIntoConstraints: (BOOL)flag
+{
+  [super setTranslatesAutoresizingMaskIntoConstraints: flag];
+  if (_arrangedSubviews != nil && _beginningContainer == nil)
+    {
+      if (flag && _stackConstraints != nil)
+        {
+          [self removeConstraints: _stackConstraints];
+          [_stackConstraints removeAllObjects];
+        }
+      [self _refreshView];
+    }
 }
 
 // Overridden methods
@@ -473,6 +655,7 @@
   DESTROY(_views);
   RELEASE(_customSpacingMap);
   RELEASE(_visiblePriorityMap);
+  RELEASE(_stackConstraints);
 
   RELEASE(_beginningContainer);
   RELEASE(_middleContainer);
@@ -843,7 +1026,17 @@
 // Encoding...
 - (void) encodeWithCoder: (NSCoder *)coder
 {
+  /* The constraints that arrange the views are made again when the stack
+     view is decoded; archived, they would be there twice. */
+  if ([_stackConstraints count] > 0)
+    {
+      [self removeConstraints: _stackConstraints];
+    }
   [super encodeWithCoder: coder];
+  if ([_stackConstraints count] > 0)
+    {
+      [self addConstraints: _stackConstraints];
+    }
   if ([coder allowsKeyedCoding])
     {
       [coder encodeInteger: _alignment forKey: @"NSStackViewAlignment"];
@@ -1022,6 +1215,12 @@
                                     at: &_verticalHuggingPriority];
           [coder decodeValueOfObjCType: @encode(NSInteger)
                                     at: &_distribution];
+        }
+      /* Without gravity containers, as a xib gives a stack view, its
+         subviews are its arranged subviews. */
+      if (_beginningContainer == nil)
+        {
+          [_arrangedSubviews addObjectsFromArray: [super subviews]];
         }
       [self _refreshView];
     }
