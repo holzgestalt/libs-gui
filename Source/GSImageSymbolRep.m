@@ -22,7 +22,8 @@ typedef enum
   GSSymbolHammer, GSSymbolEraser, GSSymbolSliders, GSSymbolPlay, GSSymbolStop,
   GSSymbolFilterCircle, GSSymbolFilterCircleFill, GSSymbolExclamationOctagon,
   GSSymbolExclamationOctagonFill, GSSymbolDocText,
-  GSSymbolBin, GSSymbolXmarkBin, GSSymbolCurvePath
+  GSSymbolBin, GSSymbolXmarkBin, GSSymbolCurvePath,
+  GSSymbolSidebarLeft, GSSymbolSidebarRight
 } GSSymbolShape;
 
 static const struct
@@ -54,7 +55,11 @@ static const struct
   { @"doc.text", GSSymbolDocText },
   { @"trash", GSSymbolBin },
   { @"xmark.bin", GSSymbolXmarkBin },
-  { @"point.bottomleft.forward.to.point.topright.scurvepath", GSSymbolCurvePath }
+  { @"point.bottomleft.forward.to.point.topright.scurvepath", GSSymbolCurvePath },
+  { @"sidebar.left", GSSymbolSidebarLeft },
+  { @"sidebar.leading", GSSymbolSidebarLeft },
+  { @"sidebar.right", GSSymbolSidebarRight },
+  { @"sidebar.trailing", GSSymbolSidebarRight }
 };
 
 static void
@@ -234,6 +239,20 @@ drawSymbol(GSSymbolShape shape, CGFloat strokeWidth)
         [path curveToPoint: NSMakePoint(11.5, 13)
              controlPoint1: NSMakePoint(13, 3)
              controlPoint2: NSMakePoint(3, 13)];
+        break;
+      case GSSymbolSidebarLeft:
+      case GSSymbolSidebarRight:
+        /* A window, and the sidebar inside it with two rows. */
+        {
+          CGFloat divider = shape == GSSymbolSidebarLeft ? 6 : 10;
+          CGFloat rowStart = shape == GSSymbolSidebarLeft ? 3.5 : 11.5;
+
+          [path appendBezierPathWithRoundedRect: NSMakeRect(1.5, 2.5, 13, 11)
+                                         xRadius: 2 yRadius: 2];
+          addLine(path, NSMakePoint(divider, 2.5), NSMakePoint(divider, 13.5));
+          addLine(path, NSMakePoint(rowStart, 11), NSMakePoint(rowStart + 1, 11));
+          addLine(path, NSMakePoint(rowStart, 9), NSMakePoint(rowStart + 1, 9));
+        }
         break;
       case GSSymbolBin:
       case GSSymbolXmarkBin:
