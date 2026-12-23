@@ -106,6 +106,7 @@ APPKIT_EXPORT_CLASS
   NSSplitViewItemBehavior _behavior;
   BOOL _collapsed;
   CGFloat _uncollapsedThickness;
+  BOOL _automaticallyAdjustsSafeAreaInsets;
 }
 
 /** Returns a content-list split view item for viewController. */
@@ -178,6 +179,17 @@ APPKIT_EXPORT_CLASS
 
 /** Sets whether the receiver's view may extend through the full window height. */
 - (void) setAllowsFullHeightLayout: (BOOL)flag;
+
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+/** Returns whether the receiver's view is given safe area insets for the
+ * window parts over it, when it extends under them (NO by default). */
+- (BOOL) automaticallyAdjustsSafeAreaInsets;
+
+/** Sets whether the receiver's view is given safe area insets for the
+ * window parts over it.  GNUstep's split views keep their panes out of the
+ * titlebar, so the setting is only kept. */
+- (void) setAutomaticallyAdjustsSafeAreaInsets: (BOOL)flag;
+#endif
 
 /** Returns the titlebar separator style associated with the receiver. */
 - (NSTitlebarSeparatorStyle) titlebarSeparatorStyle;

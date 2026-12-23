@@ -228,6 +228,16 @@ const CGFloat NSSplitViewItemUnspecifiedDimension = -1.0;
   _allowsFullHeightLayout = flag;
 }
 
+- (BOOL) automaticallyAdjustsSafeAreaInsets
+{
+  return _automaticallyAdjustsSafeAreaInsets;
+}
+
+- (void) setAutomaticallyAdjustsSafeAreaInsets: (BOOL)flag
+{
+  _automaticallyAdjustsSafeAreaInsets = flag;
+}
+
 - (NSTitlebarSeparatorStyle) titlebarSeparatorStyle
 {
   return _titlebarSeparatorStyle;
