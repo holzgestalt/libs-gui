@@ -93,6 +93,29 @@ static NSInteger currentDropRow;
 static NSInteger lastQuarterPosition;
 static NSDragOperation currentDragOperation;
 
+/* The value binding of the first column that has one.  Columns without
+   a binding, such as a spacer column, are skipped: the table's rows come
+   from the bound columns. */
+static GSKeyValueBinding *
+firstColumnValueBinding(NSArray *columns)
+{
+  NSEnumerator *e = [columns objectEnumerator];
+  NSTableColumn *column;
+
+  while ((column = [e nextObject]) != nil)
+    {
+      GSKeyValueBinding *binding;
+
+      binding = [GSKeyValueBinding getBinding: NSValueBinding
+				    forObject: column];
+      if (binding != nil)
+	{
+	  return binding;
+	}
+    }
+  return nil;
+}
+
 /*
  * Nib compatibility struct.  This structure is used to
  * pull the attributes out of the nib that we need to fill
@@ -6981,12 +7004,9 @@ For a more detailed explanation, -setSortDescriptors:. */
   else if ([_tableColumns count] > 0)
     {
       /* Fallback: a selectionIndexes binding established with the observed
-	 controller itself as source, found via the first column's value
-	 binding. */
-      NSTableColumn *tb = [_tableColumns objectAtIndex: 0];
-
-      theBinding = [GSKeyValueBinding getBinding: NSValueBinding
-				       forObject: tb];
+	 controller itself as source, found via the first column with a
+	 value binding. */
+      theBinding = firstColumnValueBinding(_tableColumns);
 
       // If there is a binding, send the indexes back
       if (theBinding != nil)
@@ -7244,11 +7264,7 @@ For a more detailed explanation, -setSortDescriptors:. */
     }
   else if([_tableColumns count] > 0)
     {
-      NSTableColumn *tb = [_tableColumns objectAtIndex: 0];
-      GSKeyValueBinding *theBinding;
-
-      theBinding = [GSKeyValueBinding getBinding: NSValueBinding
-				       forObject: tb];
+      theBinding = firstColumnValueBinding(_tableColumns);
       if (theBinding != nil)
 	{
 	  return [[theBinding destinationValue] count];
