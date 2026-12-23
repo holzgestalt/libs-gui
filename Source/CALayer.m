@@ -428,6 +428,14 @@ setColor(CGColorRef *ivar, CGColorRef color)
   _needsDisplay = NO;
 }
 
+- (void) drawInContext: (CGContextRef)ctx
+{
+  if ([_delegate respondsToSelector: @selector(drawLayer:inContext:)])
+    {
+      [_delegate drawLayer: self inContext: ctx];
+    }
+}
+
 - (BOOL) needsDisplayOnBoundsChange
 {
   return _needsDisplayOnBoundsChange;

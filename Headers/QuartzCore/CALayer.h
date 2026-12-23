@@ -48,7 +48,8 @@ typedef struct CGContext *CGContextRef;
 @end
 
 /** The methods a layer's delegate can implement.  The stand-in CALayer
- * calls none of them, since it doesn't draw.
+ * calls only -drawLayer:inContext:, when a layer-backed view draws the
+ * sublayers of its layer.
  */
 @protocol CALayerDelegate <NSObject>
 @optional
@@ -149,6 +150,11 @@ typedef struct CGContext *CGContextRef;
 - (void) setNeedsDisplay;
 - (BOOL) needsDisplay;
 - (void) displayIfNeeded;
+/** Draws the layer's content into ctx: the delegate's
+ * -drawLayer:inContext:.  A layer-backed view calls it for the sublayers
+ * of its layer when it draws.
+ */
+- (void) drawInContext: (CGContextRef)ctx;
 @property BOOL needsDisplayOnBoundsChange;
 
 @end

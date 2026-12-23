@@ -35,6 +35,8 @@
 #import <Foundation/NSMapTable.h>
 #import "../Headers/Additions/GNUstepGUI/GSNativeView.h"
 #import "NSAppearancePrivate.h"
+#import "AppKit/NSAffineTransform.h"
+#import "AppKit/NSGraphics.h"
 
 static id<GSNativeEventSource> nativeEventSource;
 id<GSNativeEventSource> GSSetNativeEventSource(id<GSNativeEventSource> source)
@@ -44,7 +46,107 @@ NSEvent *GSNextNativeEvent(NSUInteger mask, BOOL dequeue)
 static NSMapTable *nativeViewPeers;
 static NSView *nativeDrawingView;
 static NSRect nativeDrawingRect;
-/* Has the view draw with the system colors for its effective appearance. */
+/* Draws the sublayer tree of a layer into the current context, whose
+   coordinates are the layer's own, as -drawLayer:inContext: draws it. */
+static void drawSublayers(CALayer *layer, NSRect rect)
+{
+  NSMutableArray *sublayers = [[layer sublayers] mutableCopy];
+  NSGraphicsContext *ctxt = [NSGraphicsContext currentContext];
+  NSUInteger i;
+
+  /* Lower zPosition first; the order of equal ones is kept. */
+  for (i = 1; i < [sublayers count]; i++)
+    {
+      CALayer *sublayer = [sublayers objectAtIndex: i];
+      NSUInteger j = i;
+
+      while (j > 0 && [[sublayers objectAtIndex: j - 1] zPosition]
+                        > [sublayer zPosition])
+        {
+          j--;
+        }
+      if (j != i)
+        {
+          RETAIN(sublayer);
+          [sublayers removeObjectAtIndex: i];
+          [sublayers insertObject: sublayer atIndex: j];
+          RELEASE(sublayer);
+        }
+    }
+  for (i = 0; i < [sublayers count]; i++)
+    {
+      CALayer *sublayer = [sublayers objectAtIndex: i];
+      NSRect frame = NSRectFromCGRect([sublayer frame]);
+      NSRect bounds = NSRectFromCGRect([sublayer bounds]);
+      NSRect dirty;
+      NSAffineTransform *transform;
+
+      if ([sublayer isHidden] || NSIsEmptyRect(frame)
+          || NSIntersectsRect(frame, rect) == NO)
+        {
+          continue;
+        }
+      [NSGraphicsContext saveGraphicsState];
+      @try
+        {
+          transform = [NSAffineTransform transform];
+          [transform translateXBy: NSMinX(frame) - NSMinX(bounds)
+                              yBy: NSMinY(frame) - NSMinY(bounds)];
+          [transform concat];
+          dirty = NSOffsetRect(NSIntersectionRect(frame, rect),
+            NSMinX(bounds) - NSMinX(frame), NSMinY(bounds) - NSMinY(frame));
+          if ([sublayer masksToBounds])
+            {
+              NSRectClip(bounds);
+            }
+          [sublayer drawInContext: [ctxt CGContext]];
+          /* The delegate may have changed the current context. */
+          [NSGraphicsContext setCurrentContext: ctxt];
+          drawSublayers(sublayer, dirty);
+        }
+      @finally
+        {
+          [NSGraphicsContext restoreGraphicsState];
+        }
+    }
+  RELEASE(sublayers);
+}
+
+/* Draws the sublayers that code written for macOS adds to the layer of a
+   layer-backed view, over what the view drew in -drawRect:.  The view's own
+   layer is not drawn: its content is the view's -drawRect:. */
+static void GSDrawSublayersOfView(NSView *view, NSRect rect)
+{
+  CALayer *layer = [view layer];
+
+  if (layer == nil || [[layer sublayers] count] == 0)
+    {
+      return;
+    }
+  [NSGraphicsContext saveGraphicsState];
+  @try
+    {
+      /* Layer coordinates have their origin at the bottom left. */
+      if ([view isFlipped])
+        {
+          NSAffineTransform *flip = [NSAffineTransform transform];
+          NSRect bounds = [view bounds];
+
+          [flip translateXBy: 0 yBy: NSMaxY(bounds) + NSMinY(bounds)];
+          [flip scaleXBy: 1 yBy: -1];
+          [flip concat];
+          rect.origin.y = NSMaxY(bounds) + NSMinY(bounds) - NSMaxY(rect);
+        }
+      drawSublayers(layer, rect);
+    }
+  @finally
+    {
+      [NSGraphicsContext restoreGraphicsState];
+    }
+}
+
+/* Has the view draw with the system colors for its effective appearance:
+   -drawRect:, then the sublayers of its layer, if it is layer-backed. */
 static void drawWithAppearance(NSView *view, NSRect rect)
 {
   NSAppearance *appearance = [view effectiveAppearance];
@@ -53,10 +155,21 @@ static void drawWithAppearance(NSView *view, NSRect rect)
   if (appearance == nil || appearance == [NSAppearance currentAppearance])
     {
       [view drawRect: rect];
+      if ([view wantsLayer])
+        {
+          GSDrawSublayersOfView(view, rect);
+        }
       return;
     }
   previous = [NSAppearance _setDrawingAppearance: appearance];
-  @try { [view drawRect: rect]; }
+  @try
+    {
+      [view drawRect: rect];
+      if ([view wantsLayer])
+        {
+          GSDrawSublayersOfView(view, rect);
+        }
+    }
   @finally { [NSAppearance _setDrawingAppearance: previous]; }
 }
 void GSDrawNativeView(NSView *view, NSRect rect)

@@ -244,6 +244,14 @@ NSGraphicsContext	*GSCurrentContext(void)
 + (NSGraphicsContext *)graphicsContextWithCGContext: (CGContextRef)context
 					    flipped: (BOOL)flipped
 {
+  NSGraphicsContext *current = [self currentContext];
+
+  /* A CGContextRef that -CGContext gave for a context stands for that
+     context, which can draw, unlike a new one around the bare pointer. */
+  if (context != NULL && current != nil && [current CGContext] == context)
+    {
+      return current;
+    }
   return [NSGraphicsContext graphicsContextWithGraphicsPort: (void *)context
 						    flipped: flipped];
 }
@@ -399,7 +407,11 @@ NSGraphicsContext	*GSCurrentContext(void)
 
 - (CGContextRef)CGContext
 {
-  return (CGContextRef)[self graphicsPort];
+  void *port = [self graphicsPort];
+
+  /* A backend without a CGContext gives the context itself, which
+     +graphicsContextWithCGContext:flipped: turns back into the context. */
+  return (CGContextRef)(port != NULL ? port : (void *)self);
 }
 
 - (BOOL) isDrawingToScreen
