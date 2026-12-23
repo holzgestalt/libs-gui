@@ -171,6 +171,41 @@ static NSString *ApplicationClass = nil;
 
 @end
 
+/* <viewLayoutGuide> elements stand for a layout guide of the view they
+   are in, which constraints in the file refer to.  The safe area guide is
+   the view's -safeAreaLayoutGuide; GNUstep has no other view layout guide
+   (AppKit's layout margins guide), so a constraint with one is made with
+   the view itself. */
+@interface GSXibViewLayoutGuide : NSObject
+- (id) guideOfView: (NSView *)view;
+@end
+
+@implementation GSXibViewLayoutGuide
+- (id) guideOfView: (NSView *)view
+{
+  return view;
+}
+
+- (id) initWithCoder: (NSCoder *)coder
+{
+  id guide = [self guideOfView: [coder decodeObjectForKey: @"view"]];
+
+  RELEASE(self);
+  return RETAIN(guide);
+}
+@end
+
+@interface GSXibSafeAreaLayoutGuide : GSXibViewLayoutGuide
+@end
+
+@implementation GSXibSafeAreaLayoutGuide
+- (id) guideOfView: (NSView *)view
+{
+  return [view respondsToSelector: @selector(safeAreaLayoutGuide)]
+    ? [view safeAreaLayoutGuide] : view;
+}
+@end
+
 @implementation GSXib5KeyedUnarchiver
 
 // Singleton dictionary that holds any cached XIB data...  cells, etc.
@@ -230,6 +265,7 @@ static NSArray      *XmlBoolDefaultYes  = nil;
                             @"IBUserDefinedRuntimeAttribute5", @"userDefinedRuntimeAttribute",
                             @"NSURL", @"url",
                             @"NSLayoutConstraint", @"constraint",
+                            @"GSXibViewLayoutGuide", @"viewLayoutGuide",
                             @"NSPageController", @"pagecontroller", // inconsistent capitalization
                             @"NSStackViewContainer", @"beginningViews",
                             @"NSStackViewContainer", @"middleViews",
@@ -856,6 +892,13 @@ didStartElement: (NSString*)elementName
           className = [[self class] classNameForXibTag: elementName];
         }
 
+      /* A view's safe area guide is the view's own, not a new object. */
+      if ([elementName isEqualToString: @"viewLayoutGuide"]
+          && [[attributes objectForKey: @"key"] isEqualToString: @"safeArea"])
+        {
+          className = @"GSXibSafeAreaLayoutGuide";
+        }
+
       if (nil != className)
         {
           if ([NSClassFromString(className) isSubclassOfClass: [NSArray class]])
@@ -938,6 +981,15 @@ didStartElement: (NSString*)elementName
 
           // For elements...
           [currentElement setElement: element forKey: key];
+
+          /* A view layout guide finds its view, the element it is in. */
+          if ([elementName isEqualToString: @"viewLayoutGuide"]
+              && [currentElement attributeForKey: @"id"] != nil)
+            {
+              [element setElement:
+                [self createReference: [currentElement attributeForKey: @"id"]]
+                           forKey: @"view"];
+            }
 
           // If top level document add our generated connection records...
           if ([@"document" isEqualToString: elementName])

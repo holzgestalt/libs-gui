@@ -446,6 +446,31 @@ safeAreaView(id item, NSLayoutAttribute attribute, CGFloat *offset)
   return view;
 }
 
+/* GNUstep lays out constraints between views only: one with a view's
+ * safe area guide is made with the view instead.
+ * first + offset = m * second + c, so first = m * second + c - offset;
+ * first = m * (second + offset) + c = m * second + c + m * offset.
+ */
+static void
+replaceSafeAreaGuides(id *firstItem, NSLayoutAttribute firstAttribute,
+                      id *secondItem, NSLayoutAttribute secondAttribute,
+                      CGFloat multiplier, CGFloat *constant)
+{
+  NSView	*view;
+  CGFloat	offset;
+
+  if ((view = safeAreaView(*firstItem, firstAttribute, &offset)) != nil)
+    {
+      *firstItem = view;
+      *constant -= offset;
+    }
+  if ((view = safeAreaView(*secondItem, secondAttribute, &offset)) != nil)
+    {
+      *secondItem = view;
+      *constant += multiplier * offset;
+    }
+}
+
 - (instancetype) initWithItem: (id)firstItem 
                     attribute: (NSLayoutAttribute)firstAttribute 
                     relatedBy: (NSLayoutRelation)relation 
@@ -457,25 +482,9 @@ safeAreaView(id item, NSLayoutAttribute attribute, CGFloat *offset)
 {
   self = [super init];
   if (self != nil)
-    { 
-      NSView	*view;
-      CGFloat	offset;
-
-      /* GNUstep lays out constraints between views only: one with a
-       * view's safe area guide is made with the view instead.
-       * first + offset = m * second + c, so first = m * second + c - offset;
-       * first = m * (second + offset) + c = m * second + c + m * offset.
-       */
-      if ((view = safeAreaView(firstItem, firstAttribute, &offset)) != nil)
-        {
-          firstItem = view;
-          constant -= offset;
-        }
-      if ((view = safeAreaView(secondItem, secondAttribute, &offset)) != nil)
-        {
-          secondItem = view;
-          constant += multiplier * offset;
-        }
+    {
+      replaceSafeAreaGuides(&firstItem, firstAttribute, &secondItem,
+                            secondAttribute, multiplier, &constant);
       _firstItem = firstItem;
       _secondItem = secondItem;
       _firstAttribute = firstAttribute;
@@ -719,6 +728,8 @@ safeAreaView(id item, NSLayoutAttribute attribute, CGFloat *offset)
             {
               _priority = NSLayoutPriorityRequired; // if it is not present, this defaults to 1000... per testing with Cocoa.
             }
+          replaceSafeAreaGuides(&_firstItem, _firstAttribute, &_secondItem,
+                                _secondAttribute, _multiplier, &_constant);
         }
       else
         {
