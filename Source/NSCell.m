@@ -2668,8 +2668,11 @@ static NSColor *dtxtCol;
           [self sendActionOn: mask];
           [self setScrollable: ((cFlags & 0x100000) == 0x100000)];
           [self setSelectable: ((cFlags & 0x200000) == 0x200000)];
-          [self setBezeled: ((cFlags & 0x400000) == 0x400000)];
-          [self setBordered: ((cFlags & 0x800000) == 0x800000)];
+          /* Each setter turns the other style off. */
+          if ((cFlags & 0x400000) == 0x400000)
+            [self setBezeled: YES];
+          else
+            [self setBordered: ((cFlags & 0x800000) == 0x800000)];
 	  if (contents == nil)
 	    {
 	      //

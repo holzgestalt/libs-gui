@@ -163,7 +163,6 @@ static Class textFieldCellClass;
   [field setEditable: YES];
   [field setSelectable: YES];
   [field setBezeled: YES];
-  [field setBordered: NO];
   [field setDrawsBackground: YES];
   [field setAlignment: NSTextAlignmentNatural];
   [[field cell] setLineBreakMode: NSLineBreakByClipping];

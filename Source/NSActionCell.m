@@ -73,9 +73,10 @@ static Class controlClass;
  */
 - (void) setBezeled: (BOOL)flag
 {
+  /* A cell has one border style, as in AppKit and NSCell: a bezel or a
+     border, or neither. */
   _cell.is_bezeled = flag;
-  if (_cell.is_bezeled)
-    _cell.is_bordered = NO;
+  _cell.is_bordered = NO;
   if (_control_view)
     if ([_control_view isKindOfClass: controlClass])
       [(NSControl *)_control_view updateCell: self];
@@ -86,9 +87,9 @@ static Class controlClass;
  */
 - (void) setBordered: (BOOL)flag
 {
+  /* -setBordered: NO leaves no border at all, so it turns a bezel off too. */
   _cell.is_bordered = flag;
-  if (_cell.is_bordered)
-    _cell.is_bezeled = NO;
+  _cell.is_bezeled = NO;
   if (_control_view)
     if ([_control_view isKindOfClass: controlClass])
       [(NSControl *)_control_view updateCell: self];
