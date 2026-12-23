@@ -458,6 +458,7 @@ restoreWindow(NSDictionary *record, BOOL makeKey, BOOL makeMain)
   BOOL started = NO;
 #if __has_feature(blocks)
   __block BOOL done = NO;
+  __block BOOL failed = NO;
   GSWindowRestorationHandler handler = nil;
 #endif
 
@@ -477,6 +478,7 @@ restoreWindow(NSDictionary *record, BOOL makeKey, BOOL makeMain)
               return;
             }
           done = YES;
+          failed = (window == nil);
           if (window == nil && error != nil)
             {
               NSDebugLLog(@"NSWindowRestoration",
@@ -489,6 +491,12 @@ restoreWindow(NSDictionary *record, BOOL makeKey, BOOL makeMain)
       started = [NSApp restoreWindowWithIdentifier: identifier
                                              state: coder
                                  completionHandler: handler];
+      if (failed)
+        {
+          /* Nothing was reopened, for example because the document was never
+             saved: the application still has to open an untitled one. */
+          started = NO;
+        }
 #else
       started = [NSApp restoreWindowWithIdentifier: identifier
                                              state: coder
