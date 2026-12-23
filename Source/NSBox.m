@@ -149,8 +149,27 @@
     {
       _box_type = aType;
       [_content_view setFrame: [self calcSizesAllowingNegative: NO]];
+      [self invalidateIntrinsicContentSize];
       [self setNeedsDisplay: YES];
     }
+}
+
+/** A separator is one point thick across its length, as in AppKit, so that
+    Auto Layout gives the space around it to the views it separates.  Other
+    boxes have no intrinsic size. */
+- (NSSize) intrinsicContentSize
+{
+  if (_box_type == NSBoxSeparator)
+    {
+      NSSize size = [self frame].size;
+
+      if (size.width >= size.height)
+        {
+          return NSMakeSize(NSViewNoIntrinsicMetric, 1);
+        }
+      return NSMakeSize(1, NSViewNoIntrinsicMetric);
+    }
+  return [super intrinsicContentSize];
 }
 
 /**<p>Sets the title cell to <var>aString</var>, resizes the content
