@@ -310,6 +310,7 @@ NSUserInterfaceItemSearching.m \
 NSView.m \
 NSViewController.m \
 NSVisualEffectView.m \
+NSGlassEffectView.m \
 NSWindow.m \
 NSWindowController.m \
 NSWindowRestoration.m \
@@ -671,6 +672,7 @@ NSUserInterfaceLayout.h \
 NSView.h \
 NSViewController.h \
 NSVisualEffectView.h \
+NSGlassEffectView.h \
 NSWindow.h \
 NSWindowController.h \
 NSWindowRestoration.h \

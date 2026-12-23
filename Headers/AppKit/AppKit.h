@@ -304,6 +304,7 @@
 #import <AppKit/NSUserInterfaceValidation.h>
 #import <AppKit/NSViewController.h>
 #import <AppKit/NSVisualEffectView.h>
+#import <AppKit/NSGlassEffectView.h>
 #import <AppKit/NSWindowController.h>
 #import <AppKit/NSWindowRestoration.h>
 #endif
