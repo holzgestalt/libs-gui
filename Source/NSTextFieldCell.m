@@ -218,7 +218,9 @@
 - (void) _drawBackgroundWithFrame: (NSRect)cellFrame
 			   inView: (NSView*)controlView
 {
-  if (_textfieldcell_draws_background)
+  /* Without a color there is no background, as in AppKit; filling anyway
+     would use whatever color was set last. */
+  if (_textfieldcell_draws_background && _background_color != nil)
     {
       if ([self isEnabled])
 	{
