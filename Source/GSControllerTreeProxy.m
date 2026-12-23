@@ -36,7 +36,22 @@
 - (void) dealloc
 {
   RELEASE(_controller);
+  RELEASE(_nodeRoot);
   DEALLOC
+}
+
+- (NSTreeNode *) _nodeRoot
+{
+  if (_nodeRoot == nil)
+    {
+      _nodeRoot = [[NSTreeNode alloc] initWithRepresentedObject: nil];
+    }
+  return _nodeRoot;
+}
+
+- (void) _setNodeRoot: (NSTreeNode *)root
+{
+  ASSIGN(_nodeRoot, root);
 }
 
 - (instancetype) initWithContent: (id)content
@@ -102,3 +117,16 @@
 
 @end
 
+@implementation GSControllerTreeNode
+
+- (id) valueForUndefinedKey: (NSString *)key
+{
+  return [[self representedObject] valueForKey: key];
+}
+
+- (void) setValue: (id)value forUndefinedKey: (NSString *)key
+{
+  [[self representedObject] setValue: value forKey: key];
+}
+
+@end

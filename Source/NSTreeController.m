@@ -47,6 +47,12 @@
 #import "GSBindingHelpers.h"
 #import "GSFastEnumeration.h"
 #import "GSControllerTreeProxy.h"
+#import <Foundation/NSMapTable.h>
+
+@interface NSTreeNode (Private)
+- (NSMutableArray*) _childNodes;
+- (void) _setParentNode: (NSTreeNode*)parentNode;
+@end
 
 @implementation NSTreeController
 
@@ -204,10 +210,113 @@
 {
   NSArray *content = [_content isKindOfClass: [NSArray class]]
     ? (NSArray *)_content : [NSArray array];
+  NSTreeNode *root = RETAIN([(GSControllerTreeProxy *)_arranged_objects _nodeRoot]);
 
   DESTROY(_arranged_objects);
   _arranged_objects = [[GSControllerTreeProxy alloc] initWithContent: content
 						      withController: self];
+  if (root != nil)
+    {
+      [(GSControllerTreeProxy *)_arranged_objects _setNodeRoot: root];
+      RELEASE(root);
+    }
+}
+
+/* The child nodes of node, nil for the top level, brought up to date with
+   the content objects they stand for.  A node is kept for an object that
+   is still there, so that the outline view's items stay the same. */
+- (NSArray *) _childNodesOfNode: (NSTreeNode *)node
+{
+  GSControllerTreeProxy *proxy = (GSControllerTreeProxy *)[self arrangedObjects];
+  NSTreeNode *root = [proxy _nodeRoot];
+  NSArray *objects;
+  NSMutableArray *nodes;
+  NSMutableArray *updated;
+  NSMapTable *old;
+  NSUInteger count;
+  NSUInteger i;
+
+  if (node == nil)
+    {
+      node = root;
+    }
+  if (node == root)
+    {
+      objects = [proxy children];
+    }
+  else if (_childrenKeyPath != nil)
+    {
+      objects = [[node representedObject] valueForKeyPath: _childrenKeyPath];
+    }
+  else
+    {
+      objects = nil;
+    }
+  if ([objects isKindOfClass: [NSArray class]] == NO)
+    {
+      objects = [NSArray array];
+    }
+
+  nodes = [node _childNodes];
+  count = [objects count];
+  if ([nodes count] == count)
+    {
+      for (i = 0; i < count; i++)
+	{
+	  if ([[nodes objectAtIndex: i] representedObject]
+	      != [objects objectAtIndex: i])
+	    {
+	      break;
+	    }
+	}
+      if (i == count)
+	{
+	  return [NSArray arrayWithArray: nodes];
+	}
+    }
+
+  old = NSCreateMapTable(NSNonOwnedPointerMapKeyCallBacks,
+			 NSObjectMapValueCallBacks, [nodes count]);
+  FOR_IN(NSTreeNode*, child, nodes)
+    {
+      NSMapInsertIfAbsent(old, [child representedObject], child);
+    }
+  END_FOR_IN(nodes);
+
+  updated = [NSMutableArray arrayWithCapacity: count];
+  for (i = 0; i < count; i++)
+    {
+      id object = [objects objectAtIndex: i];
+      NSTreeNode *child = NSMapGet(old, object);
+
+      if (child != nil)
+	{
+	  NSMapRemove(old, object);
+	}
+      else
+	{
+	  child = [GSControllerTreeNode treeNodeWithRepresentedObject: object];
+	}
+      [updated addObject: child];
+    }
+  FOR_IN(NSTreeNode*, child, nodes)
+    {
+      if (NSMapGet(old, [child representedObject]) == child)
+	{
+	  [child _setParentNode: nil];
+	}
+    }
+  END_FOR_IN(nodes);
+  NSFreeMapTable(old);
+
+  [nodes setArray: updated];
+  FOR_IN(NSTreeNode*, child, updated)
+    {
+      [child _setParentNode: node];
+    }
+  END_FOR_IN(updated);
+
+  return updated;
 }
 
 - (void) rearrangeObjects
@@ -506,8 +615,34 @@
 
 - (NSArray *) selectedNodes
 {
-  // FIXME
-  return [self selectedObjects];
+  NSMutableArray *selectedNodes = [NSMutableArray array];
+
+  FOR_IN(NSIndexPath*, path, _selection_index_paths)
+    {
+      NSTreeNode *node = nil;
+      NSUInteger length = [path length];
+      NSUInteger pos;
+
+      for (pos = 0; pos < length; pos++)
+	{
+	  NSArray *children = [self _childNodesOfNode: node];
+	  NSUInteger i = [path indexAtPosition: pos];
+
+	  if (i >= [children count])
+	    {
+	      node = nil;
+	      break;
+	    }
+	  node = [children objectAtIndex: i];
+	}
+      if (node != nil)
+	{
+	  [selectedNodes addObject: node];
+	}
+    }
+  END_FOR_IN(_selection_index_paths);
+
+  return selectedNodes;
 }
 
 

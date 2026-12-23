@@ -174,6 +174,19 @@ static NSImage *unexpandable  = nil;
 - (void) _setParentNode: (NSTreeNode*)parentNode;
 @end
 
+@interface NSTreeController (GSOutlineNodes)
+- (NSArray *) _childNodesOfNode: (NSTreeNode *)node;
+@end
+
+/* An outline view bound to a tree controller has NSTreeNodes as items, as
+   in AppKit; their represented objects are the content objects. */
+static inline id
+GSContentObjectOfItem(id item)
+{
+  return [item isKindOfClass: [NSTreeNode class]]
+    ? [(NSTreeNode *)item representedObject] : item;
+}
+
 @implementation NSTreeNode (Private_NSOutlineView)
 
 - (void) _setParentNode: (NSTreeNode*)parentNode
@@ -499,6 +512,7 @@ static NSImage *unexpandable  = nil;
     {
       BOOL leaf = YES;
       id observedObject = [theBinding observedObject];
+      id object = GSContentObjectOfItem(item);
       NSTreeController *tc = (NSTreeController *)observedObject;
       NSString *leafKeyPath = [tc leafKeyPathForNode: item];
 
@@ -516,21 +530,21 @@ static NSImage *unexpandable  = nil;
 		}
 	      else
 		{
-		  id children = [item valueForKeyPath: childrenKeyPath];
+		  id children = [object valueForKeyPath: childrenKeyPath];
 
 		  leaf = ([children count] > 0);
 		}
 	    }
 	  else
 	    {
-	      NSNumber *countValue = [item valueForKeyPath: countKeyPath];
+	      NSNumber *countValue = [object valueForKeyPath: countKeyPath];
 
 	      leaf = ([countValue integerValue] > 0);
 	    }
 	}
       else
 	{
-	  NSNumber *leafValue = [item valueForKeyPath: leafKeyPath];
+	  NSNumber *leafValue = [object valueForKeyPath: leafKeyPath];
 
 	  leaf = [leafValue boolValue];
 	}
@@ -2015,7 +2029,7 @@ Also returns the child index relative to this parent. */
       index = [_selectedRows indexGreaterThanIndex: index];
     }
   
-  return result;
+  return AUTORELEASE(result);
 }
 
 /*
@@ -2034,24 +2048,42 @@ Also returns the child index relative to this parent. */
   [self _updateRowViewSelection];
   NSTableColumn *tb = [_tableColumns count] != 0 ? [_tableColumns objectAtIndex: 0] : nil;
   GSKeyValueBinding *theBinding;
+  id observedObject = nil;
 
-  theBinding = tb != nil ? [GSKeyValueBinding getBinding: NSValueBinding
-				   forObject: tb] : nil;
-
-  // If there is a binding, send the indexes back
-  if (theBinding != nil)
+  /* The controller of the content binding, or else of the first column's
+     value binding. */
+  theBinding = [GSKeyValueBinding getBinding: NSContentBinding forObject: self];
+  if (theBinding == nil && tb != nil)
     {
-      id observedObject = [theBinding observedObject];
+      theBinding = [GSKeyValueBinding getBinding: NSValueBinding forObject: tb];
+    }
+  observedObject = [theBinding observedObject];
 
-      // Set the selection indexes on the controller...
+  if (observedObject != nil)
+    {
+      NSArray *paths = nil;
+
+      /* As in AppKit, a tree controller that gives the outline view its
+	 items follows its selection, whether or not its own selection is
+	 bound to anything. */
+      if ([observedObject isKindOfClass: [NSTreeController class]])
+	{
+	  paths = [self _indexPathsFromSelectedRows];
+	  [observedObject setSelectionIndexPaths: paths];
+	}
+
+      // ...and so does whatever the controller's selection is bound to.
       theBinding = [GSKeyValueBinding getBinding: NSSelectionIndexPathsBinding
 				       forObject: observedObject];
       if (theBinding != nil)
 	{
-	  NSArray *paths = [self _indexPathsFromSelectedRows];
-	  if ([observedObject respondsToSelector: @selector(setSelectionIndexPaths:)])
+	  if (paths == nil)
 	    {
-	      [observedObject setSelectionIndexPaths: paths]; 
+	      paths = [self _indexPathsFromSelectedRows];
+	      if ([observedObject respondsToSelector: @selector(setSelectionIndexPaths:)])
+		{
+		  [observedObject setSelectionIndexPaths: paths];
+		}
 	    }
 	  [theBinding reverseSetValue: paths];
 	}
@@ -2225,7 +2257,7 @@ Also returns the child index relative to this parent. */
 
   if (keyPath != nil)
     {
-      id theItem = [_items objectAtIndex: index];
+      id theItem = GSContentObjectOfItem([_items objectAtIndex: index]);
       result = [theItem valueForKeyPath: keyPath];
     }
   else
@@ -2254,7 +2286,7 @@ Also returns the child index relative to this parent. */
   // like a delegate
   if (keyPath != nil)
     {
-      id theItem = [_items objectAtIndex: index];
+      id theItem = GSContentObjectOfItem([_items objectAtIndex: index]);
 
       // Set the value on the keyPath.
       [theItem setValue: value
@@ -2462,16 +2494,12 @@ Also returns the child index relative to this parent. */
 
 	  if (startitem == nil)
 	    {
-	      NSTreeNode *node = (NSTreeNode *)[theBinding destinationValue];
-
-	      /* Per the documentation 10.4/5+ uses NSTreeNode as the return value for
-	       * the contents of this tree node consists of a dictionary with a single
-	       * key of "children".   This is per the tests for this at
-	       * https://github.com/gcasa/NSTreeController_test.  Specifically it returns
-	       * _NSControllerTreeProxy.  The equivalent of that class in GNUstep is
-	       * GSControllerTreeProxy.
+	      /* The arranged objects are a GSControllerTreeProxy, the
+	       * equivalent of AppKit's _NSControllerTreeProxy.  As in AppKit,
+	       * the items are NSTreeNodes for the content objects, which the
+	       * controller keeps across reloads.
 	       */
-	      children = [node mutableChildNodes];
+	      children = [tc _childNodesOfNode: nil];
 	      num = [children count];
 	    }
 	  else
@@ -2485,7 +2513,12 @@ Also returns the child index relative to this parent. */
 		{
 		  NSString *childrenKeyPath = [tc childrenKeyPathForNode: startitem];
 
-		  if (childrenKeyPath != nil)
+		  if ([startitem isKindOfClass: [NSTreeNode class]])
+		    {
+		      children = [tc _childNodesOfNode: startitem];
+		      num = [children count];
+		    }
+		  else if (childrenKeyPath != nil)
 		    {
 		      NSString *countKeyPath = [tc countKeyPathForNode: startitem];
 
@@ -2515,7 +2548,8 @@ Also returns the child index relative to this parent. */
 	    {
 	      id anitem = [children objectAtIndex: i];
 
-	      if ([anitem respondsToSelector: @selector(_setParentNode:)])
+	      if ([anitem isKindOfClass: [NSTreeNode class]] == NO
+		  && [anitem respondsToSelector: @selector(_setParentNode:)])
 		{
 		  [anitem _setParentNode: startitem];
 		}

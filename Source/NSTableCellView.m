@@ -319,7 +319,11 @@ mapCopiedViews(NSView *source, NSView *copy, NSMapTable *map)
   while ((source = [enumerator nextObject]) != nil)
     {
       id destination = [map objectForKey: source];
-      if ([source respondsToSelector: @selector(target)])
+      /* Only a control that has a target or an action gets one: setting
+         even nil raises for a control whose cell is a plain NSCell, such as
+         an NSImageView. */
+      if ([source respondsToSelector: @selector(target)]
+          && ([source target] != nil || [source action] != NULL))
         {
           id target = [source target];
           [destination setTarget: [map objectForKey: target] ?: target];

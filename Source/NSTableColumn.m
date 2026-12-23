@@ -67,11 +67,13 @@
 #import <Foundation/NSNotification.h>
 #import <Foundation/NSValue.h>
 #import <Foundation/NSSortDescriptor.h>
+#import "AppKit/NSArrayController.h"
 #import "AppKit/NSImage.h"
 #import "AppKit/NSKeyValueBinding.h"
 #import "AppKit/NSTableHeaderCell.h"
 #import "AppKit/NSTableColumn.h"
 #import "AppKit/NSTableView.h"
+#import "AppKit/NSTreeController.h"
 #import "GSBindingHelpers.h"
 
 @interface NSTableView (__NSTableColumnPrivate__)
@@ -186,11 +188,55 @@
   directly; it is exposed because you may want to override it in
   subclasses.  To use the table column in a table view, you should use
   NSTableView's addTableColumn: instead.  */
+/* As in AppKit, a column whose value is bound to arrangedObjects.<key> of
+   an array or tree controller binds the table view's content to the
+   controller's arrangedObjects, unless the table view has a content
+   binding already.  An outline view takes its items from that binding. */
+- (void) _bindTableViewContent
+{
+  NSDictionary *info;
+  id controller;
+  NSString *keyPath;
+
+  if (_tableView == nil
+      || [GSKeyValueBinding getBinding: NSContentBinding
+                             forObject: _tableView] != nil)
+    {
+      return;
+    }
+  info = [GSKeyValueBinding infoForBinding: NSValueBinding forObject: self];
+  controller = [info objectForKey: NSObservedObjectKey];
+  keyPath = [info objectForKey: NSObservedKeyPathKey];
+  if ([keyPath hasPrefix: @"arrangedObjects."]
+      && ([controller isKindOfClass: [NSArrayController class]]
+          || [controller isKindOfClass: [NSTreeController class]])
+      && [[_tableView exposedBindings] containsObject: NSContentBinding])
+    {
+      [_tableView bind: NSContentBinding
+              toObject: controller
+           withKeyPath: @"arrangedObjects"
+               options: nil];
+    }
+}
+
 - (void) setTableView: (NSTableView*)aTableView
 {
   // We do *not* RETAIN aTableView. 
   // On the contrary, aTableView is supposed to RETAIN us.
   _tableView = aTableView;
+  [self _bindTableViewContent];
+}
+
+- (void) bind: (NSString *)binding
+     toObject: (id)anObject
+  withKeyPath: (NSString *)keyPath
+      options: (NSDictionary *)options
+{
+  [super bind: binding toObject: anObject withKeyPath: keyPath options: options];
+  if ([binding isEqual: NSValueBinding])
+    {
+      [self _bindTableViewContent];
+    }
 }
 
 /**

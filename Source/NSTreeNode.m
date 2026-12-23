@@ -122,7 +122,7 @@
 
 + (id) treeNodeWithRepresentedObject: (id)modelObject
 {
-  NSTreeNode *node = [[NSTreeNode alloc] initWithRepresentedObject: modelObject];
+  NSTreeNode *node = [[self alloc] initWithRepresentedObject: modelObject];
 
   return AUTORELEASE(node);
 }
@@ -241,10 +241,13 @@
     }
 }
 
+/* The parent and the children are given by address and count: describing
+   them would describe this node again, without end. */
 - (NSString *) description
 {
-  return [NSString stringWithFormat: @"<%@> _representedObject = %@, _childNode = %@, _parentNode = %@",
-		   [super description], _representedObject, _childNodes, _parentNode];
+  return [NSString stringWithFormat: @"<%@> _representedObject = %@, %lu child nodes, _parentNode = %p",
+		   [super description], _representedObject,
+		   (unsigned long)[_childNodes count], _parentNode];
 }
 
 @end

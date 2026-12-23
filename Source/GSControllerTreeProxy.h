@@ -36,6 +36,7 @@ extern "C" {
 @interface GSControllerTreeProxy : NSTreeNode
 {
   NSTreeController *_controller;
+  NSTreeNode *_nodeRoot;
 }
 
 - (instancetype) initWithContent: (id)content
@@ -49,6 +50,20 @@ extern "C" {
 
 - (void) setValue: (id)value;
 
+/** The root of the tree of NSTreeNodes that stand for the content objects,
+    as AppKit's arranged objects give them to an outline view: each node's
+    represented object is a content object.  The nodes are kept when the
+    arranged objects are rebuilt, so that views keyed by them, such as the
+    expanded items of an outline view, stay valid. */
+- (NSTreeNode *) _nodeRoot;
+- (void) _setNodeRoot: (NSTreeNode *)root;
+
+@end
+
+/** A node that a tree controller makes for one of its content objects.
+    A key the node doesn't have is the represented object's, so that a cell
+    view bound to objectValue.<key> shows the content object's value. */
+@interface GSControllerTreeNode : NSTreeNode
 @end
 
 #if	defined(__cplusplus)
