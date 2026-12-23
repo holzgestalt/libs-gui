@@ -537,7 +537,8 @@ static NSImage *unexpandable  = nil;
 
       result = !leaf; // if item is a leaf, it's not expandable...
     }
-  else if (item != nil)
+  else if (item != nil
+    && [_dataSource respondsToSelector: @selector(outlineView:isItemExpandable:)])
     {
       result = [_dataSource outlineView: self isItemExpandable: item];
     }
@@ -882,10 +883,12 @@ static NSImage *unexpandable  = nil;
 {
   GSKeyValueBinding *theBinding;
 
+/* AppKit only logs an illegal data source, which may still be used with
+   a content binding made later: the outline view then shows no items. */
 #define CHECK_REQUIRED_METHOD(selector_name) \
   if (anObject && ![anObject respondsToSelector: @selector(selector_name)]) \
-    [NSException raise: NSInternalInconsistencyException \
-		 format: @"data source does not respond to %@", @#selector_name]
+    NSLog(@"Illegal NSOutlineView data source (%@): it does not respond" \
+      @" to %@", anObject, @#selector_name)
 
   theBinding = [GSKeyValueBinding getBinding: NSContentBinding
 				   forObject: self];
@@ -2531,9 +2534,13 @@ Also returns the child index relative to this parent. */
        * usable with a big tree structure. For example, an outline view to browse
        * file system would try to traverse every file/directory on -reloadData.
        */
-      if (startitem == nil
+      if ((startitem == nil
 	  || ([self isExpandable: startitem]
 	      && [self isItemExpanded: startitem]))
+        && [_dataSource respondsToSelector:
+          @selector(outlineView:numberOfChildrenOfItem:)]
+        && [_dataSource respondsToSelector:
+          @selector(outlineView:child:ofItem:)])
 	{
 	  num = [_dataSource outlineView: self
 		  numberOfChildrenOfItem: startitem];
