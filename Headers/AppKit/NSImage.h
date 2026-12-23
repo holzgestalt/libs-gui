@@ -102,6 +102,12 @@ APPKIT_EXTERN NSString *const NSImageNameListViewTemplate;
 APPKIT_EXTERN NSString *const NSImageNameColumnViewTemplate;
 APPKIT_EXTERN NSString *const NSImageNameFlowViewTemplate;
 APPKIT_EXTERN NSString *const NSImageNamePathTemplate;
+#ifndef NSImageNameStatusAvailable
+APPKIT_EXTERN NSString *const NSImageNameStatusAvailable;
+APPKIT_EXTERN NSString *const NSImageNameStatusPartiallyAvailable;
+APPKIT_EXTERN NSString *const NSImageNameStatusUnavailable;
+APPKIT_EXTERN NSString *const NSImageNameStatusNone;
+#endif
 APPKIT_EXTERN NSString *const NSImageNameInvalidDataFreestandingTemplate;
 APPKIT_EXTERN NSString *const NSImageNameLockLockedTemplate;
 APPKIT_EXTERN NSString *const NSImageNameLockUnlockedTemplate;

@@ -50,6 +50,7 @@
 #import "AppKit/NSBitmapImageRep.h"
 #import "AppKit/NSCachedImageRep.h"
 #import "AppKit/NSCustomImageRep.h"
+#import "AppKit/NSBezierPath.h"
 #import "AppKit/NSColor.h"
 #import "AppKit/NSPasteboard.h"
 #import "AppKit/NSPrintOperation.h"
@@ -77,6 +78,10 @@ NSString *const NSImageNameListViewTemplate                 = @"NSListViewTempla
 NSString *const NSImageNameColumnViewTemplate               = @"NSColumnViewTemplate";
 NSString *const NSImageNameFlowViewTemplate                 = @"NSFlowViewTemplate";
 NSString *const NSImageNamePathTemplate                     = @"NSPathTemplate";
+NSString *const NSImageNameStatusAvailable                  = @"NSStatusAvailable";
+NSString *const NSImageNameStatusPartiallyAvailable         = @"NSStatusPartiallyAvailable";
+NSString *const NSImageNameStatusUnavailable                = @"NSStatusUnavailable";
+NSString *const NSImageNameStatusNone                       = @"NSStatusNone";
 NSString *const NSImageNameInvalidDataFreestandingTemplate  = @"NSInvalidDataFreestandingTemplate";
 NSString *const NSImageNameLockLockedTemplate               = @"NSLockLockedTemplate";
 NSString *const NSImageNameLockUnlockedTemplate             = @"NSLockUnlockedTemplate";
@@ -829,11 +834,59 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
           [image setName: realName];
           image->_flags.archiveByName = YES;
         }
+      else if ([realName hasPrefix: @"NSStatus"]
+        && (image = [self _statusImageNamed: realName]) != nil)
+        {
+          [image setName: realName];
+          image->_flags.archiveByName = YES;
+        }
     }
 
   IF_NO_GC([[image retain] autorelease]);
   [imageLock unlock];
   return image;
+}
+
+/* The status images have no files: they are drawn as AppKit's, a dot in
+   green, yellow or red, or an empty ring for none. */
++ (NSImage *) _statusImageNamed: (NSString *)name
+{
+  NSColor *fill;
+
+  if ([name isEqualToString: NSImageNameStatusAvailable])
+    fill = [NSColor colorWithCalibratedRed: 0.20 green: 0.78 blue: 0.35 alpha: 1];
+  else if ([name isEqualToString: NSImageNameStatusPartiallyAvailable])
+    fill = [NSColor colorWithCalibratedRed: 1.00 green: 0.80 blue: 0.00 alpha: 1];
+  else if ([name isEqualToString: NSImageNameStatusUnavailable])
+    fill = [NSColor colorWithCalibratedRed: 1.00 green: 0.23 blue: 0.19 alpha: 1];
+  else if ([name isEqualToString: NSImageNameStatusNone])
+    fill = nil;
+  else
+    return nil;
+
+  return [self imageWithSize: NSMakeSize (16, 16)
+                     flipped: NO
+              drawingHandler: ^BOOL (NSRect dstRect)
+    {
+      NSRect dot = NSInsetRect (dstRect, NSWidth (dstRect) * 0.15,
+                                NSHeight (dstRect) * 0.15);
+      NSBezierPath *path = [NSBezierPath bezierPathWithOvalInRect:
+        NSInsetRect (dot, 0.5, 0.5)];
+
+      if (fill != nil)
+        {
+          [fill set];
+          [path fill];
+          [[NSColor colorWithCalibratedWhite: 0 alpha: 0.25] set];
+        }
+      else
+        {
+          [[NSColor colorWithCalibratedWhite: 0.5 alpha: 0.8] set];
+        }
+      [path setLineWidth: 1];
+      [path stroke];
+      return YES;
+    }];
 }
 
 + (NSImage *) _standardImageWithName: (NSString *)name
