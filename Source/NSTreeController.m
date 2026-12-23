@@ -165,8 +165,11 @@
 
   if (YES == f)
     {
-      NSMutableArray *mutable_index_paths = [NSMutableArray arrayWithObject: indexPath];
-      ASSIGN(_selection_index_paths, mutable_index_paths);      
+      /* A nil index path clears the selection, as in AppKit. */
+      NSMutableArray *mutable_index_paths = indexPath == nil
+        ? [NSMutableArray array]
+        : [NSMutableArray arrayWithObject: indexPath];
+      ASSIGN(_selection_index_paths, mutable_index_paths);
     }
 
   return f;
