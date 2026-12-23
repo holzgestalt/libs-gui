@@ -60,9 +60,11 @@
 static Class	NSColorClass;
 
 /* Opal implements CGColorRef as an Objective-C object, just like
- * CGColorSpaceRef. The colour space bridge loads Opal if available. */
+ * CGColorSpaceRef. The colour space bridge loads Opal if available.
+ * Inside Opal the colour space is an object, so the parameter is declared
+ * as id: the selector's types then match Opal's method. */
 @interface NSObject (GSOpalColor)
-- (id) initWithColorSpace: (CGColorSpaceRef)colorSpace
+- (id) initWithColorSpace: (id)colorSpace
                components: (const CGFloat *)components;
 @end
 
@@ -2328,7 +2330,7 @@ assetColorAppearance(id appearances, NSUInteger *mask, NSUInteger *value)
   CGFloat components[count];
   [color getComponents: components];
   return (CGColorRef)AUTORELEASE([[colorClass alloc]
-    initWithColorSpace: cgSpace components: components]);
+    initWithColorSpace: (id)cgSpace components: components]);
 }
 
 @end

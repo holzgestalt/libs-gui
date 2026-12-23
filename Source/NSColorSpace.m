@@ -42,11 +42,15 @@
 /* Opal implements CGColorSpaceRef as an Objective-C object. Keep the
  * optional bridge usable with any display backend and without linking the
  * GUI library against Opal. */
+struct __CFData;
+
 @interface NSObject (GSOpalColorSpace)
 + (id) colorSpaceSRGB;
 + (id) colorSpaceGenericGray;
 + (id) colorSpaceGenericCMYK;
-- (id) initWithICCProfile: (NSData *)data;
+/* Opal declares the profile as a CFDataRef; the same type here keeps the
+   selector's types equal to Opal's method. */
+- (id) initWithICCProfile: (struct __CFData *)data;
 - (int) model;
 - (size_t) numberOfComponents;
 - (NSData *) ICCProfile;
@@ -239,7 +243,7 @@ GSOpalColorSpaceClass(void)
           if ([_iccData length] >= 128 && _colorSpaceModel != NSUnknownColorSpaceModel
               && memcmp((const char *)[_iccData bytes] + 36, "acsp", 4) == 0)
             {
-              _cgColorSpace = [[opalClass alloc] initWithICCProfile: _iccData];
+              _cgColorSpace = [[opalClass alloc] initWithICCProfile: (struct __CFData *)_iccData];
             }
           else if (_iccData == nil)
             {
