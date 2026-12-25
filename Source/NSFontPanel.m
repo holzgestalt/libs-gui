@@ -177,10 +177,11 @@ autoresize(CGFloat oldContainerSize, CGFloat newContainerSize,
 
   [self setFrame: newFrameRounded];
 
-  _autoresizingFrameError.origin.x = (newFrameRounded.origin.x - newFrame.origin.x);
-  _autoresizingFrameError.origin.y = (newFrameRounded.origin.y - newFrame.origin.y);
-  _autoresizingFrameError.size.width = (newFrameRounded.size.width - newFrame.size.width);
-  _autoresizingFrameError.size.height = (newFrameRounded.size.height - newFrame.size.height);
+  /* Measured from the frame the view got, as in NSView. */
+  _autoresizingFrameError.origin.x = (_frame.origin.x - newFrame.origin.x);
+  _autoresizingFrameError.origin.y = (_frame.origin.y - newFrame.origin.y);
+  _autoresizingFrameError.size.width = (_frame.size.width - newFrame.size.width);
+  _autoresizingFrameError.size.height = (_frame.size.height - newFrame.size.height);
 }
 
 @end

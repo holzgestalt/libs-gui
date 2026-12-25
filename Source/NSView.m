@@ -2480,10 +2480,13 @@ static void autoresize(CGFloat oldContainerSize,
 
   [self setFrame: newFrameRounded];
 
-  _autoresizingFrameError.origin.x = (newFrameRounded.origin.x - newFrame.origin.x);
-  _autoresizingFrameError.origin.y = (newFrameRounded.origin.y - newFrame.origin.y);
-  _autoresizingFrameError.size.width = (newFrameRounded.size.width - newFrame.size.width);
-  _autoresizingFrameError.size.height = (newFrameRounded.size.height - newFrame.size.height);
+  /* Measured from the frame the view got: -setFrame: makes a negative size
+     0, and the error keeps the negative size, as AppKit keeps it, so that
+     the view comes back when a superview that shrank past it grows again. */
+  _autoresizingFrameError.origin.x = (_frame.origin.x - newFrame.origin.x);
+  _autoresizingFrameError.origin.y = (_frame.origin.y - newFrame.origin.y);
+  _autoresizingFrameError.size.width = (_frame.size.width - newFrame.size.width);
+  _autoresizingFrameError.size.height = (_frame.size.height - newFrame.size.height);
 }
 
 - (void) _lockFocusInContext: (NSGraphicsContext *)ctxt inRect: (NSRect)rect
