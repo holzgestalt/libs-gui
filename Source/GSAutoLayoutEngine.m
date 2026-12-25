@@ -21,6 +21,7 @@
 */
 
 #import "GSAutoLayoutEngine.h"
+#import "GNUstepGUI/GSNativeView.h"
 #import "AppKit/NSLayoutConstraint.h"
 #import "AppKit/NSClipView.h"
 #import "GSCSConstraint.h"
@@ -844,7 +845,9 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
     {
       [self addInternalWidthConstraintForView: view];
       [self addInternalHeightConstraintForView: view];
-      if (!GSLayoutEngineImportsFrameOfView(view))
+      if (_island && view == _contentView)
+        ; /* Its native peer sets its size. */
+      else if (!GSLayoutEngineImportsFrameOfView(view))
         [self addIntrinsicContentSizeConstraintsToView: view];
       else if (view != _contentView && _contentView != nil)
         [self updateFrameConstraintsForView: view];
@@ -1683,6 +1686,25 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
   [self addConstraints: _contentConstraints];
 }
 
+- (void) pinIslandView: (NSView *)view
+{
+  if (view == nil || _contentView != nil)
+    return;
+  _island = YES;
+  _islandSize = NSMakeSize(-1, -1);
+  ASSIGN(_contentView, view);
+  /* Its origin is fixed, as a content view's. Its size, which its native peer
+     changes as it resizes the island, is a pair of edit variables: the solver
+     changes them in place, where a required size constraint would be taken
+     out of the tableau and put back in each time. */
+  ASSIGN(_contentConstraints, ([NSArray arrayWithObjects:
+    [self _pinConstraintForView: view attribute: NSLayoutAttributeLeft constant: 0],
+    [self _pinConstraintForView: view attribute: NSLayoutAttributeTop constant: 0],
+    nil]));
+  [self addConstraints: _contentConstraints];
+  [self updateContentViewSize];
+}
+
 - (BOOL) updateContentViewSize
 {
   if (_contentView == nil)
@@ -1692,6 +1714,25 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
 
   BOOL changed = NO;
   NSRect bounds = [_contentView bounds];
+  if (_island)
+    {
+      if (NSEqualSizes(bounds.size, _islandSize))
+        return NO;
+      /* Stronger than any frame imported inside the island, and than any
+         priority an application can give. */
+      GSCSStrength *strength = AUTORELEASE([[GSCSStrength alloc]
+        initWithName: @"island size" strength: GSLayoutFrameSizeStrength * 10]);
+      [_solver suggestEditVariable: [self variableForView: _contentView
+                                             andAttribute: GSLayoutAttributeWidth]
+                            equals: NSWidth(bounds)
+                          strength: strength];
+      [_solver suggestEditVariable: [self variableForView: _contentView
+                                             andAttribute: GSLayoutAttributeHeight]
+                            equals: NSHeight(bounds)
+                          strength: strength];
+      _islandSize = bounds.size;
+      return YES;
+    }
   if ([_contentWidthConstraint constant] != NSWidth(bounds))
     {
       [_contentWidthConstraint setConstant: NSWidth(bounds)];
@@ -1799,11 +1840,16 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
       /* A scroll moves many frame-managed views in window coordinates. Import
          their frames together instead of optimizing the entire window after
          each removed/added coordinate constraint. */
+      /* An island's size is edited in place, which needs an optimal
+         tableau: before the batch. */
+      if (_island)
+        [self updateContentViewSize];
       [_solver beginUpdates];
       @try
         {
           NSMutableArray *frameUpdates = [NSMutableArray array];
-          [self updateContentViewSize];
+          if (!_island)
+            [self updateContentViewSize];
           FOR_IN(NSView *, view, _trackedViews)
             if (view != _contentView && [view window] == [_contentView window]
                 && GSLayoutEngineImportsFrameOfView(view)
@@ -1815,6 +1861,7 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
                     [NSValue valueWithRect: rect], nil]];
               }
             else if (!GSLayoutEngineImportsFrameOfView(view)
+                && !(_island && view == _contentView)
                 && [self hasAddedWidthAndHeightConstraintsToView: view])
               [self addIntrinsicContentSizeConstraintsToView: view];
           END_FOR_IN(_trackedViews);
@@ -1835,8 +1882,8 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
          example when the system font or control metrics differ from a XIB). */
       NSRect solved = [self solverAlignmentRectForView: _contentView solution: [_solver solve]];
       NSSize size = [_contentView bounds].size;
-      if (fabs(size.width - solved.size.width) > .01
-          || fabs(size.height - solved.size.height) > .01)
+      if (!_island && (fabs(size.width - solved.size.width) > .01
+          || fabs(size.height - solved.size.height) > .01))
         [[_contentView window] setContentSize: solved.size];
     }
   @finally
@@ -1916,3 +1963,129 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
 }
 
 @end
+
+/* An island is a view a native peer places inside a native scene and AppKit
+   draws, with its subviews. The window's layout pass starts at the content
+   view, whose layout the peer owns, so it never reaches an island. Each
+   island gets an engine of its own instead, which holds only the constraints
+   between the island and its descendants: laying an island out solves those,
+   with the island's size as given, and nothing of the rest of the window. */
+@interface GSNativeIsland : NSObject
+{
+@public
+  GSAutoLayoutEngine *engine;
+  NSArray *constraints;
+}
+@end
+
+@implementation GSNativeIsland
+- (void) dealloc
+{
+  RELEASE(engine);
+  RELEASE(constraints);
+  [super dealloc];
+}
+@end
+
+static NSMapTable *nativeIslands = nil;
+
+GSAutoLayoutEngine *GSNativeIslandEngineForView(NSView *view)
+{
+  if (nativeIslands == nil || [nativeIslands count] == 0)
+    return nil;
+  for (; view != nil; view = [view superview])
+    {
+      GSNativeIsland *island = [nativeIslands objectForKey: view];
+      if (island != nil)
+        return island->engine;
+    }
+  return nil;
+}
+
+static BOOL viewIsWithin(id item, NSView *root)
+{
+  if (![item isKindOfClass: [NSView class]])
+    return NO;
+  for (NSView *view = item; view != nil; view = [view superview])
+    if (view == root)
+      return YES;
+  return NO;
+}
+
+/* The constraints held in the island whose items are all in it, and the
+   views whose subviews they place. */
+static void collectIslandConstraints(NSView *view, NSView *root,
+  NSMutableArray *constraints, NSMutableArray *parents)
+{
+  FOR_IN(NSLayoutConstraint *, constraint, [view constraints])
+    id first = [constraint firstItem], second = [constraint secondItem];
+    if (!viewIsWithin(first, root) || (second != nil && !viewIsWithin(second, root)))
+      continue;
+    [constraints addObject: constraint];
+    if (first != root && [parents indexOfObjectIdenticalTo: [first superview]] == NSNotFound)
+      [parents addObject: [first superview]];
+    if (second != nil && second != root
+        && [parents indexOfObjectIdenticalTo: [second superview]] == NSNotFound)
+      [parents addObject: [second superview]];
+  END_FOR_IN([view constraints]);
+  FOR_IN(NSView *, subview, [view subviews])
+    collectIslandConstraints(subview, root, constraints, parents);
+  END_FOR_IN([view subviews]);
+}
+
+static BOOL sameConstraints(NSArray *a, NSArray *b)
+{
+  NSUInteger count = [a count];
+  if (count != [b count])
+    return NO;
+  for (NSUInteger i = 0; i < count; i++)
+    if ([a objectAtIndex: i] != [b objectAtIndex: i])
+      return NO;
+  return YES;
+}
+
+BOOL GSLayoutNativeIsland(NSView *view)
+{
+  if (view == nil || [view window] == nil)
+    return NO;
+  [view updateConstraintsForSubtreeIfNeeded];
+  NSMutableArray *constraints = [NSMutableArray array];
+  NSMutableArray *parents = [NSMutableArray array];
+  collectIslandConstraints(view, view, constraints, parents);
+  if ([constraints count] == 0)
+    {
+      /* Autoresizing, which AppKit does as the island's frame changes, has
+         laid it out. */
+      GSForgetNativeIsland(view);
+      return NO;
+    }
+  if (nativeIslands == nil)
+    nativeIslands = [[NSMapTable alloc] initWithKeyOptions:
+        NSPointerFunctionsObjectPointerPersonality | NSPointerFunctionsStrongMemory
+      valueOptions: NSPointerFunctionsStrongMemory capacity: 8];
+  GSNativeIsland *island = [nativeIslands objectForKey: view];
+  if (island == nil || !sameConstraints(island->constraints, constraints))
+    {
+      /* Constraints were added or removed: start over. An engine that only
+         ever gains and loses whole sets stays as small as the island. */
+      GSNativeIsland *fresh = AUTORELEASE([GSNativeIsland new]);
+      fresh->engine = [GSAutoLayoutEngine new];
+      ASSIGN(fresh->constraints, constraints);
+      [fresh->engine pinIslandView: view];
+      [fresh->engine addConstraints: constraints];
+      [nativeIslands setObject: fresh forKey: view];
+      island = fresh;
+    }
+  [island->engine prepareForLayout];
+  FOR_IN(NSView *, parent, parents)
+    [parent setNeedsLayout: YES];
+  END_FOR_IN(parents);
+  [view _layoutViewAndSubViews];
+  return YES;
+}
+
+void GSForgetNativeIsland(NSView *view)
+{
+  if (view != nil && nativeIslands != nil)
+    [nativeIslands removeObjectForKey: view];
+}

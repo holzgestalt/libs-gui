@@ -23,6 +23,17 @@ APPKIT_EXPORT void GSDrawNativeView(NSView *view, NSRect rect);
 /* True while a native peer is drawing this view for display. */
 APPKIT_EXPORT BOOL GSIsDrawingNativeView(NSView *view);
 @class NSSplitView;
+/* A native peer places an island, a view it lets AppKit draw with its
+   subviews, and AppKit lays out what is inside it. The window's layout pass
+   starts at the content view, whose layout the peer owns, and never reaches
+   an island: the peer calls this after it has set the island's frame. Only
+   the constraints between the island and its descendants are solved, with
+   the island's size as given. NO if it has none: autoresizing, which AppKit
+   does as the island's frame changes, has laid it out. */
+APPKIT_EXPORT BOOL GSLayoutNativeIsland(NSView *view);
+/* Forget what GSLayoutNativeIsland() keeps for a view that is no longer an
+   island; it keeps the view until then. */
+APPKIT_EXPORT void GSForgetNativeIsland(NSView *view);
 /* Report completed native divider movement after pane frames are updated. */
 APPKIT_EXPORT void GSNativeSplitViewDidResizeSubviews(NSSplitView *view);
 @protocol GSNativeEventSource <NSObject>

@@ -79,6 +79,10 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view);
    NSUInteger _updateDepth;
    NSUInteger _layoutGeneration;
    BOOL _hasLayoutGeneration;
+   /* The root is an island, whose size its native peer sets, not a window's
+      content view, whose window may grow to fit. */
+   BOOL _island;
+   NSSize _islandSize;
 }
 
 - (instancetype) initWithSolver: (GSCassowarySolver*)solver;
@@ -105,6 +109,9 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view);
 
 - (void) pinContentView: (NSView *)contentView;
 
+/* Pins an island (see GSLayoutNativeIsland()) as the root, at its own size. */
+- (void) pinIslandView: (NSView *)view;
+
 - (BOOL) updateContentViewSize;
 
 /* YES once a pass has run since the last change to the layout's inputs. */
@@ -113,5 +120,8 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view);
 - (void) setLayoutGeneration: (NSUInteger)generation;
 
 @end
+
+/* The engine of the island the view is in, or is, if it has one. */
+GSAutoLayoutEngine *GSNativeIslandEngineForView(NSView *view);
 
 #endif

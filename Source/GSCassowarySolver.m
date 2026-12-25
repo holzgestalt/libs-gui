@@ -396,11 +396,19 @@
 
 - (void) suggestEditVariable: (GSCSVariable *)variable equals: (CGFloat)value
 {
+  [self suggestEditVariable: variable
+                     equals: value
+                   strength: [GSCSStrength strengthStrong]];
+}
+
+- (void) suggestEditVariable: (GSCSVariable *)variable
+                      equals: (CGFloat)value
+                    strength: (GSCSStrength *)strength
+{
   GSCSEditInfo *editInfo = [self editInfoForVariable: variable];
   if (editInfo == nil)
     {
-      editInfo = [self addEditVariable: variable
-                              strength: [GSCSStrength strengthStrong]];
+      editInfo = [self addEditVariable: variable strength: strength];
     }
 
   CGFloat delta = value - [editInfo previousConstant];

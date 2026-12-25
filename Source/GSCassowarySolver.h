@@ -70,6 +70,11 @@
 
 - (void) suggestEditVariable: (GSCSVariable*)variable equals: (CGFloat)value;
 
+/* The strength applies when the variable is first edited. */
+- (void) suggestEditVariable: (GSCSVariable*)variable
+                      equals: (CGFloat)value
+                    strength: (GSCSStrength*)strength;
+
 - (GSCSSolution*) solve;
 
 @end

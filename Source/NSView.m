@@ -6089,6 +6089,11 @@ static char GSViewEnclosingMenuItemKey;
       return nil;
     }
 
+  /* Inside an island, the island's own engine lays views out. */
+  GSAutoLayoutEngine *island = GSNativeIslandEngineForView(self);
+  if (island != nil)
+    return island;
+
   return [[self window] _layoutEngine];
 }
 
@@ -6284,6 +6289,9 @@ static char GSViewEnclosingMenuItemKey;
   END_FOR_IN(constraints);
   GSInvalidateLayout();
   [[self _layoutEngine] removeConstraints: removed];
+  /* An island's engine holds copies of the window's. */
+  if ([self _layoutEngine] != [[self window] _layoutEngine])
+    [[[self window] _layoutEngine] removeConstraints: removed];
   FOR_IN(NSLayoutConstraint *, constraint, removed)
     [_constraints removeObjectIdenticalTo: constraint];
     [NSLayoutConstraint _setOwner: nil forConstraint: constraint];
