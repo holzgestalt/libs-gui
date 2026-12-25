@@ -1143,6 +1143,7 @@ GSSetDragTypes(NSView* obj, NSArray *types)
   [aView _viewDidMoveToWindow];
   [aView viewDidMoveToSuperview];
   GSInvalidateLayout();
+  GSInvalidateNativeIsland(self, YES);
   [self didAddSubview: aView];
   RELEASE(aView);
 }
@@ -1266,6 +1267,7 @@ GSSetDragTypes(NSView* obj, NSArray *types)
 	}
     }
   GSInvalidateLayout();
+  GSInvalidateNativeIsland(self, YES);
   [self willRemoveSubview: aView];
   /* Constraints owned by ancestors cannot outlive the subtree they refer
      to. Constraints owned inside the subtree remain available for re-use. */
@@ -1498,6 +1500,7 @@ static NSSize _computeScale(NSSize fs, NSSize bs)
 - (void) _setFrameAndClearAutoresizingError: (NSRect)frameRect
 {
   GSInvalidateLayout();
+  GSInvalidateNativeIsland(self, NO);
   _frame = frameRect;
   _autoresizingFrameError = NSZeroRect;
 }
@@ -3425,6 +3428,7 @@ in the main thread.
   if (_is_hidden == flag)
       return;
   GSInvalidateLayout();
+  GSInvalidateNativeIsland(self, YES);
 
   /* The view and its unhidden descendants only change effective visibility
      when no ancestor is already hidden. */
@@ -5836,6 +5840,7 @@ static char GSViewEnclosingMenuItemKey;
     }
   GSInvalidateLayout();
   _needsLayout = needsLayout;
+  GSInvalidateNativeIsland(self, NO);
 }
 
 - (BOOL) needsLayout
@@ -5852,6 +5857,8 @@ static char GSViewEnclosingMenuItemKey;
     }
 
   _needsUpdateConstraints = YES;
+  GSInvalidateLayout();
+  GSInvalidateNativeIsland(self, YES);
 }
 
 - (BOOL) needsUpdateConstraints
@@ -5862,6 +5869,8 @@ static char GSViewEnclosingMenuItemKey;
 - (void) setTranslatesAutoresizingMaskIntoConstraints: (BOOL)translate
 {
   GSInvalidateLayout();
+  if (_translatesAutoresizingMaskIntoConstraints != translate)
+    GSInvalidateNativeIsland(self, YES);
   _translatesAutoresizingMaskIntoConstraints = translate;
 }
 
@@ -5878,6 +5887,7 @@ static char GSViewEnclosingMenuItemKey;
 - (void) setContentCompressionResistancePriority: (NSLayoutPriority)priority
 {
   GSInvalidateLayout();
+  GSInvalidateNativeIsland(self, YES);
   _contentCompressionResistancePriority = priority;
 }
 
@@ -5910,6 +5920,7 @@ static char GSViewEnclosingMenuItemKey;
 - (void) invalidateIntrinsicContentSize
 {
   GSInvalidateLayout();
+  GSInvalidateNativeIsland(self, YES);
   if (_window != nil)
     {
       [self setNeedsDisplay: YES];
@@ -6102,8 +6113,8 @@ static char GSViewEnclosingMenuItemKey;
     }
 
   /* Inside an island, the island's own engine lays views out. */
-  GSAutoLayoutEngine *island = GSNativeIslandEngineForView(self);
-  if (island != nil)
+  GSAutoLayoutEngine *island;
+  if (GSNativeIslandEngineForView(self, &island))
     return island;
 
   return [[self window] _layoutEngine];
@@ -6212,6 +6223,7 @@ static char GSViewEnclosingMenuItemKey;
 
 - (void) setContentCompressionResistancePriority: (NSLayoutPriority)priority forOrientation: (NSLayoutConstraintOrientation)orientation {
     GSInvalidateLayout();
+    GSInvalidateNativeIsland(self, YES);
     if (orientation == NSLayoutConstraintOrientationHorizontal) {
       _compressionPriorities.horizontal = priority;
     } else {
@@ -6230,6 +6242,7 @@ static char GSViewEnclosingMenuItemKey;
 - (void) setContentHuggingPriority: (NSLayoutPriority)priority forOrientation: (NSLayoutConstraintOrientation)orientation
 {
     GSInvalidateLayout();
+    GSInvalidateNativeIsland(self, YES);
     if (orientation == NSLayoutConstraintOrientationHorizontal) {
       _huggingPriorities.horizontal = priority;
     } else {
@@ -6280,6 +6293,7 @@ static char GSViewEnclosingMenuItemKey;
     }
   END_FOR_IN(constraints);
   GSInvalidateLayout();
+  GSInvalidateNativeIsland(self, YES);
   if ([self window] != nil && [constraints count] != 0)
     [[self _getOrCreateLayoutEngine] addConstraints: constraints];
 }
@@ -6300,6 +6314,7 @@ static char GSViewEnclosingMenuItemKey;
     }
   END_FOR_IN(constraints);
   GSInvalidateLayout();
+  GSInvalidateNativeIsland(self, YES);
   [[self _layoutEngine] removeConstraints: removed];
   /* An island's engine holds copies of the window's. */
   if ([self _layoutEngine] != [[self window] _layoutEngine])
@@ -6467,6 +6482,7 @@ static char GSViewEnclosingMenuItemKey;
   [sv _viewDidMoveToWindow];
   [sv viewDidMoveToSuperview];
   GSInvalidateLayout();
+  GSInvalidateNativeIsland(self, YES);
   [self didAddSubview: sv];
 }
 

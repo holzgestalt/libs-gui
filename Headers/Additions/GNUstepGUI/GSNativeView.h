@@ -31,6 +31,15 @@ APPKIT_EXPORT BOOL GSIsDrawingNativeView(NSView *view);
    the island's size as given. NO if it has none: autoresizing, which AppKit
    does as the island's frame changes, has laid it out. */
 APPKIT_EXPORT BOOL GSLayoutNativeIsland(NSView *view);
+/* Called by the peer outside native measurement, allocation and drawing.
+   The first call records the source size. Later calls reuse the measurements
+   until an input changes. With placed=YES, also lay out a dirty or resized
+   island at its current bounds. Returns YES if a layout pass ran. Sizes and
+   the first baseline from the top are in AppKit points. A zero baseline
+   means none. Any output may be NULL. */
+APPKIT_EXPORT BOOL GSUpdateNativeIsland(NSView *view, BOOL placed,
+                                        NSSize *minimum, NSSize *natural,
+                                        CGFloat *baseline);
 /* Forget what GSLayoutNativeIsland() keeps for a view that is no longer an
    island; it keeps the view until then. */
 APPKIT_EXPORT void GSForgetNativeIsland(NSView *view);

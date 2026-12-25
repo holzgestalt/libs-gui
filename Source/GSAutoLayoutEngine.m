@@ -324,7 +324,8 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
 
   [_solver addConstraints: _batchedSolverConstraints];
   [_batchedSolverConstraints removeAllObjects];
-  [self reportBrokenConstraints];
+  if (!_measuringIsland)
+    [self reportBrokenConstraints];
   [self updateAlignmentRectsForTrackedViews];
 }
 
@@ -370,7 +371,8 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
     }
 
   [self addConstraintAgainstViewConstraintsArray: constraint];
-  [self addObserverToConstraint: constraint];
+  if (!_measuringIsland)
+    [self addObserverToConstraint: constraint];
 }
 
 - (void) removeConstraint: (NSLayoutConstraint *)constraint
@@ -1375,7 +1377,7 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
 
 - (void) updateAlignmentRectsForTrackedViews
 {
-  if (_updateDepth > 0)
+  if (_updateDepth > 0 || _measuringIsland)
     return;
   GSCSSolution *solution = [_solver solve];
   [self updateAlignmentRectsForTrackedViewsForSolution: solution];
@@ -1482,7 +1484,8 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
 - (void) notifyViewsOfAlignmentRectChange: (NSArray *)viewsWithChanges
 {
   FOR_IN(NSView *, view, viewsWithChanges)
-    [view _layoutEngineDidChangeAlignmentRect];
+    if (!_island || view != _contentView)
+      [view _layoutEngineDidChangeAlignmentRect];
   END_FOR_IN(viewsWithChanges);
 }
 
@@ -1702,7 +1705,44 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
     [self _pinConstraintForView: view attribute: NSLayoutAttributeTop constant: 0],
     nil]));
   [self addConstraints: _contentConstraints];
-  [self updateContentViewSize];
+  if (!_measuringIsland)
+    [self updateContentViewSize];
+}
+
+/* Measure with a free root. The live solver has edit variables for GTK's
+   allocation, so querying it would feed the last allocation back into the
+   next size request. A measurement only reads the hierarchy and constraints.
+   The initial size breaks ties on axes where the content has no preference. */
+- (void) measureIsland: (NSView *)view
+           constraints: (NSArray *)constraints
+             preferred: (NSSize)preferred
+               minimum: (NSSize *)minimum
+               natural: (NSSize *)natural
+{
+  _measuringIsland = YES;
+  [self pinIslandView: view];
+  [self addConstraints: constraints];
+  GSCSVariable *width = [self variableForView: view andAttribute: GSLayoutAttributeWidth];
+  GSCSVariable *height = [self variableForView: view andAttribute: GSLayoutAttributeHeight];
+  for (int pass = 0; pass < 2; pass++)
+    {
+      /* For the minimum, shrink before satisfying optional constraints.
+         Required constraints, including nonnegative sizes, still apply. */
+      GSCSStrength *strength = AUTORELEASE([[GSCSStrength alloc]
+        initWithName: nil strength: pass == 0 ? 0.01 : 999.5]);
+      GSCSConstraint *w = [GSCSConstraint constraintWithLeftVariable: width
+        operator: GSCSConstraintOperatorEqual rightConstant: pass == 0 ? preferred.width : 0];
+      GSCSConstraint *h = [GSCSConstraint constraintWithLeftVariable: height
+        operator: GSCSConstraintOperatorEqual rightConstant: pass == 0 ? preferred.height : 0];
+      [w setStrength: strength];
+      [h setStrength: strength];
+      [_solver addConstraints: [NSArray arrayWithObjects: w, h, nil]];
+      NSSize size = [self solverAlignmentRectForView: view solution: [_solver solve]].size;
+      if (pass == 0)
+        *natural = size;
+      else
+        *minimum = size;
+    }
 }
 
 - (BOOL) updateContentViewSize
@@ -1936,10 +1976,13 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
 
 - (void) dealloc
 {
-    FOR_IN(NSLayoutConstraint *, constraint, [_constraintsByAutoLayoutConstaintHash keyEnumerator])
-      [constraint removeObserver: self forKeyPath: @"constant"];
-      [constraint removeObserver: self forKeyPath: @"priority"];
-    END_FOR_IN([_constraintsByAutoLayoutConstaintHash keyEnumerator]);
+    if (!_measuringIsland)
+      {
+        FOR_IN(NSLayoutConstraint *, constraint, [_constraintsByAutoLayoutConstaintHash keyEnumerator])
+          [constraint removeObserver: self forKeyPath: @"constant"];
+          [constraint removeObserver: self forKeyPath: @"priority"];
+        END_FOR_IN([_constraintsByAutoLayoutConstaintHash keyEnumerator]);
+      }
     RELEASE(_contentConstraints);
     RELEASE(_frameConstraintsByView);
     RELEASE(_intrinsicConstraintsByView);
@@ -1975,6 +2018,13 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
 @public
   GSAutoLayoutEngine *engine;
   NSArray *constraints;
+  NSSize initialSize, minimum, natural, placedSize;
+  CGFloat baseline;
+  BOOL needsLayout, needsMeasurement, updating;
+  /* Independent frame-positioned items of a large document. */
+  NSArray *visibleItems;
+  NSRect viewport;
+  GSNativeIsland *parent;
 }
 @end
 
@@ -1983,13 +2033,14 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view)
 {
   RELEASE(engine);
   RELEASE(constraints);
+  RELEASE(visibleItems);
   [super dealloc];
 }
 @end
 
 static NSMapTable *nativeIslands = nil;
 
-GSAutoLayoutEngine *GSNativeIslandEngineForView(NSView *view)
+static GSNativeIsland *islandForView(NSView *view)
 {
   if (nativeIslands == nil || [nativeIslands count] == 0)
     return nil;
@@ -1997,9 +2048,33 @@ GSAutoLayoutEngine *GSNativeIslandEngineForView(NSView *view)
     {
       GSNativeIsland *island = [nativeIslands objectForKey: view];
       if (island != nil)
-        return island->engine;
+        return island;
     }
   return nil;
+}
+
+BOOL GSNativeIslandEngineForView(NSView *view, GSAutoLayoutEngine **engine)
+{
+  GSNativeIsland *island = islandForView(view);
+  if (island == nil)
+    return NO;
+  *engine = island->engine;
+  return YES;
+}
+
+void GSInvalidateNativeIsland(NSView *view, BOOL measure)
+{
+  GSNativeIsland *island = islandForView(view);
+  if (island != nil)
+    {
+      /* Setting the parents' layout flags is part of the pass itself. */
+      if (!island->updating || measure)
+        island->needsLayout = YES;
+      if (measure)
+        island->needsMeasurement = YES;
+      if (island->parent != nil && !island->updating)
+        island->parent->needsLayout = YES;
+    }
 }
 
 static BOOL viewIsWithin(id item, NSView *root)
@@ -2044,48 +2119,198 @@ static BOOL sameConstraints(NSArray *a, NSArray *b)
   return YES;
 }
 
-BOOL GSLayoutNativeIsland(NSView *view)
+static void measureIsland(GSNativeIsland *island, NSView *view,
+                          NSArray *constraints)
 {
-  if (view == nil || [view window] == nil)
-    return NO;
-  [view updateConstraintsForSubtreeIfNeeded];
-  NSMutableArray *constraints = [NSMutableArray array];
-  NSMutableArray *parents = [NSMutableArray array];
-  collectIslandConstraints(view, view, constraints, parents);
-  if ([constraints count] == 0)
+  NSSize intrinsic = [view intrinsicContentSize];
+  NSSize preferred = island->initialSize;
+  NSSize minimum = NSZeroSize;
+  if (intrinsic.width != NSViewNoIntrinsicMetric)
+    preferred.width = intrinsic.width;
+  if (intrinsic.height != NSViewNoIntrinsicMetric)
+    preferred.height = intrinsic.height;
+  NSSize natural = preferred;
+  if ([constraints count] != 0)
     {
-      /* Autoresizing, which AppKit does as the island's frame changes, has
-         laid it out. */
-      GSForgetNativeIsland(view);
-      return NO;
+      GSAutoLayoutEngine *measurement = [GSAutoLayoutEngine new];
+      [measurement measureIsland: view constraints: constraints
+                       preferred: preferred minimum: &minimum natural: &natural];
+      RELEASE(measurement);
     }
+  if (intrinsic.width > 0 && [view contentCompressionResistancePriorityForOrientation:
+        NSLayoutConstraintOrientationHorizontal] >= NSLayoutPriorityRequired)
+    minimum.width = MAX(minimum.width, intrinsic.width);
+  if (intrinsic.height > 0 && [view contentCompressionResistancePriorityForOrientation:
+        NSLayoutConstraintOrientationVertical] >= NSLayoutPriorityRequired)
+    minimum.height = MAX(minimum.height, intrinsic.height);
+  island->minimum = minimum;
+  island->natural = NSMakeSize(MAX(minimum.width, natural.width),
+                               MAX(minimum.height, natural.height));
+  island->baseline = [view firstBaselineOffsetFromTop];
+}
+
+static BOOL itemNeedsConstraints(NSView *view)
+{
+  if ([view needsUpdateConstraints] || [[view constraints] count] != 0)
+    return YES;
+  FOR_IN(NSView *, child, [view subviews])
+    if (itemNeedsConstraints(child))
+      return YES;
+  END_FOR_IN([view subviews]);
+  return NO;
+}
+
+/* A grid of independent items already has its document extent and its
+   item frames. Combining every item's private constraints into one solver
+   is expensive and cannot tell us anything about the document's size.
+   Only create an engine for a visible item that actually uses constraints. */
+static void layoutVisibleItems(GSNativeIsland *island, NSView *view)
+{
+  NSRect visible = [view visibleRect];
+  NSMutableArray *items = [NSMutableArray array];
+  FOR_IN(NSView *, item, [view subviews])
+    if (![item isHidden] && NSIntersectsRect(visible, [item frame]))
+      {
+        if (itemNeedsConstraints(item))
+          {
+            [items addObject: item];
+            GSUpdateNativeIsland(item, YES, NULL, NULL, NULL);
+            GSNativeIsland *child = [nativeIslands objectForKey: item];
+            if (child != nil)
+              child->parent = island;
+          }
+        else
+          {
+            /* Still deliver the application's own -layout callbacks. */
+            GSForgetNativeIsland(item);
+            [item _layoutViewAndSubViews];
+          }
+      }
+  END_FOR_IN([view subviews]);
+  FOR_IN(NSView *, item, island->visibleItems)
+    if ([items indexOfObjectIdenticalTo: item] == NSNotFound)
+      GSForgetNativeIsland(item);
+  END_FOR_IN(island->visibleItems);
+  ASSIGN(island->visibleItems, items);
+  island->viewport = visible;
+}
+
+BOOL GSUpdateNativeIsland(NSView *view, BOOL placed, NSSize *minimum,
+                          NSSize *natural, CGFloat *baseline)
+{
+  if (view == nil)
+    return NO;
   if (nativeIslands == nil)
     nativeIslands = [[NSMapTable alloc] initWithKeyOptions:
         NSPointerFunctionsObjectPointerPersonality | NSPointerFunctionsStrongMemory
       valueOptions: NSPointerFunctionsStrongMemory capacity: 8];
   GSNativeIsland *island = [nativeIslands objectForKey: view];
-  if (island == nil || !sameConstraints(island->constraints, constraints))
+  if (island == nil)
     {
-      /* Constraints were added or removed: start over. An engine that only
-         ever gains and loses whole sets stays as small as the island. */
-      GSNativeIsland *fresh = AUTORELEASE([GSNativeIsland new]);
-      fresh->engine = [GSAutoLayoutEngine new];
-      ASSIGN(fresh->constraints, constraints);
-      [fresh->engine pinIslandView: view];
-      [fresh->engine addConstraints: constraints];
-      [nativeIslands setObject: fresh forKey: view];
-      island = fresh;
+      island = AUTORELEASE([GSNativeIsland new]);
+      island->initialSize = [view frame].size;
+      island->needsMeasurement = island->needsLayout = YES;
+      [nativeIslands setObject: island forKey: view];
     }
-  [island->engine prepareForLayout];
-  FOR_IN(NSView *, parent, parents)
-    [parent setNeedsLayout: YES];
-  END_FOR_IN(parents);
-  [view _layoutViewAndSubViews];
-  return YES;
+  BOOL layout = placed && [view window] != nil
+    && (island->needsLayout || !NSEqualSizes(island->placedSize, [view bounds].size)
+        || (island->visibleItems != nil && !NSEqualRects(island->viewport, [view visibleRect])));
+  BOOL measure = island->needsMeasurement
+    && (minimum != NULL || natural != NULL || baseline != NULL);
+  if (!island->updating && (layout || measure))
+    {
+      island->updating = YES;
+      @try
+        {
+          /* A constraint held by the document may relate multiple items.
+             Such a document must still be solved together. */
+          BOOL independentItems = [[view constraints] count] == 0
+            && ([[view subviews] count] > 100 || [[view superview] isKindOfClass: [NSClipView class]]);
+          if (!independentItems)
+            [view updateConstraintsForSubtreeIfNeeded];
+          NSMutableArray *constraints = [NSMutableArray array];
+          NSMutableArray *parents = [NSMutableArray array];
+          if (!independentItems)
+            collectIslandConstraints(view, view, constraints, parents);
+          if (measure)
+            {
+              island->needsMeasurement = NO;
+              measureIsland(island, view, constraints);
+            }
+          if (layout)
+            {
+              island->needsLayout = NO;
+              island->placedSize = [view bounds].size;
+              if (!sameConstraints(island->constraints, constraints))
+                {
+                  /* A changed set gets a fresh solver. Size changes keep
+                     the existing tableau and edit just the root size. */
+                  DESTROY(island->engine);
+                  ASSIGN(island->constraints, constraints);
+                  if ([constraints count] != 0)
+                    {
+                      island->engine = [GSAutoLayoutEngine new];
+                      [island->engine pinIslandView: view];
+                      [island->engine addConstraints: constraints];
+                    }
+                }
+              [island->engine prepareForLayout];
+              FOR_IN(NSView *, parent, parents)
+                [parent setNeedsLayout: YES];
+              END_FOR_IN(parents);
+              if (independentItems)
+                {
+                  if ([view needsLayout])
+                    [view layout];
+                  layoutVisibleItems(island, view);
+                }
+              else
+                {
+                  FOR_IN(NSView *, item, island->visibleItems)
+                    GSForgetNativeIsland(item);
+                  END_FOR_IN(island->visibleItems);
+                  DESTROY(island->visibleItems);
+                  [view _layoutViewAndSubViews];
+                }
+            }
+        }
+      @finally
+        {
+          island->updating = NO;
+        }
+    }
+  else
+    layout = NO;
+  if (minimum != NULL)
+    *minimum = island->minimum;
+  if (natural != NULL)
+    *natural = island->natural;
+  if (baseline != NULL)
+    *baseline = island->baseline;
+  return layout;
+}
+
+BOOL GSLayoutNativeIsland(NSView *view)
+{
+  if (view == nil || [view window] == nil)
+    return NO;
+  GSInvalidateNativeIsland(view, YES);
+  GSUpdateNativeIsland(view, YES, NULL, NULL, NULL);
+  GSAutoLayoutEngine *engine;
+  return GSNativeIslandEngineForView(view, &engine) && engine != nil;
 }
 
 void GSForgetNativeIsland(NSView *view)
 {
   if (view != nil && nativeIslands != nil)
-    [nativeIslands removeObjectForKey: view];
+    {
+      GSNativeIsland *island = [nativeIslands objectForKey: view];
+      if (island != nil)
+        {
+          FOR_IN(NSView *, item, island->visibleItems)
+            GSForgetNativeIsland(item);
+          END_FOR_IN(island->visibleItems);
+          [nativeIslands removeObjectForKey: view];
+        }
+    }
 }

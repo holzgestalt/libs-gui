@@ -83,6 +83,7 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view);
       content view, whose window may grow to fit. */
    BOOL _island;
    NSSize _islandSize;
+   BOOL _measuringIsland;
 }
 
 - (instancetype) initWithSolver: (GSCassowarySolver*)solver;
@@ -121,7 +122,10 @@ BOOL GSLayoutEngineImportsFrameOfView(NSView *view);
 
 @end
 
-/* The engine of the island the view is in, or is, if it has one. */
-GSAutoLayoutEngine *GSNativeIslandEngineForView(NSView *view);
+/* YES inside an island, including one whose frames need no solver. */
+BOOL GSNativeIslandEngineForView(NSView *view, GSAutoLayoutEngine **engine);
+/* A change inside an island must reach it even when the window's layout
+   stops at its native content view. */
+void GSInvalidateNativeIsland(NSView *view, BOOL measure);
 
 #endif

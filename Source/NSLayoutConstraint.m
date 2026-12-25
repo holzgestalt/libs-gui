@@ -621,6 +621,7 @@ replaceSafeAreaGuides(id *firstItem, NSLayoutAttribute firstAttribute,
   if (_constant != constant)
     {
       GSInvalidateLayout();
+      GSInvalidateNativeIsland([installedContainers objectForKey: self], YES);
     }
   _constant = constant;
 }
@@ -665,6 +666,7 @@ replaceSafeAreaGuides(id *firstItem, NSLayoutAttribute firstAttribute,
   if (_priority != priority)
     {
       GSInvalidateLayout();
+      GSInvalidateNativeIsland([installedContainers objectForKey: self], YES);
     }
   _priority = priority;
 }
