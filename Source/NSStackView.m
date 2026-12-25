@@ -318,11 +318,33 @@ addStackConstraint(NSMutableArray *constraints, id item1, NSLayoutAttribute a1,
   [constraints addObject: c];
 }
 
+/* A stack view's hugging priority, for its constraints.  Without one the
+   stack view hugs just below a view's default, as Interface Builder sets
+   it, so that its views keep their size; a required one cannot give way to
+   its views' required sizes, so it is the strongest that can. */
+static NSLayoutPriority
+stackHuggingPriority(NSLayoutPriority priority)
+{
+  if (priority <= 0)
+    {
+      return NSLayoutPriorityDefaultLow - 0.00001;
+    }
+  if (priority >= NSLayoutPriorityRequired)
+    {
+      return NSLayoutPriorityRequired - 1;
+    }
+  return priority;
+}
+
 /* A stack view in an Auto Layout hierarchy arranges its views with
    constraints, as in AppKit: one after the other along its orientation,
-   with its spacing and edge insets, aligned across it, and as small as its
-   views allow.  With a fill distribution the views fill the stack view,
-   and the one that hugs least takes the room left. */
+   with its spacing and edge insets, and aligned across it.  It hugs its
+   views: along its orientation it ends with its last view, and across it
+   its edges are those of each view, at its hugging priority.  A larger
+   stack view so stretches the views that hug less than it does, as the
+   rows of a form, and keeps the others at their size.  With a fill
+   distribution the views fill the stack view, and the one that hugs least
+   takes the room left. */
 - (void) _updateStackConstraints
 {
   BOOL horizontal = (_orientation == NSUserInterfaceLayoutOrientationHorizontal);
@@ -355,14 +377,8 @@ addStackConstraint(NSMutableArray *constraints, id item1, NSLayoutAttribute a1,
       [self removeConstraints: _stackConstraints];
       [_stackConstraints removeAllObjects];
     }
-  if (hugging <= 0 || hugging >= NSLayoutPriorityRequired)
-    {
-      hugging = NSLayoutPriorityDefaultLow;
-    }
-  if (crossHugging <= 0 || crossHugging >= NSLayoutPriorityRequired)
-    {
-      crossHugging = NSLayoutPriorityDefaultLow;
-    }
+  hugging = stackHuggingPriority(hugging);
+  crossHugging = stackHuggingPriority(crossHugging);
   /* A stack view decoded from a xib may have no alignment: AppKit then
      centers the views across it. */
   if (horizontal && align != NSLayoutAttributeTop
@@ -440,6 +456,11 @@ addStackConstraint(NSMutableArray *constraints, id item1, NSLayoutAttribute a1,
                              self, align, (insetCrossLead - insetCrossTrail) / 2,
                              NSLayoutPriorityRequired);
         }
+      /* The stack view hugs the view across. */
+      addStackConstraint(_stackConstraints, v, crossLead, NSLayoutRelationEqual,
+                         self, crossLead, insetCrossLead, crossHugging);
+      addStackConstraint(_stackConstraints, self, crossTrail, NSLayoutRelationEqual,
+                         v, crossTrail, insetCrossTrail, crossHugging);
       previous = v;
     }
   END_FOR_IN(views);
@@ -457,9 +478,12 @@ addStackConstraint(NSMutableArray *constraints, id item1, NSLayoutAttribute a1,
                              previous, trail, insetTrail, hugging);
         }
     }
-  /* The stack view is as thin across as its views allow. */
-  addStackConstraint(_stackConstraints, self, crossLength, NSLayoutRelationEqual,
-                     nil, NSLayoutAttributeNotAnAttribute, 0, crossHugging);
+  /* Without views, the stack view is as thin across as it can be. */
+  if (previous == nil)
+    {
+      addStackConstraint(_stackConstraints, self, crossLength, NSLayoutRelationEqual,
+                         nil, NSLayoutAttributeNotAnAttribute, 0, crossHugging);
+    }
 
   [self addConstraints: _stackConstraints];
   [self setNeedsLayout: YES];
@@ -565,7 +589,23 @@ addStackConstraint(NSMutableArray *constraints, id item1, NSLayoutAttribute a1,
 
 - (void) setDetachesHiddenViews: (BOOL)f
 {
+  if (_detachesHiddenViews == f)
+    {
+      return;
+    }
   _detachesHiddenViews = f;
+  [self _refreshView];
+}
+
+/* As in AppKit, a stack view that detaches hidden views arranges its views
+   again when one of them is hidden or shown: a hidden view leaves the
+   arrangement, and its neighbours close up. -[NSView setHidden:] calls this. */
+- (void) _arrangedSubviewDidChangeHidden: (NSView *)view
+{
+  if (_detachesHiddenViews && [_arrangedSubviews containsObject: view])
+    {
+      [self _refreshView];
+    }
 }
 
 - (BOOL) detachesHiddenViews
@@ -1173,7 +1213,11 @@ addStackConstraint(NSMutableArray *constraints, id item1, NSLayoutAttribute a1,
             {
               _verticalClippingResistancePriority = [coder decodeFloatForKey: @"NSStackViewVerticalClippingResistance"];
             }
-          if ([coder containsValueForKey: @"NSStackViewVerticalHugging"])
+          if ([coder containsValueForKey: @"NSStackViewVerticalHuggingPriority"])
+            {
+              _verticalHuggingPriority = [coder decodeFloatForKey: @"NSStackViewVerticalHuggingPriority"];
+            }
+          else if ([coder containsValueForKey: @"NSStackViewVerticalHugging"])
             {
               _verticalHuggingPriority = [coder decodeFloatForKey: @"NSStackViewVerticalHugging"];
             }

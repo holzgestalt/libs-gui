@@ -249,6 +249,7 @@ id<GSNativeViewPeer> GSNativeViewPeerForView(NSView *view)
 #import "GSGuiPrivate.h"
 #import "GSAutoLayoutEngine.h"
 #import "AppKit/NSSplitView.h"
+#import "AppKit/NSStackView.h"
 #import "GSAutoLayoutAnchorPrivate.h"
 #import "NSAutoresizingMaskLayoutConstraint.h"
 #import "NSViewPrivate.h"
@@ -310,6 +311,10 @@ const CGFloat NSViewNoIntrinsicMetric = -1;
 
 @interface NSView (GSPrivateVisibleRect)
 - (NSRect) _geometricVisibleRect;
+@end
+
+@interface NSStackView (GSArrangedVisibility)
+- (void) _arrangedSubviewDidChangeHidden: (NSView *)view;
 @end
 
 /**
@@ -3476,6 +3481,10 @@ in the main thread.
   if (notify)
     {
       [self _sendViewDidUnhide: (flag == NO)];
+    }
+  if ([_super_view isKindOfClass: [NSStackView class]])
+    {
+      [(NSStackView *)_super_view _arrangedSubviewDidChangeHidden: self];
     }
 }
 

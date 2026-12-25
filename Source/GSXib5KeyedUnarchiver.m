@@ -379,6 +379,11 @@ static NSArray      *XmlBoolDefaultYes  = nil;
                                            @"beginningViews", @"NSStackViewBeginningContainer",  // NSStackView
                                            @"middleViews", @"NSStackViewMiddleContainer",
                                            @"endViews", @"NSStackViewEndContainer",
+                                           @"horizontalStackHuggingPriority", @"NSStackViewHorizontalHuggingPriority",
+                                           @"verticalStackHuggingPriority", @"NSStackViewVerticalHugging",
+                                           @"verticalStackHuggingPriority", @"NSStackViewVerticalHuggingPriority",
+                                           @"horizontalClippingResistancePriority", @"NSStackViewHorizontalClippingResistance",
+                                           @"verticalClippingResistancePriority", @"NSStackViewVerticalClippingResistance",
                                            @"collectionViewLayout", @"NSCollectionViewLayout",
                                            @"shadow", @"NSViewShadow",
                                            @"blurRadius", @"NSShadowBlurRadius",
@@ -439,6 +444,7 @@ static NSArray      *XmlBoolDefaultYes  = nil;
                @"decodeStackViewNonDroppedViewsForElement:", @"NSStackViewContainerNonDroppedViews",
                @"decodeDistributionForElement:", @"NSStackViewdistribution",
                @"decodeOrientationForElement:", @"NSStackViewOrientation",
+               @"decodeStackViewAlignmentForElement:", @"NSStackViewAlignment",
                @"decodeXPlacementForElement:", @"NSGrid_xPlacement",
                @"decodeYPlacementForElement:", @"NSGrid_yPlacement",
                @"decodeRowAlignmentForElement:", @"NSGrid_alignment",
@@ -3336,6 +3342,31 @@ didStartElement: (NSString*)elementName
   return [NSNumber numberWithInteger: d];
 }
 
+/* A stack view's alignment is the layout attribute its views line up on,
+   by name.  Without one, the stack view keeps its default. */
+- (id) decodeStackViewAlignmentForElement: (GSXibElement *)element
+{
+  NSString *name = [element attributeForKey: @"alignment"];
+  NSDictionary *attributes = [NSDictionary dictionaryWithObjectsAndKeys:
+    [NSNumber numberWithInteger: NSLayoutAttributeLeft], @"left",
+    [NSNumber numberWithInteger: NSLayoutAttributeRight], @"right",
+    [NSNumber numberWithInteger: NSLayoutAttributeTop], @"top",
+    [NSNumber numberWithInteger: NSLayoutAttributeBottom], @"bottom",
+    [NSNumber numberWithInteger: NSLayoutAttributeLeading], @"leading",
+    [NSNumber numberWithInteger: NSLayoutAttributeTrailing], @"trailing",
+    [NSNumber numberWithInteger: NSLayoutAttributeWidth], @"width",
+    [NSNumber numberWithInteger: NSLayoutAttributeHeight], @"height",
+    [NSNumber numberWithInteger: NSLayoutAttributeCenterX], @"centerX",
+    [NSNumber numberWithInteger: NSLayoutAttributeCenterY], @"centerY",
+    [NSNumber numberWithInteger: NSLayoutAttributeLastBaseline], @"lastBaseline",
+    [NSNumber numberWithInteger: NSLayoutAttributeBaseline], @"baseline",
+    [NSNumber numberWithInteger: NSLayoutAttributeFirstBaseline], @"firstBaseline",
+    [NSNumber numberWithInteger: NSLayoutAttributeNotAnAttribute], @"notAnAttribute",
+    nil];
+
+  return name ? [attributes objectForKey: name] : nil;
+}
+
 - (id) decodeDistributionForElement: (GSXibElement *)element
 {
   id obj = [element attributeForKey: @"distribution"];
@@ -3920,6 +3951,10 @@ didStartElement: (NSString*)elementName
       else if ([@"NSSelectedIndex" isEqualToString: key])
         {
           hasValue = [currentElement attributeForKey: @"selectedItem"] != nil;
+        }
+      else if ([@"NSStackViewAlignment" isEqualToString: key])
+        {
+          hasValue = [self decodeStackViewAlignmentForElement: currentElement] != nil;
         }
       else if ([XmlKeysDefined containsObject: key])
         {
