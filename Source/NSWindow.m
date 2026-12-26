@@ -139,6 +139,10 @@ BOOL GSViewAcceptsDrag(NSView *v, id<NSDraggingInfo> dragInfo);
 - (void) _viewWillMoveToWindow: (NSWindow*)newWindow;
 @end
 
+@interface NSView (GSViewWillDraw)
+- (void) _viewWillDrawIfNeeded;
+@end
+
 @interface NSScreen (PrivateMethods)
 - (id) _initWithScreenNumber: (int)screen;
 @end
@@ -209,6 +213,8 @@ static GSWindowAnimationDelegate *animationDelegate;
 /* Window autodisplay machinery. */
 - (void) _handleAutodisplay
 {
+  /* Views about to draw hear of it first, wherever they are drawn. */
+  [_wv _viewWillDrawIfNeeded];
   if (_f.is_autodisplay && _f.views_need_display)
     {
       [self disableFlushWindow];

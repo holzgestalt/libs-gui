@@ -48,8 +48,8 @@ typedef struct CGContext *CGContextRef;
 @end
 
 /** The methods a layer's delegate can implement.  The stand-in CALayer
- * calls only -drawLayer:inContext:, when a layer-backed view draws the
- * sublayers of its layer.
+ * calls -displayLayer: and -drawLayer:inContext: when a layer that needs
+ * display is drawn.
  */
 @protocol CALayerDelegate <NSObject>
 @optional
@@ -61,10 +61,17 @@ typedef struct CGContext *CGContextRef;
 @end
 
 /**
- * <p>GNUstep's views draw themselves without layers, so this CALayer only
- * keeps the values it is given, for code written for macOS that sets up the
- * layer of a view (<code>view.layer.cornerRadius = 5</code>).  Nothing is
- * drawn from them.</p>
+ * <p>GNUstep's views draw themselves without a window server that
+ * composites layers.  A layer-backed view draws its layer tree when it
+ * draws: the background and border of its own layer under and over its
+ * content, and the sublayers of its layer over it.  A sublayer draws its
+ * background, its contents (an NSImage or NSImageRep), what its delegate
+ * or -drawInContext: draws, its sublayers and its border, with its opacity.
+ * Shadows, filters and transforms are kept, not drawn.</p>
+ * <p>As in Core Animation, a layer keeps what it drew in a backing store and
+ * draws again only after -setNeedsDisplay.  The view keeps what its
+ * -drawRect: drew, so a change to a layer only composites the area the
+ * layer covers again, without the view's -drawRect:.</p>
  * <p>A view makes its layer when <code>wantsLayer</code> is set; see
  * <code>-[NSView makeBackingLayer]</code>.</p>
  * <p>Opal implements CGColorRef as an Objective-C object, which the layer
@@ -100,6 +107,7 @@ typedef struct CGContext *CGContextRef;
   NSArray *_filters;
   NSArray *_backgroundFilters;
   id _compositingFilter;
+  id _backingStore;
 }
 
 /** Returns a new autoreleased layer. */
@@ -114,7 +122,7 @@ typedef struct CGContext *CGContextRef;
 @property CGFloat zPosition;
 @property CGRect frame;
 
-/* Appearance.  None of these are drawn. */
+/* Appearance.  The shadow is not drawn. */
 @property CGColorRef backgroundColor;
 @property CGColorRef borderColor;
 @property CGFloat borderWidth;
@@ -146,13 +154,17 @@ typedef struct CGContext *CGContextRef;
 - (void) insertSublayer: (CALayer *)layer atIndex: (unsigned)idx;
 - (void) removeFromSuperlayer;
 
-/* Display.  A layer only records that it needs to be displayed. */
+/* Display.  A layer that needs display draws its content into its
+ * backing store the next time it is drawn.
+ */
 - (void) setNeedsDisplay;
 - (BOOL) needsDisplay;
+/** Has the delegate's -displayLayer: set the contents now, if it has one,
+ * and the layer draw its content again the next time it is drawn. */
+- (void) display;
 - (void) displayIfNeeded;
 /** Draws the layer's content into ctx: the delegate's
- * -drawLayer:inContext:.  A layer-backed view calls it for the sublayers
- * of its layer when it draws.
+ * -drawLayer:inContext:.  The layer calls it to fill its backing store.
  */
 - (void) drawInContext: (CGContextRef)ctx;
 @property BOOL needsDisplayOnBoundsChange;

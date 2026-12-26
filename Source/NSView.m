@@ -37,6 +37,9 @@
 #import "NSAppearancePrivate.h"
 #import "AppKit/NSAffineTransform.h"
 #import "AppKit/NSGraphics.h"
+#import "AppKit/NSPrintOperation.h"
+#import "QuartzCore/CALayer.h"
+#import "GSLayerCompositing.h"
 
 static id<GSNativeEventSource> nativeEventSource;
 id<GSNativeEventSource> GSSetNativeEventSource(id<GSNativeEventSource> source)
@@ -46,83 +49,133 @@ NSEvent *GSNextNativeEvent(NSUInteger mask, BOOL dequeue)
 static NSMapTable *nativeViewPeers;
 static NSView *nativeDrawingView;
 static NSRect nativeDrawingRect;
-/* Draws the sublayer tree of a layer into the current context, whose
-   coordinates are the layer's own, as -drawLayer:inContext: draws it. */
-static void drawSublayers(CALayer *layer, NSRect rect)
+@interface NSView (GSNeedsDisplayReal)
+- (void) _setNeedsDisplayInRect_real: (NSValue *)rect;
+@end
+
+@interface NSView (GSLayerBackingStores)
+- (void) _gsLayerInvalidate: (NSArray *)rectAndContent;
+@end
+
+/* A layer-backed view keeps what its -drawRect: drew, so that a change to
+   its layers is composited again without it (see GSLayerCompositing.h).
+   stale is where what the cache holds is no longer what the view draws:
+   where the view was told it needs display, or was displayed outright. */
+@interface GSViewContentCache : GSDeviceCache
 {
-  NSMutableArray *sublayers = [[layer sublayers] mutableCopy];
-  NSGraphicsContext *ctxt = [NSGraphicsContext currentContext];
-  NSUInteger i;
+@public
+  NSRect _stale;
+  NSSize _boundsSize;
+}
+@end
 
-  /* Lower zPosition first; the order of equal ones is kept. */
-  for (i = 1; i < [sublayers count]; i++)
+@implementation GSViewContentCache
+@end
+
+static char GSViewContentCacheKey;
+/* Set while the area of a layer is invalidated: that changes nothing the
+   views drew. */
+static BOOL GSLayerInvalidating = NO;
+
+static GSViewContentCache *
+contentCache(NSView *view, BOOL create)
+{
+  GSViewContentCache *cache;
+
+  cache = objc_getAssociatedObject(view, &GSViewContentCacheKey);
+  if (cache == nil && create)
     {
-      CALayer *sublayer = [sublayers objectAtIndex: i];
-      NSUInteger j = i;
+      cache = [GSViewContentCache new];
+      objc_setAssociatedObject(view, &GSViewContentCacheKey, cache,
+                               OBJC_ASSOCIATION_RETAIN);
+      RELEASE(cache);
+    }
+  return cache;
+}
 
-      while (j > 0 && [[sublayers objectAtIndex: j - 1] zPosition]
-                        > [sublayer zPosition])
+/* The bounding rectangle of what is left of a when b is taken from it. */
+static NSRect
+rectMinus(NSRect a, NSRect b)
+{
+  if (!NSIntersectsRect(a, b))
+    {
+      return a;
+    }
+  if (NSContainsRect(b, a))
+    {
+      return NSZeroRect;
+    }
+  if (NSMinX(b) <= NSMinX(a) && NSMaxX(b) >= NSMaxX(a))
+    {
+      if (NSMinY(b) <= NSMinY(a))
         {
-          j--;
+          return NSMakeRect(NSMinX(a), NSMaxY(b), NSWidth(a),
+                            NSMaxY(a) - NSMaxY(b));
         }
-      if (j != i)
+      if (NSMaxY(b) >= NSMaxY(a))
         {
-          RETAIN(sublayer);
-          [sublayers removeObjectAtIndex: i];
-          [sublayers insertObject: sublayer atIndex: j];
-          RELEASE(sublayer);
+          return NSMakeRect(NSMinX(a), NSMinY(a), NSWidth(a),
+                            NSMinY(b) - NSMinY(a));
         }
     }
-  for (i = 0; i < [sublayers count]; i++)
+  if (NSMinY(b) <= NSMinY(a) && NSMaxY(b) >= NSMaxY(a))
     {
-      CALayer *sublayer = [sublayers objectAtIndex: i];
-      NSRect frame = NSRectFromCGRect([sublayer frame]);
-      NSRect bounds = NSRectFromCGRect([sublayer bounds]);
-      NSRect dirty;
-      NSAffineTransform *transform;
-
-      if ([sublayer isHidden] || NSIsEmptyRect(frame)
-          || NSIntersectsRect(frame, rect) == NO)
+      if (NSMinX(b) <= NSMinX(a))
         {
-          continue;
+          return NSMakeRect(NSMaxX(b), NSMinY(a), NSMaxX(a) - NSMaxX(b),
+                            NSHeight(a));
         }
-      [NSGraphicsContext saveGraphicsState];
-      @try
+      if (NSMaxX(b) >= NSMaxX(a))
         {
-          transform = [NSAffineTransform transform];
-          [transform translateXBy: NSMinX(frame) - NSMinX(bounds)
-                              yBy: NSMinY(frame) - NSMinY(bounds)];
-          [transform concat];
-          dirty = NSOffsetRect(NSIntersectionRect(frame, rect),
-            NSMinX(bounds) - NSMinX(frame), NSMinY(bounds) - NSMinY(frame));
-          if ([sublayer masksToBounds])
-            {
-              NSRectClip(bounds);
-            }
-          [sublayer drawInContext: [ctxt CGContext]];
-          /* The delegate may have changed the current context. */
-          [NSGraphicsContext setCurrentContext: ctxt];
-          drawSublayers(sublayer, dirty);
-        }
-      @finally
-        {
-          [NSGraphicsContext restoreGraphicsState];
+          return NSMakeRect(NSMinX(a), NSMinY(a), NSMinX(b) - NSMinX(a),
+                            NSHeight(a));
         }
     }
-  RELEASE(sublayers);
+  return a;
+}
+
+static void
+markStale(NSView *view, NSRect rect)
+{
+  GSViewContentCache *cache = contentCache(view, NO);
+
+  if (cache != nil && !NSIsEmptyRect(rect))
+    {
+      cache->_stale = NSUnionRect(cache->_stale, rect);
+    }
+}
+
+/* -GSLayerBackingStores NO draws layer trees without keeping anything, as
+   before backing stores: to compare. */
+static BOOL
+layerBackingStores(void)
+{
+  static int enabled = -1;
+
+  if (enabled < 0)
+    {
+      id value = [[NSUserDefaults standardUserDefaults]
+                   objectForKey: @"GSLayerBackingStores"];
+
+      enabled = (value == nil || [value boolValue]) ? 1 : 0;
+    }
+  return enabled == 1;
 }
 
 /* Draws the sublayers that code written for macOS adds to the layer of a
    layer-backed view, over what the view drew in -drawRect:.  The view's own
-   layer is not drawn: its content is the view's -drawRect:. */
-static void GSDrawSublayersOfView(NSView *view, NSRect rect)
+   layer shows the view's content. */
+static void
+GSDrawSublayersOfView(NSView *view, NSRect rect, BOOL cache)
 {
   CALayer *layer = [view layer];
+  NSRect visible = NSIntersectionRect([view visibleRect], [view bounds]);
 
   if (layer == nil || [[layer sublayers] count] == 0)
     {
       return;
     }
+  GSLayerDrawingDepth++;
   [NSGraphicsContext saveGraphicsState];
   @try
     {
@@ -131,46 +184,180 @@ static void GSDrawSublayersOfView(NSView *view, NSRect rect)
         {
           NSAffineTransform *flip = [NSAffineTransform transform];
           NSRect bounds = [view bounds];
+          CGFloat sum = NSMaxY(bounds) + NSMinY(bounds);
 
-          [flip translateXBy: 0 yBy: NSMaxY(bounds) + NSMinY(bounds)];
+          [flip translateXBy: 0 yBy: sum];
           [flip scaleXBy: 1 yBy: -1];
           [flip concat];
-          rect.origin.y = NSMaxY(bounds) + NSMinY(bounds) - NSMaxY(rect);
+          rect.origin.y = sum - NSMaxY(rect);
+          visible.origin.y = sum - NSMaxY(visible);
         }
-      drawSublayers(layer, rect);
+      GSCompositeSublayers(layer, rect, visible, 1.0, cache);
     }
   @finally
     {
       [NSGraphicsContext restoreGraphicsState];
+      GSLayerDrawingDepth--;
     }
 }
 
+/* Draws the view's content in rect, from its cache where that holds it.
+   Returns NO when it could not be cached, for the layers to be drawn
+   without caches too. */
+static BOOL
+drawCachedContent(NSView *view, NSRect rect)
+{
+  NSGraphicsContext *ctxt = [NSGraphicsContext currentContext];
+  GSViewContentCache *cache;
+  NSRect bounds = [view bounds];
+  NSRect area, need;
+  int covered;
+
+  if (!layerBackingStores()
+    || [[NSPrintOperation currentOperation] context] == ctxt)
+    {
+      objc_setAssociatedObject(view, &GSViewContentCacheKey, nil,
+                               OBJC_ASSOCIATION_RETAIN);
+      [view drawRect: rect];
+      return NO;
+    }
+  cache = contentCache(view, YES);
+  if (!NSEqualSizes(cache->_boundsSize, bounds.size))
+    {
+      /* What a view draws depends on its size. */
+      [cache discard];
+      cache->_boundsSize = bounds.size;
+    }
+  area = NSUnionRect(NSIntersectionRect([view visibleRect], bounds),
+                     NSIntersectionRect(rect, bounds));
+  covered = [cache coverArea: area inContext: ctxt];
+  if (covered == GSCacheNone)
+    {
+      [view drawRect: rect];
+      return NO;
+    }
+  if (covered == GSCacheEmpty)
+    {
+      cache->_stale = [cache rect];
+    }
+  need = NSIntersectionRect(rect, cache->_stale);
+  if (!NSIsEmptyRect(need))
+    {
+      NSGraphicsContext *previous;
+
+      previous = [cache beginDrawingInRect: need
+                                 focusView: view
+                                 inContext: ctxt];
+      @try
+        {
+          [view drawRect: need];
+        }
+      @finally
+        {
+          [cache endDrawing: previous];
+        }
+      cache->_stale = rectMinus(cache->_stale, need);
+    }
+  [cache compositeInRect: rect fraction: 1.0];
+  return YES;
+}
+
+/* Draws the view and, if it is layer-backed, its layer tree: its layer's
+   background, its content, the sublayers, its layer's border. */
+static void
+drawViewAndLayers(NSView *view, NSRect rect)
+{
+  CALayer *layer = [view wantsLayer] ? [view layer] : nil;
+  BOOL appearance = layer != nil && GSLayerDrawsAppearance(layer);
+  BOOL cache;
+
+  if (layer == nil || (!appearance && [[layer sublayers] count] == 0))
+    {
+      if (objc_getAssociatedObject(view, &GSViewContentCacheKey) != nil)
+        {
+          objc_setAssociatedObject(view, &GSViewContentCacheKey, nil,
+                                   OBJC_ASSOCIATION_RETAIN);
+        }
+      [view drawRect: rect];
+      return;
+    }
+  if (appearance)
+    {
+      GSDrawLayerBackground(layer, [view bounds], 1.0);
+    }
+  cache = drawCachedContent(view, rect);
+  GSDrawSublayersOfView(view, rect, cache);
+  if (appearance)
+    {
+      GSDrawLayerBorder(layer, [view bounds], 1.0);
+    }
+}
+
+void
+GSLayerInvalidateView(NSView *view, NSRect rect, BOOL content)
+{
+  if (![NSThread isMainThread])
+    {
+      [view performSelectorOnMainThread: @selector(_gsLayerInvalidate:)
+                             withObject: [NSArray arrayWithObjects:
+                                           [NSValue valueWithRect: rect],
+                                           [NSNumber numberWithBool: content],
+                                           nil]
+                          waitUntilDone: NO];
+      return;
+    }
+  if (content)
+    {
+      markStale(view, rect);
+    }
+  /* Invalidating reaches -setNeedsDisplayInRect: of an opaque ancestor,
+     which may change layers again: their area is drawn with this one. */
+  if (GSLayerInvalidating)
+    {
+      return;
+    }
+  GSLayerInvalidating = YES;
+  @try
+    {
+      [view _setNeedsDisplayInRect_real: [NSValue valueWithRect: rect]];
+    }
+  @finally
+    {
+      GSLayerInvalidating = NO;
+    }
+}
+
+/* How many views are drawing: what a view marks as needing display while
+   it draws, it draws again, but without another -viewWillDraw first.  A
+   view that marks itself whenever it draws would otherwise never stop. */
+static unsigned GSViewDrawingDepth = 0;
+
 /* Has the view draw with the system colors for its effective appearance:
-   -drawRect:, then the sublayers of its layer, if it is layer-backed. */
+   -drawRect:, then the layer tree, if it is layer-backed. */
 static void drawWithAppearance(NSView *view, NSRect rect)
 {
   NSAppearance *appearance = [view effectiveAppearance];
-  NSAppearance *previous;
+  NSAppearance *previous = nil;
+  BOOL changes = (appearance != nil
+                  && appearance != [NSAppearance currentAppearance]);
 
-  if (appearance == nil || appearance == [NSAppearance currentAppearance])
+  if (changes)
     {
-      [view drawRect: rect];
-      if ([view wantsLayer])
-        {
-          GSDrawSublayersOfView(view, rect);
-        }
-      return;
+      previous = [NSAppearance _setDrawingAppearance: appearance];
     }
-  previous = [NSAppearance _setDrawingAppearance: appearance];
+  GSViewDrawingDepth++;
   @try
     {
-      [view drawRect: rect];
-      if ([view wantsLayer])
+      drawViewAndLayers(view, rect);
+    }
+  @finally
+    {
+      GSViewDrawingDepth--;
+      if (changes)
         {
-          GSDrawSublayersOfView(view, rect);
+          [NSAppearance _setDrawingAppearance: previous];
         }
     }
-  @finally { [NSAppearance _setDrawingAppearance: previous]; }
 }
 void GSDrawNativeView(NSView *view, NSRect rect)
 {
@@ -2831,6 +3018,69 @@ static void autoresize(CGFloat oldContainerSize,
   [self displayRect: [self _geometricVisibleRect]];
 }
 
+/* Whether the -viewWillDraw pass is running: what a view marks as needing
+   display then draws in this round, and needs no pass of its own. */
+static BOOL GSInViewWillDraw = NO;
+
+- (void) viewWillDraw
+{
+  /* The views about to draw each get this from the display machinery,
+     so there is nothing to pass on. */
+}
+
+/* Sends -viewWillDraw to the view and to its subviews about to draw, the
+   view first.  Each gets it whether or not its superview's -viewWillDraw
+   calls super, as in Cocoa. */
+static void
+viewWillDrawTree(NSView *view)
+{
+  NSArray *subviews;
+  NSUInteger i, count;
+
+  view->_rFlags.will_draw = NO;
+  if ([view isHidden])
+    {
+      return;
+    }
+  [view viewWillDraw];
+  if (!view->_rFlags.has_subviews)
+    {
+      return;
+    }
+  subviews = [view->_sub_views copy];
+  count = [subviews count];
+  for (i = 0; i < count; i++)
+    {
+      NSView *subview = [subviews objectAtIndex: i];
+
+      if (subview->_rFlags.will_draw)
+        {
+          viewWillDrawTree(subview);
+        }
+    }
+  RELEASE(subviews);
+}
+
+/* Sends -viewWillDraw down to the views marked as needing display since
+   the last pass.  The window runs this before it displays, which also
+   comes before a theme's native view next draws them. */
+- (void) _viewWillDrawIfNeeded
+{
+  if (!_rFlags.will_draw || GSInViewWillDraw)
+    {
+      return;
+    }
+  GSInViewWillDraw = YES;
+  @try
+    {
+      viewWillDrawTree(self);
+    }
+  @finally
+    {
+      GSInViewWillDraw = NO;
+    }
+}
+
 - (void) displayIfNeeded
 {
   if (_rFlags.needs_display == YES)
@@ -2939,6 +3189,8 @@ static void autoresize(CGFloat oldContainerSize,
  */
 - (void) displayRect: (NSRect)aRect
 {
+  /* Displaying outright draws the view again, as if it needed display. */
+  markStale(self, NSIntersectionRect(aRect, _bounds));
   /* An explicit display draws at once, so the pending layout pass runs first,
      as -[NSWindow displayIfNeeded] runs it. Otherwise a view that was just
      added is drawn with the frames from its nib, and corrected only by the
@@ -3286,6 +3538,23 @@ in the main thread.
     return;
 
   invalidRect = [v rectValue];
+  if (!GSLayerInvalidating)
+    {
+      /* What the view drew there is out of date. */
+      markStale(self, NSIntersectionRect(invalidRect, _bounds));
+      if (!GSInViewWillDraw && GSViewDrawingDepth == 0)
+        {
+          NSView *view = self;
+
+          /* The view gets -viewWillDraw before it draws, through each
+             of its ancestors. */
+          while (view != nil)
+            {
+              view->_rFlags.will_draw = YES;
+              view = view->_super_view;
+            }
+        }
+    }
   id<GSNativeViewPeer> nativePeer = GSNativeViewPeerForView(self);
   if (nativePeer)
     {
@@ -3293,6 +3562,37 @@ in the main thread.
       _invalidRect = NSZeroRect;
       _rFlags.needs_display = NO;
       return;
+    }
+  else
+    {
+      /* A view without a peer of its own, inside one with a peer, is
+         drawn by its ancestor's native view: that is what must redraw.
+         AppKit's own display would only mark it, and the native view
+         would show the old pixels until something else redraws it. */
+      NSView *ancestor = _super_view;
+
+      while (ancestor != nil
+        && (nativePeer = GSNativeViewPeerForView(ancestor)) == nil)
+        {
+          ancestor = ancestor->_super_view;
+        }
+      if (nativePeer)
+        {
+          NSRect area = NSIntersectionRect(invalidRect, _bounds);
+
+          if (!NSIsEmptyRect(area))
+            {
+              /* Whole pixels, as below: what the view drew last may have
+                 touched those its edges cross. */
+              area = [ancestor convertRect: area fromView: self];
+              area = [ancestor convertRectFromBase:
+                NSIntegralRect([ancestor convertRectToBase: area])];
+              [nativePeer invalidateNativeView: ancestor inRect: area];
+            }
+          _invalidRect = NSZeroRect;
+          _rFlags.needs_display = NO;
+          return;
+        }
     }
 
   /*
@@ -6565,6 +6865,16 @@ cmpFrame(id view1, id view2, void *context)
 static char GSViewLayerKey;
 static char GSViewWantsLayerKey;
 static char GSViewDrawsSubviewsIntoLayerKey;
+
+@implementation NSView (GSLayerBackingStores)
+
+- (void) _gsLayerInvalidate: (NSArray *)rectAndContent
+{
+  GSLayerInvalidateView(self, [[rectAndContent objectAtIndex: 0] rectValue],
+    [[rectAndContent objectAtIndex: 1] boolValue]);
+}
+
+@end
 
 @implementation NSView (CALayer)
 

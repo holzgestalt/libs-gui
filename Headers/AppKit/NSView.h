@@ -209,6 +209,8 @@ PACKAGE_SCOPE
     unsigned	ignores_backing:1;      /* The view does not trigger    */
                                         /* backing flush when drawn     */
     unsigned	old_trkareas:1;		/* Call updateTrackingAreas.	*/
+    unsigned	will_draw:1;		/* Send -viewWillDraw before	*/
+					/* the view next draws.		*/
   } _rFlags;
 
 @protected
@@ -400,6 +402,14 @@ PACKAGE_SCOPE
  */
 - (void) display;
 - (void) displayIfNeeded;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Sent to each view that is about to draw, superviews before their
+    subviews, before any of them draws: a view can update what it will
+    draw, or its geometry, and mark more of itself as needing display.
+    Every view about to draw gets it, so a subclass needn't call super,
+    which does nothing. */
+- (void) viewWillDraw;
+#endif
 - (void) displayIfNeededIgnoringOpacity;
 - (void) displayIfNeededInRect: (NSRect)aRect;
 - (void) displayIfNeededInRectIgnoringOpacity: (NSRect)aRect;
