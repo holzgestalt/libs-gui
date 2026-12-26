@@ -26,6 +26,11 @@
    Boston, MA 02110-1301, USA.
 */
 
+/* For dladdr() in glibc's dlfcn.h (see GSLoadPDFIcons), before any header. */
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE 1
+#endif
+
 #include "config.h"
 #include <string.h>
 #import <Foundation/NSAffineTransform.h>
@@ -55,6 +60,11 @@
 #import "UniformTypeIdentifiers/UniformTypeIdentifiers.h"
 #import "GNUstepGUI/GSImageMagickImageRep.h"
 
+#if !HAVE_POPPLER && !HAVE_IMAGEMAGICK && (defined(__linux__) || defined(__APPLE__))
+#include <dlfcn.h>
+#define GS_LOAD_PDF_ICONS 1
+#endif
+
 static NSMutableArray *imageReps = nil;
 static Class NSImageRep_class = NULL;
 
@@ -80,6 +90,44 @@ type_identifiers(NSArray *extensions)
   return identifiers;
 }
 
+/* Without poppler or ImageMagick, gui draws no PDF of its own. GSPDFIcons
+   (https://github.com/holzgestalt/GSPDFIcons) draws PDF icons; it links
+   gui, so gui loads it at run time, where it is installed: next to gui's
+   library, else where the dynamic linker looks. Its +load registers its
+   image rep. */
+static void
+GSLoadPDFIcons(void)
+{
+#if GS_LOAD_PDF_ICONS
+#if defined(__APPLE__)
+  static const char *name = "libGSPDFIcons.dylib";
+#else
+  static const char *name = "libGSPDFIcons.so.0";
+#endif
+  void *library = NULL;
+  Dl_info info;
+
+  if (dladdr((void *)GSLoadPDFIcons, &info) != 0 && info.dli_fname != NULL)
+    {
+      const char *slash = strrchr(info.dli_fname, '/');
+
+      if (slash != NULL)
+        {
+          size_t length = slash + 1 - info.dli_fname;
+          char path[length + strlen(name) + 1];
+
+          memcpy(path, info.dli_fname, length);
+          strcpy(path + length, name);
+          library = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+        }
+    }
+  if (library == NULL)
+    library = dlopen(name, RTLD_NOW | RTLD_LOCAL);
+  if (library == NULL)
+    NSDebugLLog(@"NSImage", @"No PDF image support: %s", dlerror());
+#endif
+}
+
 @implementation NSImageRep
 
 + (void) initialize
@@ -99,6 +147,7 @@ type_identifiers(NSArray *extensions)
       [imageReps addObject: [NSPICTImageRep class]];
       [imageReps addObject: [GSImageMagickImageRep class]];
 #endif
+      GSLoadPDFIcons();
     }
 }
 
