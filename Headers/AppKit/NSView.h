@@ -897,6 +897,12 @@ PACKAGE_SCOPE
 /** Whether the view fills a screen of its own.  GNUstep views don't enter
  * full screen mode on their own, so NO; their windows can. */
 - (BOOL) isInFullScreenMode;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** Shows the dictionary's definition of the string at the point.
+ * GNUstep has no dictionary to look words up in, so nothing is shown. */
+- (void) showDefinitionForAttributedString: (NSAttributedString *)attrString
+                                   atPoint: (NSPoint)textBaselineOrigin;
+#endif
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)

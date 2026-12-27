@@ -4784,6 +4784,12 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
   return NO;
 }
 
+- (void) showDefinitionForAttributedString: (NSAttributedString *)attrString
+                                   atPoint: (NSPoint)textBaselineOrigin
+{
+  /* There is no dictionary to look the string up in. */
+}
+
 static char GSViewInputContextKey;
 
 - (NSTextInputContext *) inputContext
