@@ -2189,9 +2189,15 @@ NSRunAlertPanelRelativeToWindow(NSString *title,
       GSAlertPanel *panel;
       NSString *title;
 
-      panel = [[GSAlertPanel alloc] init];
-      ASSIGN(_window, panel);
-      RELEASE(panel);
+      /* A panel that -layout or -window made is set up again, so what
+         was done to it stays. */
+      if (_window == nil)
+        {
+          panel = [[GSAlertPanel alloc] init];
+          ASSIGN(_window, panel);
+          RELEASE(panel);
+        }
+      panel = (GSAlertPanel *)_window;
 
       switch (_style)
         {
@@ -2350,6 +2356,11 @@ NSRunAlertPanelRelativeToWindow(NSString *title,
 	methodForSelector: _didEndSelector];
       didEnd(_modalDelegate, _didEndSelector, self, returnCode, contextInfo);
     }
+}
+
+- (void) layout
+{
+  [self _setupPanel];
 }
 
 - (id) window

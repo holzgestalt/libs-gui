@@ -261,6 +261,14 @@ APPKIT_EXPORT_CLASS
  */
 - (id) window;
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/**
+ * Lays out the alert's window with its texts, buttons and accessory view,
+ * which running the alert uses, so that it can be changed before.
+ */
+- (void) layout;
+#endif
+
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_9, GS_API_LATEST)
 /**
  *  Presents the alert as a sheet using a completion handler.
