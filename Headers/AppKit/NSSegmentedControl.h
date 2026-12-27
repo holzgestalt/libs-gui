@@ -37,7 +37,8 @@ typedef enum _NSSegmentStyle {
   NSSegmentStyleRoundRect = 3,
   NSSegmentStyleTexturedSquare = 4,
   NSSegmentStyleCapsule = 5,
-  NSSegmentStyleSmallSquare = 6
+  NSSegmentStyleSmallSquare = 6,
+  NSSegmentStyleSeparated = 8
 } NSSegmentStyle;
 #endif
 

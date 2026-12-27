@@ -225,6 +225,8 @@ GSStringFromSegmentStyle(NSSegmentStyle segmentStyle)
         return @"NSSegmentStyleCapsule";
       case NSSegmentStyleSmallSquare:
         return @"NSSegmentStyleSmallSquare";
+      case NSSegmentStyleSeparated:
+        return @"NSSegmentStyleSeparated";
       default:
         return nil;
     }
