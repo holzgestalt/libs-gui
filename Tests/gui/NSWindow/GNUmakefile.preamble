@@ -1,0 +1,2 @@
+# Windows need a theme provider in the application.
+ADDITIONAL_TOOL_LIBS += $(shell pkg-config --libs gnustep-theme-Classic)

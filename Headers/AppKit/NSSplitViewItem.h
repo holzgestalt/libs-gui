@@ -62,6 +62,8 @@ enum
 };
 typedef NSInteger NSSplitViewItemCollapseBehavior;
 
+#ifndef GS_NSTitlebarSeparatorStyle_DEFINED
+#define GS_NSTitlebarSeparatorStyle_DEFINED
 /** Describes the separator drawn below a window titlebar. */
 enum
 {
@@ -75,6 +77,7 @@ enum
  NSTitlebarSeparatorStyleShadow
 };
 typedef NSInteger NSTitlebarSeparatorStyle;
+#endif
 
 @class NSViewController;
   

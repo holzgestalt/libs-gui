@@ -976,6 +976,7 @@ many times.
   DESTROY(_fieldEditor);
   DESTROY(_backgroundColor);
   DESTROY(_representedFilename);
+  DESTROY(_representedURL);
   DESTROY(_miniaturizedTitle);
   DESTROY(_miniaturizedImage);
   DESTROY(_windowTitle);
@@ -1470,6 +1471,61 @@ many times.
   ASSIGN(_representedFilename, aString);
 }
 
+- (NSURL *) representedURL
+{
+  return _representedURL;
+}
+
+- (void) setRepresentedURL: (NSURL *)url
+{
+  ASSIGN(_representedURL, url);
+  if ([url isFileURL])
+    {
+      [self setRepresentedFilename: [url path]];
+    }
+}
+
+- (NSWindowAnimationBehavior) animationBehavior
+{
+  return _animationBehavior;
+}
+
+- (void) setAnimationBehavior: (NSWindowAnimationBehavior)behavior
+{
+  _animationBehavior = behavior;
+}
+
+- (NSTitlebarSeparatorStyle) titlebarSeparatorStyle
+{
+  return _titlebarSeparatorStyle;
+}
+
+- (void) setTitlebarSeparatorStyle: (NSTitlebarSeparatorStyle)style
+{
+  if (_titlebarSeparatorStyle != style)
+    {
+      _titlebarSeparatorStyle = style;
+      [_wv setNeedsDisplay: YES];
+    }
+}
+
+- (BOOL) isOnActiveSpace
+{
+  return YES;
+}
+
+static BOOL allowsAutomaticWindowTabbing = YES;
+
++ (BOOL) allowsAutomaticWindowTabbing
+{
+  return allowsAutomaticWindowTabbing;
+}
+
++ (void) setAllowsAutomaticWindowTabbing: (BOOL)flag
+{
+  allowsAutomaticWindowTabbing = flag;
+}
+
 - (NSUserInterfaceItemIdentifier) identifier
 {
   return _identifier;
@@ -1584,6 +1640,29 @@ titleWithRepresentedFilename(NSString *representedFilename)
 - (NSUInteger) styleMask
 {
   return _styleMask;
+}
+
+- (void) setStyleMask: (NSUInteger)aStyle
+{
+  NSRect content;
+
+  if (aStyle == _styleMask)
+    {
+      return;
+    }
+  /* As on macOS, the content keeps its place and size, and the frame
+     around it changes. */
+  content = [self contentRectForFrameRect: _frame];
+  _styleMask = aStyle;
+  if (_windowNum > 0)
+    {
+      [GSServerForWindow(self) stylewindow: [_wv backendWindowStyleMask]
+                                          : _windowNum];
+    }
+  [self setFrame: [self frameRectForContentRect: content]
+         display: [self isVisible]];
+  [_wv setNeedsLayout: YES];
+  [_wv setNeedsDisplay: YES];
 }
 
 /** Returns an NSString containing the text of the window's title. */

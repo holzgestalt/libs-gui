@@ -50,6 +50,7 @@
 @class NSMutableArray;
 @class NSNotification;
 @class NSString;
+@class NSURL;
 @class NSUndoManager;
 
 @class NSButton;
@@ -272,6 +273,37 @@ APPKIT_EXPORT NSSize NSTokenSize;
  * </p>
  */
 APPKIT_EXPORT_CLASS
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/** How a window animates as it comes on screen, on systems whose window
+ * managers animate windows. */
+enum
+{
+  NSWindowAnimationBehaviorDefault = 0,
+  NSWindowAnimationBehaviorNone = 2,
+  NSWindowAnimationBehaviorDocumentWindow = 3,
+  NSWindowAnimationBehaviorUtilityWindow = 4,
+  NSWindowAnimationBehaviorAlertPanel = 5
+};
+typedef NSInteger NSWindowAnimationBehavior;
+#endif
+
+#ifndef GS_NSTitlebarSeparatorStyle_DEFINED
+#define GS_NSTitlebarSeparatorStyle_DEFINED
+/** Describes the separator drawn below a window titlebar. */
+enum
+{
+ /** Uses the default separator style for the window and item role. */
+ NSTitlebarSeparatorStyleAutomatic,
+ /** Draws no titlebar separator. */
+ NSTitlebarSeparatorStyleNone,
+ /** Draws a line separator. */
+ NSTitlebarSeparatorStyleLine,
+ /** Draws a shadow separator. */
+ NSTitlebarSeparatorStyleShadow
+};
+typedef NSInteger NSTitlebarSeparatorStyle;
+#endif
+
 @interface NSWindow : NSResponder <NSCoding, NSAppearanceCustomization, NSUserInterfaceItemIdentification>
 {
   NSRect        _frame;
@@ -384,6 +416,9 @@ PACKAGE_SCOPE
   NSViewController *_contentViewController;
   BOOL _titleHidden;
   BOOL _titlebarAppearsTransparent;
+  NSWindowAnimationBehavior _animationBehavior;
+  NSTitlebarSeparatorStyle _titlebarSeparatorStyle;
+  NSURL *_representedURL;
 }
 
 /*
@@ -772,6 +807,35 @@ PACKAGE_SCOPE
 /** Whether the title bar draws without its background on supported themes. */
 @property BOOL titlebarAppearsTransparent;
 #endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** The URL of the file the window shows.  Setting a file URL sets the
+ * represented filename to its path. */
+- (NSURL *) representedURL;
+- (void) setRepresentedURL: (NSURL *)url;
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/** How the window animates as it comes on screen.  The window manager
+ * decides that here; the value is kept. */
+- (NSWindowAnimationBehavior) animationBehavior;
+- (void) setAnimationBehavior: (NSWindowAnimationBehavior)behavior;
+#endif
+#if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
+/** The separator between the title bar and the content; kept for the
+ * theme, NSTitlebarSeparatorStyleAutomatic unless it was set. */
+- (NSTitlebarSeparatorStyle) titlebarSeparatorStyle;
+- (void) setTitlebarSeparatorStyle: (NSTitlebarSeparatorStyle)style;
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** Whether the window is on the workspace the user sees.  GNUstep shows
+ * a window on every workspace it is on, so this is YES. */
+- (BOOL) isOnActiveSpace;
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
+/** Whether windows are put into tabs of one window automatically.  GNUstep
+ * has no window tabs; the value is kept. */
++ (BOOL) allowsAutomaticWindowTabbing;
++ (void) setAllowsAutomaticWindowTabbing: (BOOL)flag;
+#endif
 - (NSString *) subtitle;
 - (void) setSubtitle: (NSString *)subtitle;
 #if OS_API_VERSION(MAC_OS_VERSION_11_0, GS_API_LATEST)
@@ -874,6 +938,11 @@ PACKAGE_SCOPE
 - (void) setBackgroundColor: (NSColor*)color;
 - (NSColor*) backgroundColor;
 - (NSUInteger) styleMask;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** Changes the window's style.  The content keeps its place and size: the
+ * frame changes around it. */
+- (void) setStyleMask: (NSUInteger)aStyle;
+#endif
 #if OS_API_VERSION(GS_API_MACOSX, GS_API_LATEST)
 - (void) setHasShadow: (BOOL)hasShadow;
 - (BOOL) hasShadow;
