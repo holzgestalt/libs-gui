@@ -47,6 +47,7 @@
 #import <Foundation/NSKeyedArchiver.h>
 
 #import "AppKit/NSTableView.h"
+#import "GSDraggingSession.h"
 #import "AppKit/NSApplication.h"
 #import "AppKit/NSArrayController.h"
 #import "AppKit/NSCell.h"
@@ -3828,13 +3829,12 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
        p.y += s.height;
 
 
-       [self dragImage: dragImage
-		    at: p
-		offset: NSMakeSize(0, 0)
-		 event: theEvent
-	    pasteboard: pboard
-		source: self
-	     slideBack: YES];
+      /* A session runs the drag, so the table view hears of it as an
+         NSDraggingSource and tells its data source. */
+      NSDraggingSession *session = AUTORELEASE([[NSDraggingSession alloc]
+        _initWithItems: [NSArray array] view: self source: self]);
+
+      [session _dragImage: dragImage at: p event: theEvent];
       return YES;
     }
   return NO;
@@ -6587,6 +6587,40 @@ This method is deprecated, use -columnIndexesInRect:. */
     }
 }
 
+- (NSDragOperation) draggingSession: (NSDraggingSession *)session
+  sourceOperationMaskForDraggingContext: (NSDraggingContext)context
+{
+  return [self draggingSourceOperationMaskForLocal:
+    context == NSDraggingContextWithinApplication];
+}
+
+- (void) draggingSession: (NSDraggingSession *)session
+        willBeginAtPoint: (NSPoint)screenPoint
+{
+  if ([_dataSource respondsToSelector:
+    @selector(tableView:draggingSession:willBeginAtPoint:forRowIndexes:)])
+    {
+      [_dataSource tableView: self
+             draggingSession: session
+            willBeginAtPoint: screenPoint
+               forRowIndexes: AUTORELEASE([_selectedRows copy])];
+    }
+}
+
+- (void) draggingSession: (NSDraggingSession *)session
+            endedAtPoint: (NSPoint)screenPoint
+               operation: (NSDragOperation)operation
+{
+  if ([_dataSource respondsToSelector:
+    @selector(tableView:draggingSession:endedAtPoint:operation:)])
+    {
+      [_dataSource tableView: self
+             draggingSession: session
+                endedAtPoint: screenPoint
+                   operation: operation];
+    }
+}
+
 - (NSDragOperation) draggingEntered: (id <NSDraggingInfo>) sender
 {
   currentDropRow = -1;
@@ -7409,12 +7443,38 @@ For a more detailed explanation, -setSortDescriptors:. */
   return [_dataSource respondsToSelector:
 			@selector(tableView:writeRows:toPasteboard:)]
       || [_dataSource respondsToSelector:
-	   @selector(tableView:writeRowsWithIndexes:toPasteboard:)];
+	   @selector(tableView:writeRowsWithIndexes:toPasteboard:)]
+      || [_dataSource respondsToSelector:
+	   @selector(tableView:pasteboardWriterForRow:)];
 }
 
 - (BOOL) _writeRows: (NSIndexSet *)rows
        toPasteboard: (NSPasteboard *)pboard
 {
+  if ([_dataSource respondsToSelector:
+    @selector(tableView:pasteboardWriterForRow:)])
+    {
+      NSMutableArray *writers = [NSMutableArray array];
+      NSUInteger row;
+
+      for (row = [rows firstIndex]; row != NSNotFound;
+        row = [rows indexGreaterThanIndex: row])
+        {
+          id writer = [_dataSource tableView: self
+                      pasteboardWriterForRow: row];
+
+          if (writer != nil)
+            {
+              [writers addObject: writer];
+            }
+        }
+      if ([writers count] == 0)
+        {
+          return NO;
+        }
+      [pboard clearContents];
+      return [pboard writeObjects: writers];
+    }
   if ([_dataSource respondsToSelector:
 		     @selector(tableView:writeRowsWithIndexes:toPasteboard:)] == YES)
     {
@@ -7631,6 +7691,27 @@ GSRowIndexAfterMove(NSInteger row, NSInteger oldIndex, NSInteger newIndex)
     }
 
   return view;
+}
+
+- (void) enumerateAvailableRowViewsUsingBlock:
+  (GSTableRowViewEnumerationBlock)block
+{
+  NSArray *rows;
+
+  if (block == NULL || _rowViews == nil)
+    {
+      return;
+    }
+  rows = [[_rowViews allKeys] sortedArrayUsingSelector: @selector(compare:)];
+  for (NSNumber *row in rows)
+    {
+      NSTableRowView *rowView = [_rowViews objectForKey: row];
+
+      if (rowView != nil)
+        {
+          CALL_BLOCK(block, rowView, [row integerValue]);
+        }
+    }
 }
 
 - (NSTableRowView *) rowViewAtRow: (NSInteger)row makeIfNecessary: (BOOL)flag

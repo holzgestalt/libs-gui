@@ -56,6 +56,7 @@
 #import "AppKit/NSImage.h"
 #import "AppKit/NSKeyValueBinding.h"
 #import "AppKit/NSOutlineView.h"
+#import "AppKit/NSPasteboard.h"
 #import "AppKit/NSTableCellView.h"
 #import "AppKit/NSTableRowView.h"
 #import "AppKit/NSScroller.h"
@@ -744,6 +745,58 @@ GSContentObjectOfItem(id item)
 {
   [self _updateItemsAtIndexes: indexes inParent: parent inserting: NO
                  withAnimation: animationOptions];
+}
+
+- (void) moveItemAtIndex: (NSInteger)fromIndex
+                inParent: (id)oldParent
+                 toIndex: (NSInteger)toIndex
+                inParent: (id)newParent
+{
+  /* The item leaves its old parent, then joins its new one, so toIndex is
+     where it is among its new siblings. */
+  [self beginUpdates];
+  [self removeItemsAtIndexes: [NSIndexSet indexSetWithIndex: fromIndex]
+                    inParent: oldParent
+               withAnimation: NSTableViewAnimationEffectNone];
+  [self insertItemsAtIndexes: [NSIndexSet indexSetWithIndex: toIndex]
+                    inParent: newParent
+               withAnimation: NSTableViewAnimationEffectNone];
+  [self endUpdates];
+}
+
+- (void) draggingSession: (NSDraggingSession *)session
+        willBeginAtPoint: (NSPoint)screenPoint
+{
+  if ([_dataSource respondsToSelector:
+    @selector(outlineView:draggingSession:willBeginAtPoint:forItems:)])
+    {
+      NSMutableArray *items = [NSMutableArray array];
+      NSUInteger row;
+
+      for (row = [_selectedRows firstIndex]; row != NSNotFound;
+        row = [_selectedRows indexGreaterThanIndex: row])
+        {
+          [items addObject: [self itemAtRow: row]];
+        }
+      [_dataSource outlineView: self
+               draggingSession: session
+              willBeginAtPoint: screenPoint
+                      forItems: items];
+    }
+}
+
+- (void) draggingSession: (NSDraggingSession *)session
+            endedAtPoint: (NSPoint)screenPoint
+               operation: (NSDragOperation)operation
+{
+  if ([_dataSource respondsToSelector:
+    @selector(outlineView:draggingSession:endedAtPoint:operation:)])
+    {
+      [_dataSource outlineView: self
+               draggingSession: session
+                  endedAtPoint: screenPoint
+                     operation: operation];
+    }
 }
 
 - (void) _updateItemsAtIndexes: (NSIndexSet *)indexes
@@ -2234,6 +2287,28 @@ Also returns the child index relative to this parent. */
     }
 
   if ([_dataSource respondsToSelector:
+    @selector(outlineView:pasteboardWriterForItem:)])
+    {
+      NSMutableArray *writers = [NSMutableArray arrayWithCapacity: count];
+
+      for (id item in itemArray)
+        {
+          id writer = [_dataSource outlineView: self
+                       pasteboardWriterForItem: item];
+
+          if (writer != nil)
+            {
+              [writers addObject: writer];
+            }
+        }
+      if ([writers count] == 0)
+        {
+          return NO;
+        }
+      [pboard clearContents];
+      return [pboard writeObjects: writers];
+    }
+  if ([_dataSource respondsToSelector:
 		     @selector(outlineView:writeItems:toPasteboard:)] == YES)
     {
       return [_dataSource outlineView: self
@@ -2246,7 +2321,9 @@ Also returns the child index relative to this parent. */
 - (BOOL) _isDraggingSource
 {
   return [_dataSource respondsToSelector:
-			@selector(outlineView:writeItems:toPasteboard:)];
+			@selector(outlineView:writeItems:toPasteboard:)]
+    || [_dataSource respondsToSelector:
+      @selector(outlineView:pasteboardWriterForItem:)];
 }
 
 - (id) _objectValueForTableColumn: (NSTableColumn *)tb

@@ -90,6 +90,12 @@ APPKIT_EXPORT_CLASS
 - (void) removeItemsAtIndexes: (NSIndexSet *)indexes
                      inParent: (id)parent
                 withAnimation: (NSTableViewAnimationOptions)animationOptions;
+/** Notes that the data source moved the child at fromIndex of oldParent
+ * to toIndex of newParent. */
+- (void) moveItemAtIndex: (NSInteger)fromIndex
+                inParent: (id)oldParent
+                 toIndex: (NSInteger)toIndex
+                inParent: (id)newParent;
 #endif
 - (NSInteger) rowForItem: (id)item;
 - (void) setAutoresizesOutlineColumn: (BOOL)resize;
@@ -188,6 +194,23 @@ APPKIT_EXPORT_CLASS
 - (NSArray *) outlineView: (NSOutlineView *)outlineView
 namesOfPromisedFilesDroppedAtDestination: (NSURL *)dropDestination
           forDraggedItems: (NSArray *)items;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/** The object to write to the drag pasteboard for item: items dragged
+ * from the outline view are written with -[NSPasteboard writeObjects:].
+ * The outline view asks for it in place of -outlineView:writeItems:
+ * toPasteboard: when the data source has both. */
+- (id<NSPasteboardWriting>) outlineView: (NSOutlineView *)outlineView
+                pasteboardWriterForItem: (id)item;
+- (void) outlineView: (NSOutlineView *)outlineView
+     draggingSession: (NSDraggingSession *)session
+    willBeginAtPoint: (NSPoint)screenPoint
+            forItems: (NSArray *)draggedItems;
+- (void) outlineView: (NSOutlineView *)outlineView
+     draggingSession: (NSDraggingSession *)session
+        endedAtPoint: (NSPoint)screenPoint
+           operation: (NSDragOperation)operation;
 #endif
 @end
 

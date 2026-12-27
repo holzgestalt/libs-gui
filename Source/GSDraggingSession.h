@@ -8,12 +8,17 @@
 
 #import "AppKit/NSDraggingSession.h"
 
-@class NSEvent;
+@class NSEvent, NSImage;
 
 @interface NSDraggingSession (GSPrivate)
 - (id) _initWithItems: (NSArray *)items
                  view: (NSView *)view
                source: (id)source;
-/** Runs the drag. */
+/** Writes the items to the drag pasteboard and runs the drag. */
 - (void) _beginWithEvent: (NSEvent *)event;
+/** Runs the drag of what the drag pasteboard has, showing image at origin
+ * in the view. */
+- (void) _dragImage: (NSImage *)image
+                 at: (NSPoint)origin
+              event: (NSEvent *)event;
 @end

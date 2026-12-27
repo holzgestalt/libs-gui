@@ -44,6 +44,8 @@
 @class NSText;
 @class NSImage;
 @class NSURL;
+@class NSDraggingSession;
+@protocol NSPasteboardWriting;
 @class NSNib;
 @class NSString;
 
@@ -129,6 +131,9 @@ typedef enum _NSTableViewDraggingDestinationFeedbackStyle
 #endif
 
 APPKIT_EXPORT_CLASS
+DEFINE_BLOCK_TYPE(GSTableRowViewEnumerationBlock, void, NSTableRowView *,
+                  NSInteger);
+
 @interface NSTableView : NSControl <NSUserInterfaceValidations>
 {
   /*
@@ -451,6 +456,18 @@ APPKIT_EXPORT_CLASS
                                forLocal: (BOOL)isLocal;
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/* The table view is the source of the drags of its rows.  It tells its
+   data source when they begin and end. */
+- (NSDragOperation) draggingSession: (NSDraggingSession *)session
+  sourceOperationMaskForDraggingContext: (NSDraggingContext)context;
+- (void) draggingSession: (NSDraggingSession *)session
+        willBeginAtPoint: (NSPoint)screenPoint;
+- (void) draggingSession: (NSDraggingSession *)session
+            endedAtPoint: (NSPoint)screenPoint
+               operation: (NSDragOperation)operation;
+#endif
+
 /* sorting */
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
 - (void) setSortDescriptors: (NSArray *)array;
@@ -471,6 +488,10 @@ APPKIT_EXPORT_CLASS
 - (NSInteger) rowForView: (NSView*)view;
 - (NSView *) makeViewWithIdentifier: (NSUserInterfaceItemIdentifier)identifier owner: (id)owner;
 - (NSTableRowView *) rowViewAtRow: (NSInteger)row makeIfNecessary: (BOOL)flag;
+/** Calls block with each row view the table view has, and its row, in
+ * the order of the rows. */
+- (void) enumerateAvailableRowViewsUsingBlock:
+  (GSTableRowViewEnumerationBlock)block;
 - (NSView *) viewAtColumn: (NSInteger)column row: (NSInteger)row makeIfNecessary: (BOOL)flag;
 #endif
 
@@ -537,6 +558,23 @@ writeRowsWithIndexes: (NSIndexSet*)rows
 - (NSArray *) tableView: (NSTableView *)aTableView
 namesOfPromisedFilesDroppedAtDestination: (NSURL *)dropDestination
 forDraggedRowsWithIndexes: (NSIndexSet *)indexSet;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/** The object to write to the drag pasteboard for row: rows dragged from
+ * the table view are written with -[NSPasteboard writeObjects:].  The
+ * table view asks for it in place of -tableView:writeRowsWithIndexes:
+ * toPasteboard: when the data source has both. */
+- (id<NSPasteboardWriting>) tableView: (NSTableView *)tableView
+               pasteboardWriterForRow: (NSInteger)row;
+- (void) tableView: (NSTableView *)tableView
+   draggingSession: (NSDraggingSession *)session
+  willBeginAtPoint: (NSPoint)screenPoint
+     forRowIndexes: (NSIndexSet *)rowIndexes;
+- (void) tableView: (NSTableView *)tableView
+   draggingSession: (NSDraggingSession *)session
+      endedAtPoint: (NSPoint)screenPoint
+         operation: (NSDragOperation)operation;
 #endif
 @end
 

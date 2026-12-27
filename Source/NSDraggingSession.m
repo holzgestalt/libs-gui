@@ -220,7 +220,13 @@ static NSInteger sequenceNumber = 0;
   [_pasteboard clearContents];
   [_pasteboard writeObjects: objects];
   image = [self _imageWithOrigin: &origin];
+  [self _dragImage: image at: origin event: event];
+}
 
+- (void) _dragImage: (NSImage *)image
+                 at: (NSPoint)origin
+              event: (NSEvent *)event
+{
   RETAIN(self);
   [_view dragImage: image
                 at: origin
