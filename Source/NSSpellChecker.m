@@ -38,6 +38,7 @@
 #import <Foundation/NSDistantObject.h>
 #import <Foundation/NSEnumerator.h>
 #import <Foundation/NSException.h>
+#import <Foundation/NSLocale.h>
 #import <Foundation/NSNotification.h>
 #import <Foundation/NSProxy.h>
 #import <Foundation/NSSet.h>
@@ -60,6 +61,7 @@
 #import "AppKit/NSWindow.h"
 #import "GSGuiPrivate.h"
 #import "GNUstepBase/NSDebug+GNUstepBase.h"
+#import "GNUstepBase/GSLocale.h"
 #import "GNUstepGUI/GSServicesManager.h"
 
 // prototype for function to create name for server
@@ -244,6 +246,57 @@ static int __documentTag = 0;
     }
 
   return proxy;
+}
+
+/* The spell servers name their languages as GNUstep does, such as
+ * AmericanEnglish.  The public methods take and give locale identifiers,
+ * such as en_US, as on macOS.
+ */
+static NSString *
+localeIdentifierForLanguage(NSString *language)
+{
+  NSString *identifier;
+
+  if (language == nil)
+    {
+      return nil;
+    }
+  identifier = [NSLocale canonicalLocaleIdentifierFromString: language];
+  return identifier != nil ? identifier : language;
+}
+
+- (NSArray *) _serverLanguages
+{
+  NSArray *languages = [[NSApp _listener] _languagesForPopUpButton];
+
+  return languages != nil ? languages : [NSArray array];
+}
+
+/* The spell servers' name of a language given by its locale identifier,
+ * or by its GNUstep name.
+ */
+- (NSString *) _serverLanguageFor: (NSString *)language
+{
+  NSString *identifier;
+  NSEnumerator *e;
+  NSString *serverLanguage;
+
+  if (language == nil
+    || [[self _serverLanguages] containsObject: language])
+    {
+      return language;
+    }
+  identifier = localeIdentifierForLanguage(language);
+  e = [[self _serverLanguages] objectEnumerator];
+  while ((serverLanguage = [e nextObject]) != nil)
+    {
+      if ([localeIdentifierForLanguage(serverLanguage) isEqualToString: identifier])
+	{
+	  return serverLanguage;
+	}
+    }
+  serverLanguage = GSLanguageFromLocale(identifier);
+  return serverLanguage != nil ? serverLanguage : language;
 }
 
 - (id)_serverProxy
@@ -484,19 +537,31 @@ static int __documentTag = 0;
 //
 - (NSString *)language
 {
-  return _language;
+  return localeIdentifierForLanguage(_language);
 }
 
 - (NSArray *)availableLanguages
 {
-  NSArray *languages = [[NSApp _listener] _languagesForPopUpButton];
+  NSArray *languages = [self _serverLanguages];
+  NSMutableArray *identifiers = [NSMutableArray arrayWithCapacity: [languages count]];
+  NSEnumerator *e = [languages objectEnumerator];
+  NSString *language;
 
-  return languages != nil ? languages : [NSArray array];
+  while ((language = [e nextObject]) != nil)
+    {
+      NSString *identifier = localeIdentifierForLanguage(language);
+
+      if (![identifiers containsObject: identifier])
+	{
+	  [identifiers addObject: identifier];
+	}
+    }
+  return identifiers;
 }
 
 - (NSArray *)userPreferredLanguages
 {
-  return _language != nil ? [NSArray arrayWithObject: _language]
+  return _language != nil ? [NSArray arrayWithObject: [self language]]
     : [NSArray array];
 }
 
@@ -571,7 +636,7 @@ static BOOL automaticallyIdentifiesLanguages = NO;
   NS_DURING
     {
       NSArray *guesses = [[self _serverProxy] _suggestGuessesForWord: word
-        inLanguage: language != nil ? language : _language];
+        inLanguage: language != nil ? [self _serverLanguageFor: language] : _language];
 
       NS_VALUERETURN(guesses, NSArray *);
     }
@@ -583,19 +648,35 @@ static BOOL automaticallyIdentifiesLanguages = NO;
   return nil;
 }
 
+/** Sets the language, given by its locale identifier (or its GNUstep
+ * name), and returns whether a spell server has it.
+ */
 - (BOOL)setLanguage:(NSString *)aLanguage
 {
+  NSString *language = [self _serverLanguageFor: aLanguage];
   int index = 0;
-  BOOL result = NO;
 
-  index = [_dictionaryPulldown indexOfItemWithTitle: aLanguage];
+  if (language == nil || ![[self _serverLanguages] containsObject: language])
+    {
+      return NO;
+    }
+  index = [_dictionaryPulldown indexOfItemWithTitle: language];
   if (index != -1)
     {
       [_dictionaryPulldown selectItemAtIndex: index];
-      result = YES;
+      [self _switchDictionary: _dictionaryPulldown];
     }
+  else if (![language isEqualToString: _language])
+    {
+      id<NSSpellServerPrivateProtocol> proxy = [self _startServerForLanguage: language];
 
-  return result;
+      if (proxy != nil)
+	{
+	  ASSIGN(_language, language);
+	  ASSIGN(_serverProxy, (id)proxy);
+	}
+    }
+  return [language isEqualToString: _language];
 }
 
 //
