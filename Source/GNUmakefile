@@ -53,6 +53,7 @@ NSAccessibility.m \
 NSAccessibilityCustomAction.m \
 NSAccessibilityCustomRotor.m \
 NSAccessibilityElement.m \
+NSAccessibilityProperties.m \
 NSActionCell.m \
 NSAffineTransform.m \
 NSAlert.m \

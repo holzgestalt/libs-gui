@@ -49,6 +49,15 @@
 #define _NSAccessibilityProtocols_h_GNUSTEP_GUI_INCLUDE
 
 #import <Foundation/NSObject.h>
+#import <Foundation/NSGeometry.h>
+#import <Foundation/NSRange.h>
+#import <AppKit/NSAccessibilityConstants.h>
+
+@class NSArray;
+@class NSAttributedString;
+@class NSData;
+@class NSString;
+@class NSURL;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
 
@@ -131,6 +140,163 @@ extern "C" {
 @end
 
 @protocol NSAccessibility <NSObject>
+#if GS_PROTOCOLS_HAVE_OPTIONAL
+@optional
+#endif
+/** Whether assistive applications see the receiver. */
+@property (assign, getter=isAccessibilityElement) BOOL accessibilityElement;
+
+@property (assign) NSRect accessibilityFrame;
+@property (assign, getter=isAccessibilityFocused) BOOL accessibilityFocused;
+@property (assign) NSPoint accessibilityActivationPoint;
+@property (retain) id accessibilityTopLevelUIElement;
+@property (retain) NSURL *accessibilityURL;
+@property (retain) id accessibilityValue;
+@property (copy) NSString *accessibilityValueDescription;
+@property (copy) NSArray *accessibilityVisibleChildren;
+@property (copy) NSAccessibilitySubrole accessibilitySubrole;
+@property (copy) NSString *accessibilityTitle;
+@property (retain) id accessibilityTitleUIElement;
+@property (copy) NSArray *accessibilityNextContents;
+@property (assign) NSAccessibilityOrientation accessibilityOrientation;
+@property (retain) id accessibilityOverflowButton;
+@property (retain) id accessibilityParent;
+@property (copy) NSString *accessibilityPlaceholderValue;
+@property (copy) NSArray *accessibilityPreviousContents;
+@property (copy) NSAccessibilityRole accessibilityRole;
+@property (copy) NSString *accessibilityRoleDescription;
+@property (retain) id accessibilitySearchButton;
+@property (retain) id accessibilitySearchMenu;
+@property (assign, getter=isAccessibilitySelected) BOOL accessibilitySelected;
+@property (copy) NSArray *accessibilitySelectedChildren;
+@property (copy) NSArray *accessibilityServesAsTitleForUIElements;
+@property (retain) id accessibilityShownMenu;
+@property (retain) id accessibilityMinValue;
+@property (retain) id accessibilityMaxValue;
+@property (copy) NSArray *accessibilityLinkedUIElements;
+@property (retain) id accessibilityWindow;
+@property (copy) NSString *accessibilityIdentifier;
+@property (copy) NSString *accessibilityHelp;
+@property (copy) NSString *accessibilityFilename;
+@property (assign, getter=isAccessibilityExpanded) BOOL accessibilityExpanded;
+@property (assign, getter=isAccessibilityEdited) BOOL accessibilityEdited;
+@property (assign, getter=isAccessibilityEnabled) BOOL accessibilityEnabled;
+@property (copy) NSArray *accessibilityChildren;
+@property (copy) NSArray *accessibilityChildrenInNavigationOrder;
+@property (retain) id accessibilityClearButton;
+@property (retain) id accessibilityCancelButton;
+@property (assign, getter=isAccessibilityProtectedContent) BOOL accessibilityProtectedContent;
+@property (copy) NSArray *accessibilityContents;
+@property (copy) NSString *accessibilityLabel;
+@property (assign, getter=isAccessibilityAlternateUIVisible) BOOL accessibilityAlternateUIVisible;
+@property (copy) NSArray *accessibilitySharedFocusElements;
+@property (assign, getter=isAccessibilityRequired) BOOL accessibilityRequired;
+@property (copy) NSArray *accessibilityCustomRotors;
+@property (copy) NSArray *accessibilityCustomActions;
+@property (retain) id accessibilityApplicationFocusedUIElement;
+@property (retain) id accessibilityMainWindow;
+@property (assign, getter=isAccessibilityHidden) BOOL accessibilityHidden;
+@property (assign, getter=isAccessibilityFrontmost) BOOL accessibilityFrontmost;
+@property (retain) id accessibilityFocusedWindow;
+@property (copy) NSArray *accessibilityWindows;
+@property (retain) id accessibilityExtrasMenuBar;
+@property (retain) id accessibilityMenuBar;
+@property (copy) NSArray *accessibilityColumnTitles;
+@property (assign, getter=isAccessibilityOrderedByRow) BOOL accessibilityOrderedByRow;
+@property (assign) NSAccessibilityUnits accessibilityHorizontalUnits;
+@property (assign) NSAccessibilityUnits accessibilityVerticalUnits;
+@property (copy) NSString *accessibilityHorizontalUnitDescription;
+@property (copy) NSString *accessibilityVerticalUnitDescription;
+@property (copy) NSArray *accessibilityHandles;
+@property (retain) id accessibilityWarningValue;
+@property (retain) id accessibilityCriticalValue;
+@property (assign, getter=isAccessibilityDisclosed) BOOL accessibilityDisclosed;
+@property (retain) id accessibilityDisclosedByRow;
+@property (retain) id accessibilityDisclosedRows;
+@property (assign) NSInteger accessibilityDisclosureLevel;
+@property (copy) NSArray *accessibilityMarkerUIElements;
+@property (retain) id accessibilityMarkerValues;
+@property (retain) id accessibilityMarkerGroupUIElement;
+@property (assign) NSAccessibilityUnits accessibilityUnits;
+@property (copy) NSString *accessibilityUnitDescription;
+@property (assign) NSAccessibilityRulerMarkerType accessibilityRulerMarkerType;
+@property (copy) NSString *accessibilityMarkerTypeDescription;
+@property (retain) id accessibilityHorizontalScrollBar;
+@property (retain) id accessibilityVerticalScrollBar;
+@property (copy) NSArray *accessibilityAllowedValues;
+@property (copy) NSArray *accessibilityLabelUIElements;
+@property (assign) float accessibilityLabelValue;
+@property (copy) NSArray *accessibilitySplitters;
+@property (retain) id accessibilityDecrementButton;
+@property (retain) id accessibilityIncrementButton;
+@property (copy) NSArray *accessibilityTabs;
+@property (retain) id accessibilityHeader;
+@property (assign) NSInteger accessibilityColumnCount;
+@property (assign) NSInteger accessibilityRowCount;
+@property (assign) NSInteger accessibilityIndex;
+@property (copy) NSArray *accessibilityColumns;
+@property (copy) NSArray *accessibilityRows;
+@property (copy) NSArray *accessibilityVisibleRows;
+@property (copy) NSArray *accessibilitySelectedRows;
+@property (copy) NSArray *accessibilityVisibleColumns;
+@property (copy) NSArray *accessibilitySelectedColumns;
+@property (assign) NSAccessibilitySortDirection accessibilitySortDirection;
+@property (copy) NSArray *accessibilityRowHeaderUIElements;
+@property (copy) NSArray *accessibilitySelectedCells;
+@property (copy) NSArray *accessibilityVisibleCells;
+@property (copy) NSArray *accessibilityColumnHeaderUIElements;
+@property (assign) NSRange accessibilityRowIndexRange;
+@property (assign) NSRange accessibilityColumnIndexRange;
+@property (assign) NSInteger accessibilityInsertionPointLineNumber;
+@property (copy) NSArray *accessibilitySharedTextUIElements;
+@property (assign) NSRange accessibilitySharedCharacterRange;
+@property (assign) NSRange accessibilityVisibleCharacterRange;
+@property (assign) NSInteger accessibilityNumberOfCharacters;
+@property (copy) NSString *accessibilitySelectedText;
+@property (assign) NSRange accessibilitySelectedTextRange;
+@property (copy) NSArray *accessibilitySelectedTextRanges;
+@property (retain) id accessibilityToolbarButton;
+@property (assign, getter=isAccessibilityModal) BOOL accessibilityModal;
+@property (retain) id accessibilityProxy;
+@property (assign, getter=isAccessibilityMain) BOOL accessibilityMain;
+@property (retain) id accessibilityFullScreenButton;
+@property (retain) id accessibilityGrowArea;
+@property (copy) NSString *accessibilityDocument;
+@property (retain) id accessibilityDefaultButton;
+@property (retain) id accessibilityCloseButton;
+@property (retain) id accessibilityZoomButton;
+@property (retain) id accessibilityMinimizeButton;
+@property (assign, getter=isAccessibilityMinimized) BOOL accessibilityMinimized;
+
+/* Actions.  Each returns whether it was performed. */
+- (BOOL) accessibilityPerformCancel;
+- (BOOL) accessibilityPerformConfirm;
+- (BOOL) accessibilityPerformDecrement;
+- (BOOL) accessibilityPerformDelete;
+- (BOOL) accessibilityPerformIncrement;
+- (BOOL) accessibilityPerformPick;
+- (BOOL) accessibilityPerformPress;
+- (BOOL) accessibilityPerformRaise;
+- (BOOL) accessibilityPerformShowAlternateUI;
+- (BOOL) accessibilityPerformShowDefaultUI;
+- (BOOL) accessibilityPerformShowMenu;
+- (BOOL) isAccessibilitySelectorAllowed: (SEL)selector;
+
+/* Parameterized attributes. */
+- (id) accessibilityCellForColumn: (NSInteger)column row: (NSInteger)row;
+- (NSInteger) accessibilityLineForIndex: (NSInteger)index;
+- (NSRange) accessibilityRangeForLine: (NSInteger)line;
+- (NSString *) accessibilityStringForRange: (NSRange)range;
+- (NSRange) accessibilityRangeForPosition: (NSPoint)point;
+- (NSRange) accessibilityRangeForIndex: (NSInteger)index;
+- (NSRect) accessibilityFrameForRange: (NSRange)range;
+- (NSData *) accessibilityRTFForRange: (NSRange)range;
+- (NSRange) accessibilityStyleRangeForIndex: (NSInteger)index;
+- (NSAttributedString *) accessibilityAttributedStringForRange: (NSRange)range;
+- (NSPoint) accessibilityLayoutPointForScreenPoint: (NSPoint)point;
+- (NSSize) accessibilityLayoutSizeForScreenSize: (NSSize)size;
+- (NSPoint) accessibilityScreenPointForLayoutPoint: (NSPoint)point;
+- (NSSize) accessibilityScreenSizeForLayoutSize: (NSSize)size;
 @end
 
 #if	defined(__cplusplus)

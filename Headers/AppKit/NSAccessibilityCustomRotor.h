@@ -83,7 +83,14 @@ typedef NSInteger NSAccessibilityCustomRotorType;
 // Rotor...
 APPKIT_EXPORT_CLASS
 @interface NSAccessibilityCustomRotor : NSObject
-  
+{
+@private
+  NSAccessibilityCustomRotorType _type;
+  NSString *_label;
+  id _itemSearchDelegate;
+  id _itemLoadingDelegate;
+}
+
 - (instancetype) initWithLabel: (NSString *)label
                    itemSearchDelegate: (id<NSAccessibilityCustomRotorItemSearchDelegate>)delegate;
 
@@ -96,17 +103,26 @@ APPKIT_EXPORT_CLASS
 - (NSString *) label;
 - (void) setLabel: (NSString *)label;
 
+/** Not retained, as on macOS. */
 - (id<NSAccessibilityCustomRotorItemSearchDelegate>) itemSearchDelegate;
 - (void) setItemSearchDelegate: (id<NSAccessibilityCustomRotorItemSearchDelegate>) delegate;
 
+/** Not retained, as on macOS. */
 - (id<NSAccessibilityElementLoading>) itemLoadingDelegate;
 - (void) setItemLoadingDelegate: (id<NSAccessibilityElementLoading>) delegate;
-  
+
 @end
 
 // Results...
 APPKIT_EXPORT_CLASS
 @interface NSAccessibilityCustomRotorItemResult : NSObject
+{
+@private
+  id _targetElement;
+  id _itemLoadingToken;
+  NSRange _targetRange;
+  NSString *_customLabel;
+}
 
 - (instancetype)initWithTargetElement:(id<NSAccessibilityElement>)targetElement;
 
@@ -114,15 +130,38 @@ APPKIT_EXPORT_CLASS
                              customLabel: (NSString *)customLabel;
 
 - (id<NSAccessibilityElement>) targetElement;
-  
+
 - (id<NSAccessibilityLoadingToken>) itemLoadingToken;
 
+/** The range of the target element's text the result is; NSNotFound for
+ * none. */
 - (NSRange) targetRange;
+- (void) setTargetRange: (NSRange)range;
 
 - (NSString *) customLabel;
+- (void) setCustomLabel: (NSString *)label;
 
 @end
 
+// Search parameters...
+APPKIT_EXPORT_CLASS
+@interface NSAccessibilityCustomRotorSearchParameters : NSObject
+{
+@private
+  NSAccessibilityCustomRotorItemResult *_currentItem;
+  NSAccessibilityCustomRotorSearchDirection _searchDirection;
+  NSString *_filterString;
+}
+
+/** The item to search from; nil to start at the beginning or end. */
+- (NSAccessibilityCustomRotorItemResult *) currentItem;
+- (void) setCurrentItem: (NSAccessibilityCustomRotorItemResult *)item;
+- (NSAccessibilityCustomRotorSearchDirection) searchDirection;
+- (void) setSearchDirection: (NSAccessibilityCustomRotorSearchDirection)direction;
+- (NSString *) filterString;
+- (void) setFilterString: (NSString *)filter;
+
+@end
 
 // Protocol...
 @protocol NSAccessibilityCustomRotorItemSearchDelegate <NSObject>
