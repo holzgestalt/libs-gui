@@ -1689,6 +1689,13 @@ static NSSize _computeScale(NSSize fs, NSSize bs)
 
 - (void) _setFrameAndClearAutoresizingError: (NSRect)frameRect
 {
+  /* A layer-backed view may size its sublayers in -layout. A change to
+     its frame must reach that callback even in a frame-managed island
+     without constraints. Moving the view alone needs no such pass. */
+  if (!NSEqualSizes(_frame.size, frameRect.size) && [self wantsLayer])
+    {
+      [self setNeedsLayout: YES];
+    }
   GSInvalidateLayout();
   GSInvalidateNativeIsland(self, NO);
   _frame = frameRect;
