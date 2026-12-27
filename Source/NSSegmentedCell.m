@@ -266,6 +266,8 @@
         _width = [aDecoder decodeFloatForKey: @"NSSegmentItemWidth"];
       if ([aDecoder containsValueForKey: @"NSSegmentItemTag"])
 	_tag = [aDecoder decodeIntForKey: @"NSSegmentItemTag"];
+      /* The archive leaves out the default, NSImageScaleNone. */
+      _imageScaling = NSImageScaleNone;
       if ([aDecoder containsValueForKey: @"NSSegmentItemImageScaling"])
 	_imageScaling = [aDecoder decodeIntForKey: @"NSSegmentItemImageScaling"];
     }
