@@ -140,6 +140,29 @@ APPKIT_EXPORT_CLASS
  */
 - (NSURL*) URLForApplicationToOpenURL: (NSURL*)url;
 #endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
+/**
+ * Opens the URLs in the application at applicationURL, launching it if it
+ * isn't running: files with -application:openFile: and other URLs with
+ * -application:openURL:.  NSWorkspaceLaunchWithoutActivation in options
+ * opens files without the application's user interface.  The
+ * configuration is that of -launchApplicationAtURL:options:configuration:
+ * error:, used when the application is launched.  Returns the running
+ * application, or nil and the error when a URL couldn't be opened.
+ */
+- (NSRunningApplication *) openURLs: (NSArray *)urls
+               withApplicationAtURL: (NSURL *)applicationURL
+                            options: (NSWorkspaceLaunchOptions)options
+                      configuration: (NSDictionary *)configuration
+                              error: (NSError **)error;
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_12_0, GS_API_LATEST)
+/**
+ * Returns the applications that can open the URL: those registered for
+ * the file's extension or the URL's scheme, the one -openURL: uses first.
+ */
+- (NSArray *) URLsForApplicationsToOpenURL: (NSURL *)url;
+#endif
 - (BOOL) getFileSystemInfoForPath: (NSString*)fullPath
 		      isRemovable: (BOOL*)removableFlag
 		       isWritable: (BOOL*)writableFlag

@@ -625,9 +625,13 @@ static id GSLaunched(NSNotification *notification, BOOL active)
 {
   if ((self = [super init]) != nil)
     {
+      /* Without a task, it is an application that was running already. */
       ASSIGN(_task, task);
       ASSIGN(_bundleURL, url);
-      _executableURL = RETAIN([NSURL fileURLWithPath: [task launchPath]]);
+      if (task != nil)
+	{
+	  _executableURL = RETAIN([NSURL fileURLWithPath: [task launchPath]]);
+	}
       _launchDate = [NSDate new];
     }
   return self;
@@ -644,7 +648,7 @@ static id GSLaunched(NSNotification *notification, BOOL active)
 
 - (BOOL) isTerminated
 {
-  return [_task isRunning] == NO;
+  return _task != nil && [_task isRunning] == NO;
 }
 
 - (NSString *) bundleIdentifier
@@ -1227,6 +1231,146 @@ static NSDictionary		*urlPreferences = nil;
     }
   path = (appName != nil) ? [self fullPathForApplication: appName] : nil;
   return (path != nil) ? [NSURL fileURLWithPath: path] : nil;
+}
+
+- (NSArray *) URLsForApplicationsToOpenURL: (NSURL *)url
+{
+  NSMutableArray	*urls = [NSMutableArray array];
+  NSDictionary		*apps;
+  NSURL			*best;
+
+  if (url == nil)
+    {
+      return urls;
+    }
+  best = [self URLForApplicationToOpenURL: url];
+  if (best != nil)
+    {
+      [urls addObject: best];
+    }
+  if ([url isFileURL])
+    {
+      apps = [self infoForExtension: [[url path] pathExtension]];
+    }
+  else
+    {
+      apps = [self infoForScheme: [url scheme]];
+    }
+  for (NSString *appName in [[apps allKeys]
+    sortedArrayUsingSelector: @selector(compare:)])
+    {
+      NSString	*path = [self fullPathForApplication: appName];
+      NSURL	*appURL;
+
+      if (path == nil)
+	{
+	  continue;
+	}
+      appURL = [NSURL fileURLWithPath: path];
+      if (![urls containsObject: appURL])
+	{
+	  [urls addObject: appURL];
+	}
+    }
+  return urls;
+}
+
+- (NSRunningApplication *) openURLs: (NSArray *)urls
+               withApplicationAtURL: (NSURL *)applicationURL
+                            options: (NSWorkspaceLaunchOptions)options
+                      configuration: (NSDictionary *)configuration
+                              error: (NSError **)error
+{
+  NSString		*appPath = [applicationURL path];
+  NSRunningApplication	*running;
+  BOOL			activate;
+  id			app;
+
+  if (![applicationURL isFileURL] || appPath == nil
+    || ![[NSFileManager defaultManager] fileExistsAtPath: appPath])
+    {
+      if (error != NULL)
+	{
+	  *error = [NSError errorWithDomain: NSCocoaErrorDomain
+	    code: NSFileNoSuchFileError
+	    userInfo: [NSDictionary dictionaryWithObjectsAndKeys:
+	      applicationURL, NSURLErrorKey, nil]];
+	}
+      return nil;
+    }
+
+  /* The URLs are given to the running application, which is launched
+     first when it isn't running. */
+  app = [self _connectApplication: appPath];
+  if (app != nil)
+    {
+      running = AUTORELEASE([[GSLaunchedApplication alloc]
+	initWithTask: [_launched objectForKey: appPath]
+	   bundleURL: applicationURL]);
+    }
+  else
+    {
+      running = [self launchApplicationAtURL: applicationURL
+				     options: options
+			       configuration: configuration
+				       error: error];
+      if (running == nil)
+	{
+	  return nil;
+	}
+      app = [self _connectApplication: appPath];
+    }
+  if (app == nil)
+    {
+      if (error != NULL)
+	{
+	  *error = [NSError errorWithDomain: NSCocoaErrorDomain
+	    code: NSFileReadUnknownError
+	    userInfo: [NSDictionary dictionaryWithObjectsAndKeys:
+	      applicationURL, NSURLErrorKey,
+	      @"The application doesn't accept documents", NSLocalizedDescriptionKey,
+	      nil]];
+	}
+      return nil;
+    }
+
+  activate = (options & NSWorkspaceLaunchWithoutActivation) == 0;
+  for (NSURL *url in urls)
+    {
+      NS_DURING
+	{
+	  if ([url isFileURL] && activate)
+	    {
+	      [app application: NSApp openFile: [url path]];
+	    }
+	  else if ([url isFileURL])
+	    {
+	      [app application: NSApp openFileWithoutUI: [url path]];
+	    }
+	  else
+	    {
+	      [app application: NSApp openURL: url];
+	    }
+	}
+      NS_HANDLER
+	{
+	  if (error != NULL)
+	    {
+	      *error = [NSError errorWithDomain: NSCocoaErrorDomain
+		code: NSFileReadUnknownError
+		userInfo: [NSDictionary dictionaryWithObjectsAndKeys:
+		  url, NSURLErrorKey, [localException reason],
+		  NSLocalizedFailureReasonErrorKey, nil]];
+	    }
+	  NS_VALRETURN(nil);
+	}
+      NS_ENDHANDLER
+    }
+  if (activate)
+    {
+      [NSApp deactivate];
+    }
+  return running;
 }
 
 - (BOOL) openURL: (NSURL*)url
