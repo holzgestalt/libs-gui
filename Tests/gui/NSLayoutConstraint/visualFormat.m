@@ -86,6 +86,46 @@ main(int argc, const char **argv)
         "H:|[_panelView] pins the document view's leading edge to the clip view");
       [scroll addConstraints: panelConstraints];
 
+      /* Connections take predicate lists, with relations and priorities. */
+      NSView *d = addSubview(content);
+      NSView *e = addSubview(content);
+      NSArray *spacing = [NSLayoutConstraint
+        constraintsWithVisualFormat: @"H:|-(3@53)-[d]-(>=3@53)-[e]-(>=6,<=20)-|"
+                            options: 0
+                            metrics: nil
+                              views: NSDictionaryOfVariableBindings(d, e)];
+      PASS([spacing count] == 4, "each predicate of a connection is a constraint");
+      if ([spacing count] == 4)
+        {
+          NSLayoutConstraint *leadingD = [spacing objectAtIndex: 0];
+          NSLayoutConstraint *between = [spacing objectAtIndex: 1];
+          NSLayoutConstraint *trailingMin = [spacing objectAtIndex: 2];
+          NSLayoutConstraint *trailingMax = [spacing objectAtIndex: 3];
+
+          PASS([leadingD firstItem] == d && [leadingD secondItem] == content
+            && [leadingD relation] == NSLayoutRelationEqual
+            && [leadingD constant] == 3.0 && [leadingD priority] == 53,
+            "|-(3@53)-[d] spaces d from the superview with priority 53");
+          PASS([between firstItem] == e && [between secondItem] == d
+            && [between firstAttribute] == NSLayoutAttributeLeading
+            && [between secondAttribute] == NSLayoutAttributeTrailing
+            && [between relation] == NSLayoutRelationGreaterThanOrEqual
+            && [between constant] == 3.0 && [between priority] == 53,
+            "[d]-(>=3@53)-[e] spaces e at least 3 from d");
+          PASS([trailingMin relation] == NSLayoutRelationGreaterThanOrEqual
+            && [trailingMin constant] == 6.0
+            && [trailingMax relation] == NSLayoutRelationLessThanOrEqual
+            && [trailingMax constant] == 20.0
+            && [trailingMax priority] == NSLayoutPriorityRequired,
+            "[e]-(>=6,<=20)-| bounds the space to the superview both ways");
+        }
+      PASS_EXCEPTION([NSLayoutConstraint
+        constraintsWithVisualFormat: @"H:[d]-(>=3[e]"
+                            options: 0
+                            metrics: nil
+                              views: NSDictionaryOfVariableBindings(d, e)],
+        NSInvalidArgumentException, "an unclosed predicate list is refused");
+
       [w layoutIfNeeded];
 
       NSRect fa = [a frame];

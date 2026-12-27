@@ -35,6 +35,24 @@ typedef struct GSObjectOfPredicate GSObjectOfPredicate;
 NSInteger const GS_DEFAULT_VIEW_SPACING = 8;
 NSInteger const GS_DEFAULT_SUPERVIEW_SPACING = 20;
 
+/* A connection is an array of its predicates, each a dictionary with the
+ * relation, the constant and the priority (if any) of the spacing; nil
+ * stands for the standard spacing.
+ */
+static NSString * const GSSpacingRelation = @"relation";
+static NSString * const GSSpacingConstant = @"constant";
+static NSString * const GSSpacingPriority = @"priority";
+
+static NSDictionary *
+GSSpacingPredicate(NSLayoutRelation relation, NSNumber *constant,
+  NSNumber *priority)
+{
+  return [NSDictionary dictionaryWithObjectsAndKeys:
+    [NSNumber numberWithInteger: relation], GSSpacingRelation,
+    constant, GSSpacingConstant,
+    priority, GSSpacingPriority, nil];
+}
+
 @interface GSAutoLayoutVFLParser (PrivateMethods)
 
 - (void) parseOrientation;
@@ -49,18 +67,23 @@ NSInteger const GS_DEFAULT_SUPERVIEW_SPACING = 20;
 
 - (void) assertHasValidFormatLayoutOptions;
 
-- (void) addLeadingSuperviewConstraint:(NSNumber *)spacing;
-
-- (void) addViewSpacingConstraint:(NSNumber *)spacing
+- (void) addViewSpacingConstraint:(NSArray *)spacing
                      previousView:(NSView *)previousView;
 
-- (void) addLeadingSuperviewConstraint:(NSNumber *)spacing;
+- (void) addLeadingSuperviewConstraint:(NSArray *)spacing;
 
-- (void) addTrailingToSuperviewConstraint:(NSNumber *)spacing;
+- (void) addTrailingToSuperviewConstraint:(NSArray *)spacing;
 
-- (NSNumber *) parseLeadingSuperViewConnection;
+- (void) addSpacingConstraints:(NSArray *)spacing
+                      fromItem:(NSView *)firstItem
+                     attribute:(NSLayoutAttribute)firstAttribute
+                        toItem:(NSView *)secondItem
+                     attribute:(NSLayoutAttribute)secondAttribute
+                defaultSpacing:(CGFloat)defaultSpacing;
 
-- (NSNumber *) parseConnection;
+- (NSArray *) parseLeadingSuperViewConnection;
+
+- (NSArray *) parseConnection;
 
 - (NSNumber *) parseSimplePredicate;
 
@@ -126,7 +149,7 @@ NSInteger const GS_DEFAULT_SUPERVIEW_SPACING = 20;
     }
 
   [self parseOrientation];
-  NSNumber *spacingConstant = [self parseLeadingSuperViewConnection];
+  NSArray *spacingConstant = [self parseLeadingSuperViewConnection];
   NSView *previousView = nil;
 
   while (![_scanner isAtEnd])
@@ -269,11 +292,9 @@ NSInteger const GS_DEFAULT_SUPERVIEW_SPACING = 20;
   return NO;
 }
 
-- (void) addViewSpacingConstraint:(NSNumber *)spacing
+- (void) addViewSpacingConstraint:(NSArray *)spacing
                      previousView:(NSView *)previousView
 {
-  CGFloat viewSpacingConstant
-      = spacing ? [spacing doubleValue] : GS_DEFAULT_VIEW_SPACING;
   NSLayoutAttribute firstAttribute;
   NSLayoutAttribute secondAttribute;
   NSView *firstItem;
@@ -310,19 +331,49 @@ NSInteger const GS_DEFAULT_SUPERVIEW_SPACING = 20;
       secondItem = previousView;
     }
 
-  NSLayoutConstraint *viewSeparatorConstraint =
+  [self addSpacingConstraints: spacing
+                      fromItem: firstItem
+                     attribute: firstAttribute
+                        toItem: secondItem
+                     attribute: secondAttribute
+                defaultSpacing: GS_DEFAULT_VIEW_SPACING];
+}
+
+/* One constraint for each of the connection's predicates: firstItem's
+ * attribute relates to secondItem's plus the spacing.
+ */
+- (void) addSpacingConstraints:(NSArray *)spacing
+                      fromItem:(NSView *)firstItem
+                     attribute:(NSLayoutAttribute)firstAttribute
+                        toItem:(NSView *)secondItem
+                     attribute:(NSLayoutAttribute)secondAttribute
+                defaultSpacing:(CGFloat)defaultSpacing
+{
+  if (spacing == nil)
+    {
+      spacing = [NSArray arrayWithObject: GSSpacingPredicate(
+        NSLayoutRelationEqual, [NSNumber numberWithDouble: defaultSpacing], nil)];
+    }
+  FOR_IN(NSDictionary*, predicate, spacing)
+    NSLayoutConstraint *constraint =
       [NSLayoutConstraint constraintWithItem: firstItem
                                    attribute: firstAttribute
-                                   relatedBy: NSLayoutRelationEqual
+                                   relatedBy: [[predicate objectForKey: GSSpacingRelation] integerValue]
                                       toItem: secondItem
                                    attribute: secondAttribute
                                   multiplier: 1.0
-                                    constant: viewSpacingConstant];
+                                    constant: [[predicate objectForKey: GSSpacingConstant] doubleValue]];
+    NSNumber *priority = [predicate objectForKey: GSSpacingPriority];
 
-  [_constraints addObject: viewSeparatorConstraint];
+    if (priority != nil)
+      {
+        [constraint setPriority: [priority doubleValue]];
+      }
+    [_constraints addObject: constraint];
+  END_FOR_IN(spacing);
 }
 
-- (void) addLeadingSuperviewConstraint:(NSNumber *)spacing
+- (void) addLeadingSuperviewConstraint:(NSArray *)spacing
 {
   NSLayoutAttribute firstAttribute;
   NSView *firstItem;
@@ -356,24 +407,16 @@ NSInteger const GS_DEFAULT_SUPERVIEW_SPACING = 20;
       secondItem = _view.superview;
     }
 
-  CGFloat viewSpacingConstant
-      = spacing ? [spacing doubleValue] : GS_DEFAULT_SUPERVIEW_SPACING;
-
-  NSLayoutConstraint *leadingConstraintToSuperview =
-      [NSLayoutConstraint constraintWithItem: firstItem
-                                   attribute: firstAttribute
-                                   relatedBy: NSLayoutRelationEqual
-                                      toItem: secondItem
-                                   attribute: firstAttribute
-                                  multiplier: 1.0
-                                    constant: viewSpacingConstant];
-  [_constraints addObject: leadingConstraintToSuperview];
+  [self addSpacingConstraints: spacing
+                      fromItem: firstItem
+                     attribute: firstAttribute
+                        toItem: secondItem
+                     attribute: firstAttribute
+                defaultSpacing: GS_DEFAULT_SUPERVIEW_SPACING];
 }
 
-- (void) addTrailingToSuperviewConstraint:(NSNumber *)spacing
+- (void) addTrailingToSuperviewConstraint:(NSArray *)spacing
 {
-  CGFloat viewSpacingConstant
-      = spacing ? [spacing doubleValue] : GS_DEFAULT_SUPERVIEW_SPACING;
 
   NSLayoutFormatOptions directionOptions
       = _options & NSLayoutFormatDirectionMask;
@@ -406,18 +449,15 @@ NSInteger const GS_DEFAULT_SUPERVIEW_SPACING = 20;
       secondItem = _view;
     }
 
-  NSLayoutConstraint *trailingConstraintToSuperview =
-      [NSLayoutConstraint constraintWithItem: firstItem
-                                   attribute: attribute
-                                   relatedBy: NSLayoutRelationEqual
-                                      toItem: secondItem
-                                   attribute: attribute
-                                  multiplier: 1.0
-                                    constant: viewSpacingConstant];
-  [_constraints addObject: trailingConstraintToSuperview];
+  [self addSpacingConstraints: spacing
+                      fromItem: firstItem
+                     attribute: attribute
+                        toItem: secondItem
+                     attribute: attribute
+                defaultSpacing: GS_DEFAULT_SUPERVIEW_SPACING];
 }
 
-- (NSNumber *) parseLeadingSuperViewConnection
+- (NSArray *) parseLeadingSuperViewConnection
 {
   BOOL foundSuperview = [_scanner scanString: @"|" intoString: NULL];
   if (!foundSuperview)
@@ -428,12 +468,46 @@ NSInteger const GS_DEFAULT_SUPERVIEW_SPACING = 20;
   return [self parseConnection];
 }
 
-- (NSNumber *) parseConnection
+- (NSArray *) parseConnection
 {
   BOOL foundConnection = [_scanner scanString: @"-" intoString: NULL];
   if (!foundConnection)
     {
-      return [NSNumber numberWithDouble: 0];
+      return [NSArray arrayWithObject: GSSpacingPredicate(
+        NSLayoutRelationEqual, [NSNumber numberWithDouble: 0], nil)];
+    }
+
+  /* A predicate list, such as -(>=8@750)- */
+  if ([_scanner scanString: @"(" intoString: NULL])
+    {
+      NSMutableArray *predicates = [NSMutableArray array];
+
+      do
+        {
+          GSObjectOfPredicate predicate;
+
+          [self parseObjectOfPredicate: &predicate];
+          if (predicate.view != nil)
+            {
+              [self failParseWithMessage:
+                @"The predicate of a connection can't name a view"];
+            }
+          [predicates addObject: GSSpacingPredicate(predicate.relation,
+            [NSNumber numberWithDouble: predicate.constant],
+            predicate.priority)];
+        }
+      while ([_scanner scanString: @"," intoString: NULL]);
+
+      if (![_scanner scanString: @")" intoString: NULL])
+        {
+          [self failParseWithMessage:
+            @"A predicate list of a connection must end with ')'"];
+        }
+      if (![_scanner scanString: @"-" intoString: NULL])
+        {
+          [self failParseWithMessage: @"A connection must end with a '-'"];
+        }
+      return predicates;
     }
 
   NSNumber *simplePredicateValue = [self parseSimplePredicate];
@@ -448,7 +522,9 @@ NSInteger const GS_DEFAULT_SUPERVIEW_SPACING = 20;
       [self failParseWithMessage: @"Found invalid connection"];
     }
 
-  return simplePredicateValue;
+  return simplePredicateValue == nil ? nil
+    : [NSArray arrayWithObject: GSSpacingPredicate(NSLayoutRelationEqual,
+        simplePredicateValue, nil)];
 }
 
 - (NSNumber *) parseSimplePredicate
