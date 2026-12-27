@@ -3757,7 +3757,11 @@ in the main thread.
               [GSDisplayServer removeDragTypes: t fromWindow: _window];
             }
         }
-      [[self superview] setNeedsDisplay: YES];
+      /* Only the area the view covered needs redrawing, as in AppKit:
+         -setNeedsDisplay: of the superview is not sent, so a subclass
+         overriding it (a collection view updating all its items) is not
+         run once for each subview hidden. */
+      [_super_view setNeedsDisplayInRect: [self frame]];
     }
   else
     {
