@@ -59,6 +59,7 @@ APPKIT_EXPORT_CLASS
   NSText *_text_object;
   NSInteger _maximumNumberOfLines;
   BOOL _allowsDefaultTighteningForTruncation;
+  CGFloat _preferredMaxLayoutWidth;
 }
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
@@ -159,6 +160,19 @@ APPKIT_EXPORT_CLASS
  * GNUstep keeps the value but always truncates. */
 - (BOOL) allowsDefaultTighteningForTruncation;
 - (void) setAllowsDefaultTighteningForTruncation: (BOOL)flag;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_8, GS_API_LATEST)
+/** The widest a wrapping field wants to be: its intrinsic size wraps the
+ * text at this width.  0, the default, for no limit. */
+- (CGFloat) preferredMaxLayoutWidth;
+- (void) setPreferredMaxLayoutWidth: (CGFloat)width;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** The cell's single line mode. */
+- (BOOL) usesSingleLineMode;
+- (void) setUsesSingleLineMode: (BOOL)flag;
 #endif
 
 @end

@@ -1256,6 +1256,19 @@ APPKIT_EXPORT_CLASS
 - (NSEventPhase) momentumPhase;
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/** How far a scroll event scrolls: in lines for a scroll wheel, in points
+ * when -hasPreciseScrollingDeltas.  GNUstep's backends report wheel
+ * clicks, so these are -deltaX and -deltaY. */
+- (CGFloat) scrollingDeltaX;
+- (CGFloat) scrollingDeltaY;
+/** Whether the scrolling deltas are in points, as from a trackpad.  NO. */
+- (BOOL) hasPreciseScrollingDeltas;
+/** Whether the user swipes between pages by scrolling sideways.  GNUstep
+ * has no such setting: NO. */
++ (BOOL) isSwipeTrackingFromScrollEventsEnabled;
+#endif
+
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
 /**
  * Installs a handler that sees events before the application dispatches

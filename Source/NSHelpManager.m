@@ -35,6 +35,8 @@
 #import <Foundation/NSNotification.h>
 #import <Foundation/NSString.h>
 #import <Foundation/NSUserDefaults.h>
+#import <Foundation/NSURL.h>
+#import <Foundation/NSCharacterSet.h>
 #import "AppKit/NSAttributedString.h"
 #import "AppKit/NSApplication.h"
 #import "AppKit/NSWorkspace.h"
@@ -436,6 +438,111 @@ static NSCursor *helpCursor = nil;
     }
   else 
     return NO;
+}
+
+/* The folder of the help book named book, or of any book if book is nil. */
+static NSString *
+helpBookFolder(NSString *book)
+{
+  NSMutableArray *bundles = [NSMutableArray array];
+
+  [bundles addObject: [NSBundle mainBundle]];
+  [bundles addObjectsFromArray: [NSBundle allFrameworks]];
+  [bundles addObjectsFromArray: [NSBundle allBundles]];
+  for (NSBundle *bundle in bundles)
+    {
+      NSDictionary *info = [bundle infoDictionary];
+      NSString *name = [info objectForKey: @"CFBundleHelpBookName"];
+      NSString *folder = [info objectForKey: @"CFBundleHelpBookFolder"];
+      NSString *path;
+
+      if (folder == nil || (book != nil && ![book isEqual: name]))
+        {
+          continue;
+        }
+      path = [bundle pathForResource: folder ofType: nil];
+      if (path == nil)
+        {
+          path = [bundle pathForHelpResource: folder];
+        }
+      if (path != nil)
+        {
+          return path;
+        }
+    }
+  return nil;
+}
+
+/* Whether the HTML has anchor as an id or a name. */
+static BOOL
+pageHasAnchor(NSString *html, NSString *anchor)
+{
+  NSString *forms[] = { @"id=\"%@\"", @"name=\"%@\"",
+    @"id='%@'", @"name='%@'" };
+  unsigned i;
+
+  for (i = 0; i < sizeof(forms) / sizeof(forms[0]); i++)
+    {
+      NSString *attribute = [NSString stringWithFormat: forms[i], anchor];
+
+      if ([html rangeOfString: attribute].location != NSNotFound)
+        {
+          return YES;
+        }
+    }
+  return NO;
+}
+
+- (void) openHelpAnchor: (NSString *)anchor inBook: (NSString *)book
+{
+  NSString *folder = helpBookFolder(book);
+  NSFileManager *fm = [NSFileManager defaultManager];
+  NSDirectoryEnumerator *pages;
+  NSString *page;
+  NSURL *url = nil;
+
+  if (folder == nil)
+    {
+      [NSApp showHelp: self];
+      return;
+    }
+  pages = [fm enumeratorAtPath: folder];
+  while (anchor != nil && url == nil && (page = [pages nextObject]) != nil)
+    {
+      NSString *ext = [[page pathExtension] lowercaseString];
+      NSString *path;
+      NSString *html;
+
+      if (![ext isEqual: @"html"] && ![ext isEqual: @"htm"])
+        {
+          continue;
+        }
+      path = [folder stringByAppendingPathComponent: page];
+      html = [NSString stringWithContentsOfFile: path
+                                       encoding: NSUTF8StringEncoding
+                                          error: NULL];
+      if (html != nil && pageHasAnchor(html, anchor))
+        {
+          NSString *fragment = [anchor
+            stringByAddingPercentEncodingWithAllowedCharacters:
+              [NSCharacterSet URLFragmentAllowedCharacterSet]];
+
+          url = [NSURL URLWithString: [NSString stringWithFormat: @"%@#%@",
+            [[NSURL fileURLWithPath: path] absoluteString], fragment]];
+        }
+    }
+  if (url == nil)
+    {
+      NSString *index = [folder stringByAppendingPathComponent: @"index.html"];
+
+      if (![fm fileExistsAtPath: index])
+        {
+          [NSApp showHelp: self];
+          return;
+        }
+      url = [NSURL fileURLWithPath: index];
+    }
+  [[NSWorkspace sharedWorkspace] openURL: url];
 }
 
 @end

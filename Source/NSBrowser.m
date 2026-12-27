@@ -1501,6 +1501,16 @@ static NSDragOperation currentDragOperation = NSDragOperationNone;
   return browserColumn->_width;
 }
 
+- (CGFloat) defaultColumnWidth
+{
+  return [self minColumnWidth];
+}
+
+- (void) setDefaultColumnWidth: (CGFloat)columnWidth
+{
+  [self setMinColumnWidth: columnWidth];
+}
+
 - (void) setWidth: (CGFloat)columnWidth ofColumn: (NSInteger)columnIndex
 {
   NSBrowserColumn *browserColumn;

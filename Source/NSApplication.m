@@ -3504,6 +3504,23 @@ static NSMenu *helpMenu = nil;
   ASSIGN(helpMenu, menu);
 }
 
+- (BOOL) isFullKeyboardAccessEnabled
+{
+  return YES;
+}
+
+static BOOL automaticCustomizeTouchBarMenuItemEnabled = NO;
+
+- (BOOL) isAutomaticCustomizeTouchBarMenuItemEnabled
+{
+  return automaticCustomizeTouchBarMenuItemEnabled;
+}
+
+- (void) setAutomaticCustomizeTouchBarMenuItemEnabled: (BOOL)flag
+{
+  automaticCustomizeTouchBarMenuItemEnabled = flag;
+}
+
 /*
  * Managing the Service menu
  */

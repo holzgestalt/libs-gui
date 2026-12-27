@@ -893,6 +893,12 @@ PACKAGE_SCOPE
 #endif
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Whether the view fills a screen of its own.  GNUstep views don't enter
+ * full screen mode on their own, so NO; their windows can. */
+- (BOOL) isInFullScreenMode;
+#endif
+
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
 /** The text input context of a view that conforms to NSTextInputClient,
  * made when it is first asked for; nil for other views. */

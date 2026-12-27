@@ -1140,6 +1140,16 @@
   _bottomPadding = f;
 }
 
+- (NSGridRowAlignment) rowAlignment
+{
+  return _rowAlignment;
+}
+
+- (void) setRowAlignment: (NSGridRowAlignment)alignment
+{
+  _rowAlignment = alignment;
+}
+
 - (BOOL) isHidden
 {
   return _isHidden;

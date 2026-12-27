@@ -44,6 +44,7 @@
 #import "AppKit/NSEvent.h"
 #import "AppKit/NSGraphics.h"
 #import "AppKit/NSTextField.h"
+#import "AppKit/NSStringDrawing.h"
 #import "AppKit/NSTextFieldCell.h"
 #import "AppKit/NSWindow.h"
 #import "AppKit/NSKeyValueBinding.h"
@@ -72,7 +73,47 @@ static Class textFieldCellClass;
       size.height = MAX(size.height, placeholderSize.height);
       RELEASE(measurement);
     }
+  if (_preferredMaxLayoutWidth > 0 && size.width > _preferredMaxLayoutWidth
+    && [_cell wraps])
+    {
+      NSAttributedString *text = [_cell attributedStringValue];
+      NSSize textSize = [text size];
+      CGFloat insetWidth = size.width - textSize.width;
+      CGFloat insetHeight = size.height - textSize.height;
+      NSRect wrapped;
+
+      wrapped = [text boundingRectWithSize:
+        NSMakeSize(_preferredMaxLayoutWidth - insetWidth, 1e7)
+                                   options: NSStringDrawingUsesLineFragmentOrigin];
+      size.width = _preferredMaxLayoutWidth;
+      size.height = ceil(NSHeight(wrapped)) + insetHeight;
+    }
   return size;
+}
+
+- (CGFloat) preferredMaxLayoutWidth
+{
+  return _preferredMaxLayoutWidth;
+}
+
+- (void) setPreferredMaxLayoutWidth: (CGFloat)width
+{
+  if (width != _preferredMaxLayoutWidth)
+    {
+      _preferredMaxLayoutWidth = width;
+      [self invalidateIntrinsicContentSize];
+    }
+}
+
+- (BOOL) usesSingleLineMode
+{
+  return [_cell usesSingleLineMode];
+}
+
+- (void) setUsesSingleLineMode: (BOOL)flag
+{
+  [_cell setUsesSingleLineMode: flag];
+  [self invalidateIntrinsicContentSize];
 }
 //
 // Class methods

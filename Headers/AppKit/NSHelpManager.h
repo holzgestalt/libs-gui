@@ -81,6 +81,16 @@ typedef NSString *NSHelpManagerContextHelpKey;
 
 - (BOOL) showContextHelpForObject: (id)object locationHint: (NSPoint) point;
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_0, GS_API_LATEST)
+/** Opens the page of the help book that has anchor, as an id or a name in
+ * its HTML, at the anchor.  The book is a folder of HTML pages, named
+ * CFBundleHelpBookFolder in the Info.plist of a bundle whose
+ * CFBundleHelpBookName is book; any bundle's book if book is nil.  Without
+ * the anchor the book's index.html opens, and without a book, the
+ * application's help. */
+- (void) openHelpAnchor: (NSString *)anchor inBook: (NSString *)book;
+#endif
+
 @end
 
 // Notifications

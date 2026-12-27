@@ -410,6 +410,17 @@ APPKIT_EXPORT_CLASS
  * application didn't name one. */
 - (NSMenu *) helpMenu;
 - (void) setHelpMenu: (NSMenu *)menu;
+
+/** Whether the keyboard moves the focus to every control, not only to
+ * text fields and lists.  It does on GNUstep: YES. */
+- (BOOL) isFullKeyboardAccessEnabled;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_12_2, GS_API_LATEST)
+/** Whether the View menu gets an item to customize the Touch Bar.  GNUstep
+ * has no Touch Bar, so it keeps the value and adds no item. */
+- (BOOL) isAutomaticCustomizeTouchBarMenuItemEnabled;
+- (void) setAutomaticCustomizeTouchBarMenuItemEnabled: (BOOL)flag;
 #endif
 
 /*

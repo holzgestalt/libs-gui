@@ -141,6 +141,16 @@ enum
 	NSFontPanelAllModesMask = 0xffffffff
 };
 
+/** A responder that changes fonts when the font panel or the Font menu
+ * sends -changeFont:. */
+@protocol NSFontChanging <NSObject>
+#if GS_PROTOCOLS_HAVE_OPTIONAL
+@optional
+#endif
+- (void) changeFont: (id)sender;
+- (unsigned int) validModesForFontPanel: (NSFontPanel *)fontPanel;
+@end
+
 @interface NSObject (NSFontPanelValidation)
 
 - (unsigned int)validModesForFontPanel:(NSFontPanel *)fontPanel;

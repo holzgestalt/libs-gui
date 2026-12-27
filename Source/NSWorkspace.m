@@ -1976,6 +1976,11 @@ GSShowItemsWithFileManager(NSArray *fileURLs)
   return [self _iconForExtension: fileType];
 }
 
+- (BOOL) isVoiceOverEnabled
+{
+  return NO;
+}
+
 - (BOOL) isFilePackageAtPath: (NSString*)fullPath
 {
   NSFileManager	*mgr = [NSFileManager defaultManager];

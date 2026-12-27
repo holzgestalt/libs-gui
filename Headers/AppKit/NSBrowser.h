@@ -200,6 +200,12 @@ APPKIT_EXPORT_CLASS
 - (BOOL) separatesColumns;
 - (void) setMaxVisibleColumns: (NSInteger)columnCount;
 - (void) setMinColumnWidth: (CGFloat)columnWidth;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** How wide columns are.  GNUstep's browser divides its width between the
+ * columns, so this is the narrowest a column gets: -minColumnWidth. */
+- (CGFloat) defaultColumnWidth;
+- (void) setDefaultColumnWidth: (CGFloat)columnWidth;
+#endif
 - (void) setSeparatesColumns: (BOOL)flag;
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
 - (CGFloat) columnWidthForColumnContentWidth: (CGFloat)columnContentWidth;

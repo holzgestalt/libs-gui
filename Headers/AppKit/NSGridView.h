@@ -187,6 +187,7 @@ APPKIT_EXPORT_CLASS
   CGFloat _bottomPadding;
   CGFloat _topPadding;
   BOOL _isHidden;
+  NSGridRowAlignment _rowAlignment;
 }
   
 - (NSGridView *) gridView;
@@ -204,6 +205,10 @@ APPKIT_EXPORT_CLASS
 - (void) setBottomPadding: (CGFloat)f;
 
 - (BOOL) isHidden; 
+- (void) setHidden: (BOOL)flag;
+/** How the row's cells line up.  The grid view keeps the value. */
+- (NSGridRowAlignment) rowAlignment;
+- (void) setRowAlignment: (NSGridRowAlignment)alignment;
 - (void) mergeCellsInRange: (NSRange)range;
 
 @end

@@ -4779,6 +4779,11 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
   return session;
 }
 
+- (BOOL) isInFullScreenMode
+{
+  return NO;
+}
+
 static char GSViewInputContextKey;
 
 - (NSTextInputContext *) inputContext

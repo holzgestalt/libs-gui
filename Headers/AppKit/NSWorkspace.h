@@ -155,6 +155,11 @@ APPKIT_EXPORT_CLASS
 #if OS_API_VERSION(GS_API_MACOSX, GS_API_LATEST)
 - (BOOL) isFilePackageAtPath: (NSString*)fullPath;
 #endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_13, GS_API_LATEST)
+/** Whether macOS's VoiceOver screen reader is on: NO.  Screen readers on
+ * other systems read the accessibility tree without saying so. */
+- (BOOL) isVoiceOverEnabled;
+#endif
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
 - (BOOL) setIcon: (NSImage *)image
          forFile: (NSString *)fullPath

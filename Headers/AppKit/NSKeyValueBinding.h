@@ -73,8 +73,12 @@ typedef NSString *NSBindingOption;
 @end
 
 
-@interface NSObject (NSEditor)
-
+/** An object that edits values for bindings, such as a controller, and
+ * can be asked to finish or drop its edits. */
+@protocol NSEditor <NSObject>
+#if GS_PROTOCOLS_HAVE_OPTIONAL
+@optional
+#endif
 - (BOOL) commitEditing;
 - (void) discardEditing;
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
@@ -82,14 +86,21 @@ typedef NSString *NSBindingOption;
                  didCommitSelector: (SEL)didCommitSelector 
                        contextInfo: (void *)contextInfo;
 #endif
-
 @end
 
-@interface NSObject (NSEditorRegistration)
-
+/** An object that hears when editors begin and end editing. */
+@protocol NSEditorRegistration <NSObject>
+#if GS_PROTOCOLS_HAVE_OPTIONAL
+@optional
+#endif
 - (void) objectDidBeginEditing: (id)editor;
 - (void) objectDidEndEditing: (id)editor;
+@end
 
+@interface NSObject (NSEditor) <NSEditor>
+@end
+
+@interface NSObject (NSEditorRegistration) <NSEditorRegistration>
 @end
 
 // Keys in options dictionary

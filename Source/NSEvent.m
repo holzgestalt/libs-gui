@@ -1329,4 +1329,24 @@ static const char *eventTypes[] = {
   return NSEventPhaseNone;
 }
 
+- (CGFloat) scrollingDeltaX
+{
+  return [self deltaX];
+}
+
+- (CGFloat) scrollingDeltaY
+{
+  return [self deltaY];
+}
+
+- (BOOL) hasPreciseScrollingDeltas
+{
+  return NO;
+}
+
++ (BOOL) isSwipeTrackingFromScrollEventsEnabled
+{
+  return NO;
+}
+
 @end
