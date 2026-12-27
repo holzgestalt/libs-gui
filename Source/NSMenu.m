@@ -1079,9 +1079,23 @@ static BOOL menuBarVisible = YES;
 
 - (void) update
 {
-  if (_delegate)
+  /* A delegate that changes items while it updates the menu, as
+     -menuNeedsUpdate: does, makes -itemChanged: update the menu again:
+     the delegate isn't asked again until it is done. */
+  if (_delegate && !_menu.updatingWithDelegate)
     {
-      [self _updateMenuWithDelegate];
+      _menu.updatingWithDelegate = YES;
+      NS_DURING
+        {
+          [self _updateMenuWithDelegate];
+        }
+      NS_HANDLER
+        {
+          _menu.updatingWithDelegate = NO;
+          [localException raise];
+        }
+      NS_ENDHANDLER
+      _menu.updatingWithDelegate = NO;
     }
 
   // We use this as a recursion check.
