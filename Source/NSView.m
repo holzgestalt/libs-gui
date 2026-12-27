@@ -3529,6 +3529,16 @@ in the main thread.
 }
 
 
+/* Counts the views asked to redraw; with the layout generation, which
+   counts changes to their hierarchy, frames and visibility, it tells a
+   native peer whether there is anything new to mirror. */
+static NSUInteger GSViewDisplayChanges = 0;
+
+NSUInteger GSViewChangeCount(void)
+{
+  return GSLayoutGeneration + GSViewDisplayChanges;
+}
+
 - (void) _setNeedsDisplayInRect_real: (NSValue *)v
 {
   NSRect invalidRect;
@@ -3536,6 +3546,7 @@ in the main thread.
 
   if (nil == v)
     return;
+  GSViewDisplayChanges++;
 
   invalidRect = [v rectValue];
   if (!GSLayerInvalidating)

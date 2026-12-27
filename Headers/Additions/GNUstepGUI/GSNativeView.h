@@ -50,6 +50,10 @@ APPKIT_EXPORT void GSNativeSplitViewDidResizeSubviews(NSSplitView *view);
 @end
 APPKIT_EXPORT id<GSNativeEventSource> GSSetNativeEventSource(id<GSNativeEventSource> source);
 APPKIT_EXPORT NSEvent *GSNextNativeEvent(NSUInteger mask, BOOL dequeue);
+/* Changes with any change to views: their hierarchy, frames, visibility,
+   and what they display. A peer that mirrors views natively can skip that
+   work while the count stays the same. It only increases. */
+APPKIT_EXPORT NSUInteger GSViewChangeCount(void);
 APPKIT_EXPORT void GSSetNativeViewPeer(NSView *view, id<GSNativeViewPeer> peer);
 APPKIT_EXPORT id<GSNativeViewPeer> GSNativeViewPeerForView(NSView *view);
 #endif
