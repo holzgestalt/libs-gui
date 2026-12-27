@@ -467,7 +467,10 @@ enum
 - (void) popUpMenuPositionItem: (NSMenuItem *)item
                     atLocation: (NSPoint) point
                         inView: (NSView *) view;
-- (void) popUpMenuPositioningItem: (NSMenuItem *)item
+/** Pops the menu up with item at point of view.  Returns whether one of
+ * its items was chosen; a theme whose menus pop up without waiting for
+ * the choice returns NO. */
+- (BOOL) popUpMenuPositioningItem: (NSMenuItem *)item
                        atLocation: (NSPoint) point
                            inView: (NSView *) view;
 #endif

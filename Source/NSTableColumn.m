@@ -366,7 +366,7 @@
 /**
 Return the resizing mask that describes whether the column is resizable and how
 it resizes. */
-- (void) setResizingMask: (NSUInteger)resizingMask
+- (void) setResizingMask: (NSTableColumnResizingOptions)resizingMask
 {
   _resizing_mask = resizingMask;
   _is_resizable = (resizingMask != NSTableColumnNoResizing);
@@ -375,7 +375,7 @@ it resizes. */
 /**
 Set the resizing mask that describes whether the column is resizable and how 
 it resizes. */
-- (NSUInteger) resizingMask
+- (NSTableColumnResizingOptions) resizingMask
 {
   return _resizing_mask;
 }
@@ -496,7 +496,7 @@ Return the toop tip text displayed when the pointer is in the header area. */
 /** 
   Return the cell used to display data in the column.  The default
   data cell is an NSTextFieldCell.  */
-- (NSCell*) dataCell
+- (id) dataCell
 {
   return _dataCell;
 }

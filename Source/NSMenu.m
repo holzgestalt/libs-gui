@@ -1534,7 +1534,7 @@ static BOOL menuBarVisible = YES;
   [NSMenuView _cancelTracking];
 }
 
-- (void) popUpMenuPositioningItem: (NSMenuItem *)item
+- (BOOL) popUpMenuPositioningItem: (NSMenuItem *)item
                        atLocation: (NSPoint) point
                            inView: (NSView *) view
 {
@@ -1542,21 +1542,43 @@ static BOOL menuBarVisible = YES;
   NSWindow *w = [view window];
   NSMenuView *mr = [self menuRepresentation];
   NSUInteger selectedItem = [self indexOfItem: item];
+  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+  __block BOOL chosen = NO;
+  id observer;
 
   cellFrame = [[view window] convertRectToScreen: cellFrame];
   cellFrame.origin.x += point.x;
   cellFrame.origin.y += point.y;
 
-  if ([[GSTheme theme] displayNativePopUpMenu: self
-                              atScreenRect: cellFrame
-                                 forWindow: w])
-    return;
+  /* An item of the menu, or of one of its submenus, was chosen if it sent
+     its action while the menu was up. */
+  observer = [center addObserverForName: NSMenuDidSendActionNotification
+                                 object: nil
+                                  queue: nil
+                             usingBlock: ^(NSNotification *n) {
+    NSMenu *m;
 
-  [[GSTheme theme] displayPopUpMenu: mr
-                      withCellFrame: cellFrame
-                  controlViewWindow: w
-                      preferredEdge: NSMinYEdge
-                       selectedItem: selectedItem];
+    for (m = [n object]; m != nil; m = [m supermenu])
+      {
+        if (m == self)
+          {
+            chosen = YES;
+            break;
+          }
+      }
+  }];
+  if (![[GSTheme theme] displayNativePopUpMenu: self
+                                  atScreenRect: cellFrame
+                                     forWindow: w])
+    {
+      [[GSTheme theme] displayPopUpMenu: mr
+                          withCellFrame: cellFrame
+                      controlViewWindow: w
+                          preferredEdge: NSMinYEdge
+                           selectedItem: selectedItem];
+    }
+  [center removeObserver: observer];
+  return chosen;
 }
 
 - (void) popUpMenuPositionItem: (NSMenuItem *)item

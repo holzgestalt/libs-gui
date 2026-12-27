@@ -61,16 +61,13 @@ extern "C" {
   BOOL _previousRowSelected;
 }
 
-- (BOOL) isEmphasized;
-- (void) setEmphasized: (BOOL)flag;
+@property (getter=isEmphasized) BOOL emphasized;
 
 - (NSBackgroundStyle) interiorBackgroundStyle;
 
-- (BOOL) isFloating;
-- (void) setFloating: (BOOL)flag;
+@property (getter=isFloating) BOOL floating;
 
-- (BOOL) isSelected;
-- (void) setSelected: (BOOL)flag;
+@property (getter=isSelected) BOOL selected;
 
 - (NSTableViewSelectionHighlightStyle) selectionHighlightStyle;
 - (void) setSelectionHighlightStyle: (NSTableViewSelectionHighlightStyle) selectionHighlightStyle;
@@ -81,11 +78,9 @@ extern "C" {
 - (CGFloat) indentationForDropOperation;
 - (void) setIndentationForDropOperation: (CGFloat)indentationForDropOperation;
 
-- (BOOL) isTargetForDropOperation;
-- (void) setTargetForDropOperation: (BOOL)flag;
+@property (getter=isTargetForDropOperation) BOOL targetForDropOperation;
 
-- (BOOL) isGroupRowStyle;
-- (void) setGroupRowStyle: (BOOL)flag;
+@property (getter=isGroupRowStyle) BOOL groupRowStyle;
 
 - (NSInteger) numberOfColumns;
 
@@ -102,11 +97,9 @@ extern "C" {
 
 - (id) viewAtColumn: (NSInteger)column;
 
-- (BOOL) isNextRowSelected;
-- (void) setNextRowSelected: (BOOL)flag;
+@property (getter=isNextRowSelected) BOOL nextRowSelected;
 
-- (BOOL) isPreviousRowSelected;
-- (void) setPreviousRowSelected: (BOOL)flag;
+@property (getter=isPreviousRowSelected) BOOL previousRowSelected;
 
 @end
 

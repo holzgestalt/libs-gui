@@ -41,6 +41,7 @@
 #import <AppKit/NSUserInterfaceValidation.h>
 
 @class NSTimer;
+@class NSValue;
 @class NSTextContainer;
 @class NSTextStorage;
 @class NSLayoutManager;
@@ -665,7 +666,7 @@ already been laid out. */
 -(NSSelectionGranularity) selectionGranularity;
 -(void) setSelectionGranularity: (NSSelectionGranularity)granularity;
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
-- (NSArray *) selectedRanges;
+- (GS_GENERIC_CLASS(NSArray, NSValue*) *) selectedRanges;
 - (void) setSelectedRanges: (NSArray *)ranges;
 - (void) setSelectedRanges: (NSArray *)ranges
                   affinity: (NSSelectionAffinity)affinity

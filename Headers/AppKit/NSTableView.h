@@ -95,7 +95,7 @@ typedef NS_ENUM(NSInteger, NSTableViewStyle)
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
-typedef enum _NSTableViewAnimationOptions
+enum _NSTableViewAnimationOptions
 {
   NSTableViewAnimationEffectNone = 0x0,
   NSTableViewAnimationEffectFade = 0x1,
@@ -104,7 +104,9 @@ typedef enum _NSTableViewAnimationOptions
   NSTableViewAnimationSlideDown  = 0x20,
   NSTableViewAnimationSlideLeft  = 0x30,
   NSTableViewAnimationSlideRight = 0x40,
-} NSTableViewAnimationOptions;
+};
+/** Options, as on macOS: an effect, ORed with a slide. */
+typedef NSUInteger NSTableViewAnimationOptions;
 
 typedef enum _NSTableViewRowSizeStyle
 {

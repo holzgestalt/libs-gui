@@ -37,6 +37,7 @@
 @class NSMutableArray;
 @class NSIndexSet;
 @class NSPredicate;
+@class NSSortDescriptor;
 
 /*
  *  Class: NSArrayController
@@ -281,7 +282,7 @@ APPKIT_EXPORT_CLASS
 /**
  *  Returns the current sort descriptors.
  */
-- (NSArray*) sortDescriptors;
+- (GS_GENERIC_CLASS(NSArray, NSSortDescriptor*) *) sortDescriptors;
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
 /**
  *  Sets the filter predicate used to filter content.

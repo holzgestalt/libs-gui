@@ -344,6 +344,12 @@ willDisplayOutlineCell: (id)cell
               forRow: (NSInteger)rowIndex;
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Whether item is a group item, such as a heading of a source list.
+ * GNUstep's outline views draw group items as other items. */
+- (BOOL) outlineView: (NSOutlineView *)outlineView isGroupItem: (id)item;
+#endif
+
 @end
 
 #endif /* _GNUstep_H_NSOutlineView */

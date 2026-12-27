@@ -58,6 +58,7 @@ enum {
   NSTableColumnUserResizingMask = 2
   /** Allow the user to resize the column manually. */
 };
+typedef NSUInteger NSTableColumnResizingOptions;
 
 APPKIT_EXPORT_CLASS
 @interface NSTableColumn : NSObject <NSCoding>
@@ -104,8 +105,8 @@ APPKIT_EXPORT_CLASS
 - (void) setResizable: (BOOL)flag;
 - (BOOL) isResizable;
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
-- (void) setResizingMask: (NSUInteger)resizingMask;
-- (NSUInteger) resizingMask;
+- (void) setResizingMask: (NSTableColumnResizingOptions)resizingMask;
+- (NSTableColumnResizingOptions) resizingMask;
 #endif
 - (void) sizeToFit;
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
@@ -131,7 +132,8 @@ APPKIT_EXPORT_CLASS
 - (NSString *) headerToolTip;
 #endif
 - (void) setDataCell: (NSCell *)aCell; 
-- (NSCell *) dataCell;
+/** The cell that draws the column's rows: an NSCell, typed id as on macOS. */
+- (id) dataCell;
 - (NSCell *) dataCellForRow: (NSInteger)row;
 /*
  * Sorting
