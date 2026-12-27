@@ -46,6 +46,8 @@
 #endif
 
 @class NSArray;
+@class NSDraggingSession;
+@protocol NSDraggingSource;
 @class NSAttributedString;
 @class NSData;
 @class NSMutableArray;
@@ -511,6 +513,15 @@ PACKAGE_SCOPE
 	pasteboard: (NSPasteboard*)pboard
 	    source: (id)sourceObject
 	 slideBack: (BOOL)slideFlag;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/** Drags items, NSDraggingItems, from the view: writes them to the drag
+ * pasteboard and shows their images.  source, an NSDraggingSource, hears
+ * of the drag.  Like -dragImage:at:offset:event:pasteboard:source:slideBack:
+ * this returns when the drag has ended. */
+- (NSDraggingSession *) beginDraggingSessionWithItems: (NSArray *)items
+                                                event: (NSEvent *)event
+                                               source: (id<NSDraggingSource>)source;
+#endif
 - (void) registerForDraggedTypes: (NSArray*)newTypes;
 - (void) unregisterDraggedTypes;
 - (BOOL) shouldDelayWindowOrderingForEvent: (NSEvent*)anEvent;

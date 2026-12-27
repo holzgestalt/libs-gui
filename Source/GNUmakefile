@@ -118,6 +118,7 @@ NSDockTile.m \
 NSDocument.m \
 NSDocumentController.m \
 NSDraggingItem.m \
+NSDraggingSession.m \
 NSDrawer.m \
 NSEPSImageRep.m \
 NSEvent.m \
@@ -507,6 +508,7 @@ NSDockTile.h \
 NSDocument.h \
 NSDocumentController.h \
 NSDraggingItem.h \
+NSDraggingSession.h \
 NSDrawer.h \
 NSEPSImageRep.h \
 NSErrors.h \

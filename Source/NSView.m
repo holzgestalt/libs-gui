@@ -423,6 +423,7 @@ id<GSNativeViewPeer> GSNativeViewPeerForView(NSView *view)
 #import "AppKit/NSScrollView.h"
 #import "AppKit/NSShadow.h"
 #import "AppKit/NSView.h"
+#import "GSDraggingSession.h"
 #import "AppKit/NSWindow.h"
 #import "AppKit/NSWorkspace.h"
 #import "AppKit/NSAppearance.h"
@@ -4757,6 +4758,23 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 	   pasteboard: pboard
 	   source: sourceObject
 	   slideBack: slideFlag];
+}
+
+- (NSDraggingSession *) beginDraggingSessionWithItems: (NSArray *)items
+                                                event: (NSEvent *)event
+                                               source: (id<NSDraggingSource>)source
+{
+  NSDraggingSession *session;
+
+  if ([items count] == 0)
+    {
+      [NSException raise: NSInvalidArgumentException
+                  format: @"A dragging session needs at least one item"];
+    }
+  session = AUTORELEASE([[NSDraggingSession alloc]
+    _initWithItems: items view: self source: source]);
+  [session _beginWithEvent: event];
+  return session;
 }
 
 /**
