@@ -1942,12 +1942,13 @@ static NSSize _computeScale(NSSize fs, NSSize bs)
   if (_is_rotated_from_base || (NSEqualRects(_bounds, aRect) == NO))
     {
       NSAffineTransform *matrix;
+      NSAffineTransformStruct ts;
       NSPoint oldOrigin;
       NSSize scale;
-  
+
       if (_boundsMatrix == nil)
         {
-          _boundsMatrix = [NSAffineTransform new]; 
+          _boundsMatrix = [NSAffineTransform new];
         }
 
       // Adjust scale
@@ -1957,13 +1958,23 @@ static NSSize _computeScale(NSSize fs, NSSize bs)
           _is_rotated_or_scaled_from_base = YES;
         }
       [_boundsMatrix scaleTo: scale.width : scale.height];
+      ts = [_boundsMatrix transformStruct];
+      if (ts.m12 == 0 && ts.m21 == 0)
+        {
+          /* Each axis on its own.  A frame with no width or height and
+             bounds with some scales that axis to 0, as on macOS, where
+             the origin of the bounds then makes no difference. */
+          oldOrigin.x = (ts.m11 != 0) ? -ts.tX / ts.m11 : aRect.origin.x;
+          oldOrigin.y = (ts.m22 != 0) ? -ts.tY / ts.m22 : aRect.origin.y;
+        }
+      else
         {
           matrix = [_boundsMatrix copy];
           [matrix invert];
           oldOrigin = [matrix transformPoint: NSMakePoint(0, 0)];
           RELEASE(matrix);
         }
-      [_boundsMatrix translateXBy: oldOrigin.x - aRect.origin.x 
+      [_boundsMatrix translateXBy: oldOrigin.x - aRect.origin.x
                      yBy: oldOrigin.y - aRect.origin.y];      
       if (!_is_rotated_from_base)
         {
