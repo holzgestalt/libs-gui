@@ -83,6 +83,9 @@ extern NSString *GSSpellServerName(NSString *checkerDictionary, NSString *langua
 
 - (NSArray *) _suggestGuessesForWord: (NSString *)word
 			  inLanguage: (NSString *)language;
+
+- (BOOL) _hasLearnedWord: (NSString *)word
+            inDictionary: (NSString *)language;
 @end
 
 // Methods needed to get the GSServicesManager
@@ -482,6 +485,102 @@ static int __documentTag = 0;
 - (NSString *)language
 {
   return _language;
+}
+
+- (NSArray *)availableLanguages
+{
+  NSArray *languages = [[NSApp _listener] _languagesForPopUpButton];
+
+  return languages != nil ? languages : [NSArray array];
+}
+
+- (NSArray *)userPreferredLanguages
+{
+  return _language != nil ? [NSArray arrayWithObject: _language]
+    : [NSArray array];
+}
+
+static BOOL automaticallyIdentifiesLanguages = NO;
+
+- (BOOL)automaticallyIdentifiesLanguages
+{
+  return automaticallyIdentifiesLanguages;
+}
+
+- (void)setAutomaticallyIdentifiesLanguages:(BOOL)flag
+{
+  automaticallyIdentifiesLanguages = flag;
+}
+
+- (void)learnWord:(NSString *)word
+{
+  NS_DURING
+    {
+      [[self _serverProxy] _learnWord: word inDictionary: _language];
+    }
+  NS_HANDLER
+    {
+      NSLog(@"%@", [localException reason]);
+    }
+  NS_ENDHANDLER
+}
+
+- (void)unlearnWord:(NSString *)word
+{
+  NS_DURING
+    {
+      [[self _serverProxy] _forgetWord: word inDictionary: _language];
+    }
+  NS_HANDLER
+    {
+      NSLog(@"%@", [localException reason]);
+    }
+  NS_ENDHANDLER
+}
+
+- (BOOL)hasLearnedWord:(NSString *)word
+{
+  /* A spell server older than this method raises: it knows no words. */
+  NS_DURING
+    {
+      BOOL learned = [[self _serverProxy] _hasLearnedWord: word
+                                             inDictionary: _language];
+
+      NS_VALUERETURN(learned, BOOL);
+    }
+  NS_HANDLER
+    {
+      NSLog(@"%@", [localException reason]);
+    }
+  NS_ENDHANDLER
+  return NO;
+}
+
+- (NSArray *)guessesForWordRange:(NSRange)range
+                        inString:(NSString *)string
+                        language:(NSString *)language
+          inSpellDocumentWithTag:(NSInteger)tag
+{
+  NSString *word;
+
+  if (NSMaxRange(range) > [string length] || range.length == 0)
+    {
+      return nil;
+    }
+  word = [string substringWithRange: range];
+  NS_DURING
+    {
+      NSArray *guesses = [[self _serverProxy] _suggestGuessesForWord: word
+        inLanguage: language != nil ? language : _language];
+
+      NS_VALUERETURN(guesses, NSArray *);
+    }
+  NS_HANDLER
+    {
+      NSLog(@"%@", [localException reason]);
+    }
+  NS_ENDHANDLER
+  return nil;
 }
 
 - (BOOL)setLanguage:(NSString *)aLanguage

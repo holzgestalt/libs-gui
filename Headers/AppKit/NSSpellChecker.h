@@ -128,6 +128,31 @@ APPKIT_EXPORT_CLASS
 //
 - (NSString *)language;
 - (BOOL)setLanguage:(NSString *)aLanguage;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** The languages of the spell servers that are installed. */
+- (NSArray *)availableLanguages;
+/** The languages to check in, best first: the checker's language. */
+- (NSArray *)userPreferredLanguages;
+/** Whether the checker finds the language of the text it checks.  GNUstep
+ * checks in -language, so this is NO unless set; it keeps the value. */
+- (BOOL)automaticallyIdentifiesLanguages;
+- (void)setAutomaticallyIdentifiesLanguages:(BOOL)flag;
+
+/** Adds word to, or removes it from, the user's dictionary for the
+ * checker's language, as the spelling panel's Learn and Forget do. */
+- (void)learnWord:(NSString *)word;
+- (void)unlearnWord:(NSString *)word;
+/** Whether word is in the user's dictionary for the checker's language. */
+- (BOOL)hasLearnedWord:(NSString *)word;
+#endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** Guesses for the word at range of string, in language, or the checker's
+ * language if language is nil. */
+- (NSArray *)guessesForWordRange:(NSRange)range
+                        inString:(NSString *)string
+                        language:(NSString *)language
+          inSpellDocumentWithTag:(NSInteger)tag;
+#endif
 
 //
 // Managing the Spelling Process 
