@@ -36,6 +36,8 @@
 #import "AppKit/NSImage.h"
 #import "AppKit/NSView.h"
 #import "GSLayerCompositing.h"
+#import "GSLayerAnimation.h"
+#import "QuartzCore/CAAnimation.h"
 #include <math.h>
 #include <string.h>
 #include <objc/runtime.h>
@@ -671,11 +673,19 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
 {
   NSEnumerator *e = [_sublayers objectEnumerator];
   CALayer *sublayer;
+  GSLayerAnimation *entry;
 
   while ((sublayer = [e nextObject]) != nil)
     {
       sublayer->_superlayer = nil;
     }
+  e = [_animations objectEnumerator];
+  while ((entry = [e nextObject]) != nil)
+    {
+      entry->_layer = nil;
+      [entry cancelNotifying: NO];
+    }
+  RELEASE(_animations);
   RELEASE(_sublayers);
   RELEASE((id)_backgroundColor);
   RELEASE((id)_borderColor);
@@ -1117,6 +1127,109 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
 - (void) setNeedsDisplayOnBoundsChange: (BOOL)flag
 {
   _needsDisplayOnBoundsChange = flag;
+}
+
+/* Animations */
+
+- (void) addAnimation: (CAAnimation *)anim forKey: (NSString *)key
+{
+  GSLayerAnimation *entry;
+
+  if (anim == nil)
+    {
+      return;
+    }
+  if (key != nil)
+    {
+      [self removeAnimationForKey: key];
+    }
+  if (_animations == nil)
+    {
+      _animations = [NSMutableArray new];
+    }
+  entry = [[GSLayerAnimation alloc] initWithAnimation: anim
+                                               forKey: key
+                                                layer: self];
+  [_animations addObject: entry];
+  [entry run];
+  RELEASE(entry);
+}
+
+- (CAAnimation *) animationForKey: (NSString *)key
+{
+  NSEnumerator *e = [_animations objectEnumerator];
+  GSLayerAnimation *entry;
+
+  while ((entry = [e nextObject]) != nil)
+    {
+      if (entry->_key != nil && [entry->_key isEqualToString: key])
+        {
+          return entry->_animation;
+        }
+    }
+  return nil;
+}
+
+- (void) removeAnimationForKey: (NSString *)key
+{
+  NSUInteger i = [_animations count];
+
+  while (i-- > 0)
+    {
+      GSLayerAnimation *entry = [_animations objectAtIndex: i];
+
+      if (entry->_key != nil && [entry->_key isEqualToString: key])
+        {
+          RETAIN(entry);
+          [_animations removeObjectAtIndex: i];
+          [entry cancelNotifying: YES];
+          RELEASE(entry);
+        }
+    }
+}
+
+- (void) removeAllAnimations
+{
+  NSArray *entries = AUTORELEASE(_animations);
+  NSEnumerator *e = [entries objectEnumerator];
+  GSLayerAnimation *entry;
+
+  _animations = nil;
+  while ((entry = [e nextObject]) != nil)
+    {
+      [entry cancelNotifying: YES];
+    }
+}
+
+- (NSArray *) animationKeys
+{
+  NSMutableArray *keys = [NSMutableArray array];
+  NSEnumerator *e = [_animations objectEnumerator];
+  GSLayerAnimation *entry;
+
+  while ((entry = [e nextObject]) != nil)
+    {
+      if (entry->_key != nil)
+        {
+          [keys addObject: entry->_key];
+        }
+    }
+  return [keys count] > 0 ? (NSArray *)keys : nil;
+}
+
+- (void) _gsForgetAnimation: (GSLayerAnimation *)entry
+{
+  [_animations removeObjectIdenticalTo: entry];
+}
+
+- (instancetype) presentationLayer
+{
+  return self;
+}
+
+- (instancetype) modelLayer
+{
+  return self;
 }
 
 @end

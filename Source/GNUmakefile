@@ -44,8 +44,10 @@ libgnustep-gui_C_FILES =
 
 # The Objective-C source files to be compiled
 libgnustep-gui_OBJC_FILES = Functions.m \
+CAAnimation.m \
 CALayer.m \
 CAMediaTimingFunction.m \
+CAShapeLayer.m \
 CoreImage.m \
 NSAccessibility.m \
 NSAccessibilityCustomAction.m \
@@ -414,8 +416,12 @@ Carbon.h
 
 QUARTZCORE_HEADERS = \
 QuartzCore.h \
+CAAnimation.h \
 CALayer.h \
-CAMediaTimingFunction.h
+CAMediaTiming.h \
+CAMediaTimingFunction.h \
+CAShapeLayer.h \
+CATransaction.h
 
 # Core Image's classes, which keep their values without changing images.
 COREIMAGE_HEADERS = \

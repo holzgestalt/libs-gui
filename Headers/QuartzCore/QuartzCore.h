@@ -39,7 +39,11 @@
 
 #import <Foundation/Foundation.h>
 #import <QuartzCore/CALayer.h>
+#import <QuartzCore/CAAnimation.h>
+#import <QuartzCore/CAMediaTiming.h>
 #import <QuartzCore/CAMediaTimingFunction.h>
+#import <QuartzCore/CAShapeLayer.h>
+#import <QuartzCore/CATransaction.h>
 #import <CoreImage/CoreImage.h>
 #include <time.h>
 

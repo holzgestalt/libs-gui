@@ -37,6 +37,8 @@ typedef struct CGColor *CGColorRef;
 typedef struct CGContext *CGContextRef;
 
 @class CALayer;
+@class CAAnimation;
+@class NSMutableArray;
 
 /** An action a layer runs when one of its properties changes.  The
  * stand-in CALayer runs none.
@@ -67,7 +69,9 @@ typedef struct CGContext *CGContextRef;
  * content, and the sublayers of its layer over it.  A sublayer draws its
  * background, its contents (an NSImage or NSImageRep), what its delegate
  * or -drawInContext: draws, its sublayers and its border, with its opacity.
- * Shadows, filters and transforms are kept, not drawn.</p>
+ * Shadows, filters and transforms are kept, not drawn.  Animations keep
+ * their timing and call their delegates, but don't change what is drawn;
+ * see CAAnimation.</p>
  * <p>As in Core Animation, a layer keeps what it drew in a backing store and
  * draws again only after -setNeedsDisplay.  The view keeps what its
  * -drawRect: drew, so a change to a layer only composites the area the
@@ -108,6 +112,7 @@ typedef struct CGContext *CGContextRef;
   NSArray *_backgroundFilters;
   id _compositingFilter;
   id _backingStore;
+  NSMutableArray *_animations;
 }
 
 /** Returns a new autoreleased layer. */
@@ -168,6 +173,20 @@ typedef struct CGContext *CGContextRef;
  */
 - (void) drawInContext: (CGContextRef)ctx;
 @property BOOL needsDisplayOnBoundsChange;
+
+/* Animations.  The layer adds a copy of the animation; one added for a key
+ * replaces the one it had for that key.  They don't change what the layer
+ * draws. */
+- (void) addAnimation: (CAAnimation *)anim forKey: (NSString *)key;
+- (CAAnimation *) animationForKey: (NSString *)key;
+- (void) removeAnimationForKey: (NSString *)key;
+- (void) removeAllAnimations;
+- (NSArray *) animationKeys;
+
+/** The layer as it is shown: the layer itself, since its properties
+ * aren't animated. */
+- (instancetype) presentationLayer;
+- (instancetype) modelLayer;
 
 @end
 
