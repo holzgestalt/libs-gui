@@ -35,6 +35,9 @@
  * kVK_Command, kVK_Option and kVK_Control are the keys in those places: the
  * Windows or Super key, Alt and Ctrl.  Which modifier flag a key sets depends
  * on the user's settings, see -[NSEvent modifierFlags].
+ *
+ * It also has the type codes of the icons macOS code asks NSWorkspace for,
+ * as in [workspace iconForFileType: NSFileTypeForHFSTypeCode(kGenericFolderIcon)].
  */
 
 #if defined(__APPLE__)
@@ -309,6 +312,18 @@ enum {
 };
 
 #endif
+
+/* Icon type codes, for NSFileTypeForHFSTypeCode().  NSWorkspace knows the
+ * generic ones; others give the unknown file's icon.  There are no IconRefs.
+ */
+enum {
+  kGenericApplicationIcon  = 0x4150504c, /* 'APPL' */
+  kGenericDocumentIcon     = 0x646f6375, /* 'docu' */
+  kGenericFolderIcon       = 0x666c6472, /* 'fldr' */
+  kUnknownFSObjectIcon     = 0x756e6673, /* 'unfs' */
+  kAliasBadgeIcon          = 0x61626467, /* 'abdg' */
+  kSystemIconsCreator      = 0x6d616373  /* 'macs' */
+};
 
 #endif /* _GNUstep_H_CARBON */
 #endif /* __APPLE__ */

@@ -2115,9 +2115,27 @@ GSShowItemsWithFileManager(NSArray *fileURLs)
   return multipleFiles;
 }
 
+/** Returns the icon of files of the given type: a file name extension or,
+ * as on macOS, the result of NSFileTypeForHFSTypeCode() for a generic
+ * application, document, folder or unknown file.
+ */
 - (NSImage*) iconForFileType: (NSString*)fileType
 {
-  return [self _iconForExtension: fileType];
+  switch (NSHFSTypeCodeFromFileType(fileType))
+    {
+      case 0:
+	return [self _iconForExtension: fileType];
+      case 0x666c6472: /* 'fldr', kGenericFolderIcon */
+	if (folderImage == nil)
+	  {
+	    folderImage = RETAIN([NSImage _standardImageWithName: @"Folder"]);
+	  }
+	return folderImage;
+      case 0x4150504c: /* 'APPL', kGenericApplicationIcon */
+	return [NSImage _standardImageWithName: @"UnknownApplication"];
+      default: /* 'docu', 'unfs' and the codes nobody draws here */
+	return [self unknownFiletypeImage];
+    }
 }
 
 - (BOOL) isVoiceOverEnabled
