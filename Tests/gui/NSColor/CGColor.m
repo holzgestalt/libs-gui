@@ -2,6 +2,7 @@
 #import <AppKit/NSColor.h>
 #import <AppKit/NSColorSpace.h>
 #import <QuartzCore/CALayer.h>
+#include <math.h>
 
 int main(void)
 {
@@ -35,6 +36,17 @@ int main(void)
   PASS([(id)[layer backgroundColor] isEqual: (id)[rgb CGColor]]
     && [layer borderColor] == NULL && [layer shadowColor] == NULL,
     "Layer colors can be replaced and cleared");
+
+  NSColor *back = [NSColor colorWithCGColor: [rgb CGColor]];
+  PASS(back != nil && fabs([back redComponent] - 0.2) < 0.001
+    && fabs([back blueComponent] - 0.6) < 0.001
+    && fabs([back alphaComponent] - 0.8) < 0.001,
+    "An RGB CGColor gives back its color");
+  back = [NSColor colorWithCGColor: [gray CGColor]];
+  PASS(back != nil && fabs([back whiteComponent] - 0.5) < 0.001
+    && fabs([back alphaComponent] - 0.1) < 0.001,
+    "A grayscale CGColor gives back its color");
+  PASS([NSColor colorWithCGColor: NULL] == nil, "No CGColor gives no color");
 
   END_SET("NSColor CGColor")
   return 0;

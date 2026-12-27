@@ -999,6 +999,11 @@ typedef struct CGColor *CGColorRef;
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
 - (CGColorRef)CGColor;
 #endif
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_8, GS_API_LATEST)
+/** The colour of an Opal CGColor, in its colour space; nil for a pattern
+ * or when Opal isn't loaded. */
++ (NSColor *)colorWithCGColor:(CGColorRef)cgColor;
+#endif
 @end
 
 #endif // _GNUstep_H_NSColor

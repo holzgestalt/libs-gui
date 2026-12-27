@@ -52,6 +52,7 @@
 #import "AppKit/NSView.h"
 #import "AppKit/NSImage.h"
 #import "AppKit/NSGraphics.h"
+#import <objc/runtime.h>
 #import "AppKit/PSOperators.h"
 #import "GNUstepGUI/GSTheme.h"
 #import "NSAppearancePrivate.h"
@@ -1815,6 +1816,32 @@ assetColorAppearance(id appearances, NSUInteger *mask, NSUInteger *value)
                       alpha: comp[4]];
     }
 
+  /* Any other space, such as sRGB or one made from a CGColorSpace, by its
+   * model: these colours can't keep the space itself. */
+  switch ([space colorSpaceModel])
+    {
+      case NSRGBColorSpaceModel:
+        if (number == 4)
+          return [self colorWithSRGBRed: comp[0]
+                                  green: comp[1]
+                                   blue: comp[2]
+                                  alpha: comp[3]];
+        break;
+      case NSGrayColorSpaceModel:
+        if (number == 2)
+          return [self colorWithCalibratedWhite: comp[0] alpha: comp[1]];
+        break;
+      case NSCMYKColorSpaceModel:
+        if (number == 5)
+          return [self colorWithDeviceCyan: comp[0]
+                                   magenta: comp[1]
+                                    yellow: comp[2]
+                                     black: comp[3]
+                                     alpha: comp[4]];
+        break;
+      default:
+        break;
+    }
   return nil;
 }
 
@@ -2304,6 +2331,36 @@ assetColorAppearance(id appearances, NSUInteger *mask, NSUInteger *value)
 @end
 
 @implementation NSColor (GSQuartz)
+
+/* Opal's CGColor keeps its colour space and components in public instance
+ * variables, which are read through the runtime, as AppKit doesn't link
+ * Opal. */
++ (NSColor *) colorWithCGColor: (CGColorRef)cgColor
+{
+  id color = (id)cgColor;
+  Class colorClass = NSClassFromString(@"CGColor");
+  Ivar spaceIvar;
+  Ivar componentsIvar;
+  CGFloat *components;
+  NSColorSpace *space;
+
+  if (color == nil || colorClass == Nil || ![color isKindOfClass: colorClass])
+    return nil;
+  spaceIvar = class_getInstanceVariable(colorClass, "cspace");
+  componentsIvar = class_getInstanceVariable(colorClass, "comps");
+  if (spaceIvar == NULL || componentsIvar == NULL)
+    return nil;
+  components = *(CGFloat **)((char *)color + ivar_getOffset(componentsIvar));
+  if (components == NULL)
+    return nil;
+  space = AUTORELEASE([[NSColorSpace alloc]
+    initWithCGColorSpace: (CGColorSpaceRef)object_getIvar(color, spaceIvar)]);
+  if (space == nil)
+    return nil;
+  return [self colorWithColorSpace: space
+                        components: components
+                             count: [space numberOfColorComponents] + 1];
+}
 
 - (CGColorRef) CGColor
 {
