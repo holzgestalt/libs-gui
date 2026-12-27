@@ -27,6 +27,7 @@
 */
 
 #import "../Headers/AppKit/NSProgressIndicator.h"
+#import "../Headers/AppKit/NSKeyValueBinding.h"
 #import "../Headers/Additions/GNUstepGUI/GSNativeView.h"
 #import <Foundation/NSAutoreleasePool.h>
 #import <Foundation/NSRunLoop.h>
@@ -54,6 +55,25 @@ static BOOL nativeAnimationOwner(NSView *view)
   if (self == [NSProgressIndicator class])
     {
       [self setVersion: 1];
+      [self exposeBinding: NSAnimateBinding];
+    }
+}
+
+/* The animate binding starts and stops the animation. */
+- (BOOL) animate
+{
+  return _isRunning;
+}
+
+- (void) setAnimate: (BOOL)flag
+{
+  if (flag)
+    {
+      [self startAnimation: self];
+    }
+  else
+    {
+      [self stopAnimation: self];
     }
 }
  

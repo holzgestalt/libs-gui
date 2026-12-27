@@ -55,6 +55,8 @@ typedef NSString *NSImageName;
 /* Named images */
 
 APPKIT_EXPORT NSString *NSImageNameMultipleDocuments;
+/** The application's icon, as -[NSApplication applicationIconImage]. */
+APPKIT_EXPORT NSString *NSImageNameApplicationIcon;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
 APPKIT_EXPORT NSString *NSImageNameUserAccounts;

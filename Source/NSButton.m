@@ -34,6 +34,7 @@
 
 #import "AppKit/NSApplication.h"
 #import "AppKit/NSButton.h"
+#import "AppKit/NSKeyValueBinding.h"
 #import "AppKit/NSButtonCell.h"
 #import "AppKit/NSEvent.h"
 #import "AppKit/NSWindow.h"
@@ -64,6 +65,7 @@ static id buttonCellClass = nil;
     {
       [self setVersion: 2];
       [self setCellClass: [NSButtonCell class]];
+      [self exposeBinding: NSImageBinding];
     }
 }
 

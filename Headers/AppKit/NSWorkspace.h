@@ -334,6 +334,13 @@ APPKIT_EXPORT NSString *NSWorkspaceDidMountNotification;
 APPKIT_EXPORT NSString *NSWorkspaceDidPerformFileOperationNotification;
 APPKIT_EXPORT NSString *NSWorkspaceDidTerminateApplicationNotification;
 APPKIT_EXPORT NSString *NSWorkspaceDidUnmountNotification;
+/** Posted on macOS when a volume is renamed, with the volume's old and new
+ * names and URLs.  GNUstep doesn't notice renames yet. */
+APPKIT_EXPORT NSString *NSWorkspaceDidRenameVolumeNotification;
+APPKIT_EXPORT NSString *NSWorkspaceVolumeLocalizedNameKey;
+APPKIT_EXPORT NSString *NSWorkspaceVolumeURLKey;
+APPKIT_EXPORT NSString *NSWorkspaceVolumeOldLocalizedNameKey;
+APPKIT_EXPORT NSString *NSWorkspaceVolumeOldURLKey;
 APPKIT_EXPORT NSString *NSWorkspaceWillLaunchApplicationNotification;
 APPKIT_EXPORT NSString *NSWorkspaceWillPowerOffNotification;
 APPKIT_EXPORT NSString *NSWorkspaceWillUnmountNotification;

@@ -203,6 +203,16 @@ APPKIT_EXPORT NSString *const NSPasteboardTypeTextFinderOptions;
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_13, GS_API_LATEST)
 typedef NSString *NSPasteboardType;
 APPKIT_EXPORT NSString *const NSPasteboardTypeFileURL;
+/** The URL type: the same as NSURLPboardType. */
+APPKIT_EXPORT NSString *const NSPasteboardTypeURL;
+
+/* The standard pasteboards' names: the same as NSGeneralPboard and the
+ * other names before them. */
+APPKIT_EXPORT NSPasteboardName const NSPasteboardNameGeneral;
+APPKIT_EXPORT NSPasteboardName const NSPasteboardNameFont;
+APPKIT_EXPORT NSPasteboardName const NSPasteboardNameRuler;
+APPKIT_EXPORT NSPasteboardName const NSPasteboardNameFind;
+APPKIT_EXPORT NSPasteboardName const NSPasteboardNameDrag;
 #endif
 #endif
 

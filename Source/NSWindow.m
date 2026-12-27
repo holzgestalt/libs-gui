@@ -785,6 +785,7 @@ static NSNotificationCenter *nc = nil;
       nc = [NSNotificationCenter defaultCenter];
 
       [self exposeBinding: NSTitleBinding];
+      [self exposeBinding: NSDocumentEditedBinding];
     }
 }
 

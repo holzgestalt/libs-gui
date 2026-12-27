@@ -310,6 +310,12 @@ APPKIT_DECLARE NSString *const NSPasteboardTypeHTML = @"NSHTMLPboardType";
 APPKIT_DECLARE NSString *const NSHTMLPboardType = @"NSHTMLPboardType";
 
 APPKIT_DECLARE NSString *const NSPasteboardTypeFileURL = @"public.file-url";
+APPKIT_DECLARE NSString *const NSPasteboardTypeURL = @"NSURLPboardType";
+APPKIT_DECLARE NSString *const NSPasteboardNameGeneral = @"NSGeneralPboard";
+APPKIT_DECLARE NSString *const NSPasteboardNameFont = @"NSFontPboard";
+APPKIT_DECLARE NSString *const NSPasteboardNameRuler = @"NSRulerPboard";
+APPKIT_DECLARE NSString *const NSPasteboardNameFind = @"NSFindPboard";
+APPKIT_DECLARE NSString *const NSPasteboardNameDrag = @"NSDragPboard";
 APPKIT_DECLARE NSString *const
   NSPasteboardURLReadingFileURLsOnlyKey = @"NSPasteboardURLReadingFileURLsOnlyKey";
 APPKIT_DECLARE NSString *const
@@ -533,6 +539,11 @@ APPKIT_DECLARE NSString *NSWorkspaceDidMountNotification = @"NSWorkspaceDidMount
 APPKIT_DECLARE NSString *NSWorkspaceDidPerformFileOperationNotification = @"NSWorkspaceDidPerformFileOperationNotification";
 APPKIT_DECLARE NSString *NSWorkspaceDidTerminateApplicationNotification = @"NSWorkspaceDidTerminateApplicationNotification";
 APPKIT_DECLARE NSString *NSWorkspaceDidUnmountNotification = @"NSWorkspaceDidUnmountNotification";
+APPKIT_DECLARE NSString *NSWorkspaceDidRenameVolumeNotification = @"NSWorkspaceDidRenameVolumeNotification";
+APPKIT_DECLARE NSString *NSWorkspaceVolumeLocalizedNameKey = @"NSWorkspaceVolumeLocalizedNameKey";
+APPKIT_DECLARE NSString *NSWorkspaceVolumeURLKey = @"NSWorkspaceVolumeURLKey";
+APPKIT_DECLARE NSString *NSWorkspaceVolumeOldLocalizedNameKey = @"NSWorkspaceVolumeOldLocalizedNameKey";
+APPKIT_DECLARE NSString *NSWorkspaceVolumeOldURLKey = @"NSWorkspaceVolumeOldURLKey";
 APPKIT_DECLARE NSString *NSWorkspaceWillLaunchApplicationNotification = @"NSWorkspaceWillLaunchApplicationNotification";
 APPKIT_DECLARE NSString *NSWorkspaceWillPowerOffNotification = @"NSWorkspaceWillPowerOffNotification";
 APPKIT_DECLARE NSString *NSWorkspaceWillUnmountNotification = @"NSWorkspaceWillUnmountNotification";
@@ -664,6 +675,7 @@ APPKIT_DECLARE NSString *NSImageNameTrashFull = @"NSImageTrashFull";
 
 // Misc named images
 APPKIT_DECLARE NSString *NSImageNameMultipleDocuments = @"NSImageNameMultipleDocuments";
+APPKIT_DECLARE NSString *NSImageNameApplicationIcon = @"NSApplicationIcon";
 
 /*
  * NSTextView userInfo for notifications 
@@ -737,6 +749,9 @@ APPKIT_DECLARE NSString *NSContentObjectBinding = @"contentObject";
 APPKIT_DECLARE NSString *NSContentSetBinding = @"contentSet";
 APPKIT_DECLARE NSString *NSContentValuesBinding = @"contentValues";
 APPKIT_DECLARE NSString *NSEditableBinding = @"editable";
+APPKIT_DECLARE NSString *NSAnimateBinding = @"animate";
+APPKIT_DECLARE NSString *NSDocumentEditedBinding = @"documentEdited";
+APPKIT_DECLARE NSString *NSImageBinding = @"image";
 APPKIT_DECLARE NSString *NSEnabledBinding = @"enabled";
 APPKIT_DECLARE NSString *NSExcludedKeysBinding = @"excludedKeys";
 APPKIT_DECLARE NSString *NSFontBinding = @"font";

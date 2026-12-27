@@ -195,7 +195,8 @@ enum __NSControlSize {
   NSControlSizeRegular,
   NSControlSizeSmall,
   NSControlSizeMini,
-  NSControlSizeLarge = 3
+  NSControlSizeLarge = 3,
+  NSControlSizeExtraLarge = 4
 };
 #endif
 
