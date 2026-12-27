@@ -32,6 +32,7 @@
 
 #import "config.h"
 
+#include <signal.h>
 #if defined(HAVE_UNISTD_H)
 #include <unistd.h>
 #endif
@@ -101,6 +102,7 @@
 #import <Foundation/NSURL.h>
 #import <Foundation/NSValue.h>
 #import "AppKit/NSWorkspace.h"
+#import "AppKit/NSRunningApplication.h"
 #import "AppKit/NSApplication.h"
 #import "AppKit/NSImage.h"
 #import "AppKit/NSPasteboard.h"
@@ -477,6 +479,9 @@ static id GSLaunched(NSNotification *notification, BOOL active)
 // application communication
 - (BOOL) _launchApplication: (NSString*)appName
 		  arguments: (NSArray*)args;
+- (NSTask*) _launchTaskForApplication: (NSString*)appName
+			    arguments: (NSArray*)args
+			  environment: (NSDictionary*)environment;
 - (id) _connectApplication: (NSString*)appName;
 - (id) _workspaceApplication;
 - (NSString*) _stripPartitionSuffixFromDeviceName: (NSString*)devName;
@@ -601,6 +606,105 @@ static id GSLaunched(NSNotification *notification, BOOL active)
  * }
  * </example>
  */
+/* An application -launchApplicationAtURL:options:configuration:error:
+ * launched, known by the task that runs it.
+ */
+@interface GSLaunchedApplication : NSRunningApplication
+{
+  NSTask	*_task;
+  NSURL		*_bundleURL;
+  NSURL		*_executableURL;
+  NSDate	*_launchDate;
+}
+- (id) initWithTask: (NSTask *)task bundleURL: (NSURL *)url;
+@end
+
+@implementation GSLaunchedApplication
+
+- (id) initWithTask: (NSTask *)task bundleURL: (NSURL *)url
+{
+  if ((self = [super init]) != nil)
+    {
+      ASSIGN(_task, task);
+      ASSIGN(_bundleURL, url);
+      _executableURL = RETAIN([NSURL fileURLWithPath: [task launchPath]]);
+      _launchDate = [NSDate new];
+    }
+  return self;
+}
+
+- (void) dealloc
+{
+  RELEASE(_task);
+  RELEASE(_bundleURL);
+  RELEASE(_executableURL);
+  RELEASE(_launchDate);
+  [super dealloc];
+}
+
+- (BOOL) isTerminated
+{
+  return [_task isRunning] == NO;
+}
+
+- (NSString *) bundleIdentifier
+{
+  return [[NSBundle bundleWithURL: _bundleURL] bundleIdentifier];
+}
+
+- (NSString *) localizedName
+{
+  NSBundle	*bundle = [NSBundle bundleWithURL: _bundleURL];
+  NSString	*name = [bundle objectForInfoDictionaryKey: @"CFBundleDisplayName"];
+
+  if (name == nil)
+    {
+      name = [bundle objectForInfoDictionaryKey: @"CFBundleName"];
+    }
+  if (name == nil)
+    {
+      name = [[[_bundleURL path] lastPathComponent] stringByDeletingPathExtension];
+    }
+  return name;
+}
+
+- (NSURL *) bundleURL
+{
+  return _bundleURL;
+}
+
+- (NSURL *) executableURL
+{
+  return _executableURL;
+}
+
+- (pid_t) processIdentifier
+{
+  return [_task processIdentifier];
+}
+
+- (NSDate *) launchDate
+{
+  return _launchDate;
+}
+
+- (BOOL) terminate
+{
+  if ([_task isRunning] == NO)
+    {
+      return NO;
+    }
+  [_task terminate];
+  return YES;
+}
+
+- (BOOL) forceTerminate
+{
+  return [_task isRunning] && kill([_task processIdentifier], SIGKILL) == 0;
+}
+
+@end
+
 @implementation	NSWorkspace
 
 static NSWorkspace		*sharedWorkspace = nil;
@@ -2063,6 +2167,59 @@ GSShowItemsWithFileManager(NSArray *fileURLs)
   NSString *path = [self absolutePathForAppBundleWithIdentifier: bundleIdentifier];
 
   return path == nil ? nil : [NSURL fileURLWithPath: path];
+}
+
+- (NSRunningApplication *) launchApplicationAtURL: (NSURL *)url
+                                          options: (NSWorkspaceLaunchOptions)options
+                                    configuration: (NSDictionary *)configuration
+                                            error: (NSError **)error
+{
+  NSArray	*args = [configuration objectForKey: NSWorkspaceLaunchConfigurationArguments];
+  NSDictionary	*environment = [configuration objectForKey: NSWorkspaceLaunchConfigurationEnvironment];
+  NSString	*path = [url isFileURL] ? [url path] : nil;
+  NSTask	*task = nil;
+  NSString	*reason = nil;
+
+  if (path != nil)
+    {
+      NS_DURING
+	{
+	  task = [self _launchTaskForApplication: path
+				       arguments: args
+				     environment: environment];
+	}
+      NS_HANDLER
+	{
+	  reason = [localException reason];
+	}
+      NS_ENDHANDLER
+    }
+  if (task == nil)
+    {
+      if (error != NULL)
+	{
+	  NSString	*name = [[path lastPathComponent] stringByDeletingPathExtension];
+	  NSString	*description = [NSString stringWithFormat:
+	    _(@"The application \u201C%@\u201D could not be launched."), name ? name : [url description]];
+	  NSMutableDictionary	*info = [NSMutableDictionary dictionaryWithObjectsAndKeys:
+	    description, NSLocalizedDescriptionKey, nil];
+
+	  if (url != nil)
+	    {
+	      [info setObject: url forKey: NSURLErrorKey];
+	    }
+	  if (reason != nil)
+	    {
+	      [info setObject: reason forKey: NSLocalizedFailureReasonErrorKey];
+	    }
+	  *error = [NSError errorWithDomain: NSCocoaErrorDomain
+				       code: path == nil || reason == nil ? NSFileNoSuchFileError : NSFileReadUnknownError
+				   userInfo: info];
+	}
+      return nil;
+    }
+  return AUTORELEASE([[GSLaunchedApplication alloc] initWithTask: task
+						       bundleURL: [NSURL fileURLWithPath: path]]);
 }
 
 - (NSString *) absolutePathForAppBundleWithIdentifier: (NSString *)bundleIdentifier
@@ -3613,6 +3770,19 @@ launchIdentifiers: (NSArray **)identifiers
 - (BOOL) _launchApplication: (NSString*)appName
 		  arguments: (NSArray*)args
 {
+  return [self _launchTaskForApplication: appName
+			       arguments: args
+			     environment: nil] != nil;
+}
+
+/* Launches the application's binary with the arguments and, when there are
+ * any, these environment variables added to this process's. Returns the task,
+ * or nil when there is no binary; raises when the task can't be launched.
+ */
+- (NSTask*) _launchTaskForApplication: (NSString*)appName
+			    arguments: (NSArray*)args
+			  environment: (NSDictionary*)environment
+{
   NSTask	*task;
   NSString	*path;
   NSDictionary	*userinfo;
@@ -3621,7 +3791,7 @@ launchIdentifiers: (NSArray **)identifiers
   path = [self locateApplicationBinary: appName];
   if (path == nil)
     {
-      return NO;
+      return nil;
     }
 
   /*
@@ -3668,17 +3838,35 @@ launchIdentifiers: (NSArray **)identifiers
     object: self
     userInfo: userinfo];
 
-  task = [NSTask launchedTaskWithLaunchPath: path arguments: args];
+  if (environment == nil)
+    {
+      task = [NSTask launchedTaskWithLaunchPath: path arguments: args];
+    }
+  else
+    {
+      NSMutableDictionary	*env;
+
+      env = AUTORELEASE([[[NSProcessInfo processInfo] environment] mutableCopy]);
+      [env addEntriesFromDictionary: environment];
+      task = AUTORELEASE([NSTask new]);
+      [task setLaunchPath: path];
+      if (args != nil)
+	{
+	  [task setArguments: args];
+	}
+      [task setEnvironment: env];
+      [task launch];
+    }
   if (task == nil)
     {
-      return NO;
+      return nil;
     }
   /*
    * The NSWorkspaceDidLaunchApplicationNotification will be
    * sent by the started application itself.
    */
   [_launched setObject: task forKey: appName];
-  return YES;
+  return task;
 }
 
 - (id) _connectApplication: (NSString*)appName

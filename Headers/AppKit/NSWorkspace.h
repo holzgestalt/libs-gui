@@ -47,6 +47,8 @@
 @class NSImage;
 @class NSView;
 @class NSURL;
+@class NSError;
+@class NSRunningApplication;
 
 typedef NSString *NSWorkspaceDesktopImageOptionKey;
 typedef NSString *NSWorkspaceFileOperationName;
@@ -187,6 +189,17 @@ APPKIT_EXPORT_CLASS
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
 /** The URL of the application with the bundle identifier, or nil. */
 - (NSURL *) URLForApplicationWithBundleIdentifier: (NSString *)bundleIdentifier;
+
+/** Launches the application at url, a file URL of its bundle, with the
+ * arguments and environment variables the configuration gives as
+ * NSWorkspaceLaunchConfigurationArguments and
+ * NSWorkspaceLaunchConfigurationEnvironment (added to this process's
+ * environment). Returns the application launched, or nil and the error.
+ * A new instance is launched even when the application is running. */
+- (NSRunningApplication *) launchApplicationAtURL: (NSURL *)url
+                                          options: (NSWorkspaceLaunchOptions)options
+                                    configuration: (NSDictionary *)configuration
+                                            error: (NSError **)error;
 #endif
 
 - (BOOL) launchAppWithBundleIdentifier: (NSString *)bundleIdentifier
@@ -306,6 +319,15 @@ conformsToType: (NSString *)secondTypeName;
  * </desc>
  * </deflist>
  */
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/* The keys of -launchApplicationAtURL:options:configuration:error:'s
+ * configuration. The Apple event and the architecture are ignored. */
+APPKIT_EXPORT NSWorkspaceLaunchConfigurationKey NSWorkspaceLaunchConfigurationAppleEvent;
+APPKIT_EXPORT NSWorkspaceLaunchConfigurationKey NSWorkspaceLaunchConfigurationArguments;
+APPKIT_EXPORT NSWorkspaceLaunchConfigurationKey NSWorkspaceLaunchConfigurationEnvironment;
+APPKIT_EXPORT NSWorkspaceLaunchConfigurationKey NSWorkspaceLaunchConfigurationArchitecture;
+#endif
+
 APPKIT_EXPORT NSString *NSWorkspaceDidLaunchApplicationNotification;
 
 APPKIT_EXPORT NSString *NSWorkspaceDidMountNotification;

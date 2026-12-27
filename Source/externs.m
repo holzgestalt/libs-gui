@@ -524,6 +524,10 @@ APPKIT_DECLARE NSString *NSWorkspaceMoveOperation = @"move";
 APPKIT_DECLARE NSString *NSWorkspaceRecycleOperation = @"recycle";
 
 // NSWorkspace notifications
+APPKIT_DECLARE NSString *NSWorkspaceLaunchConfigurationAppleEvent = @"NSWorkspaceLaunchConfigurationAppleEvent";
+APPKIT_DECLARE NSString *NSWorkspaceLaunchConfigurationArguments = @"NSWorkspaceLaunchConfigurationArguments";
+APPKIT_DECLARE NSString *NSWorkspaceLaunchConfigurationEnvironment = @"NSWorkspaceLaunchConfigurationEnvironment";
+APPKIT_DECLARE NSString *NSWorkspaceLaunchConfigurationArchitecture = @"NSWorkspaceLaunchConfigurationArchitecture";
 APPKIT_DECLARE NSString *NSWorkspaceDidLaunchApplicationNotification = @"NSWorkspaceDidLaunchApplicationNotification";
 APPKIT_DECLARE NSString *NSWorkspaceDidMountNotification = @"NSWorkspaceDidMountNotification";
 APPKIT_DECLARE NSString *NSWorkspaceDidPerformFileOperationNotification = @"NSWorkspaceDidPerformFileOperationNotification";
