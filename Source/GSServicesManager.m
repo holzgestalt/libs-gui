@@ -689,7 +689,12 @@ static NSString         *disabledName = @".GNUstepDisabled";
   BOOL	result = NO;
   NSError *err = nil;
 
-  if ([del respondsToSelector: _cmd])
+  if (aURL != nil && [del respondsToSelector: @selector(application:openURLs:)])
+    {
+      [del application: theApp openURLs: [NSArray arrayWithObject: aURL]];
+      result = YES;
+    }
+  else if ([del respondsToSelector: _cmd])
     {
       result = [del application: theApp openURL: aURL];
     }

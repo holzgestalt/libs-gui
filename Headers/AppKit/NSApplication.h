@@ -558,6 +558,15 @@ APPKIT_EXPORT_CLASS
 - (void) application: (NSApplication*)app openFiles: (NSArray*)filenames;
 #endif
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_13, GS_API_LATEST)
+/**
+ * Sender requests application to open the URLs, for instance one given
+ * with -GSOpenURL or by -[NSWorkspace openURL:].  It comes before the
+ * delegate's -application:openURL:.
+ */
+- (void) application: (NSApplication*)app openURLs: (NSArray*)urls;
+#endif
+
 /**
  * Sender requests application to open a temporary file.  Responsibility
  * for eventual deletion lies with this application.
