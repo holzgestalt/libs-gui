@@ -5857,6 +5857,53 @@ current key view.<br />
    windowShouldZoom:toFrame: to determine if the window should
    be allowed to zoom to full screen.
 */
+/* The frame a full screen window had before. */
+static char frameBeforeFullScreenKey;
+
+- (void) toggleFullScreen: (id)sender
+{
+  NSNotificationCenter	*nc = [NSNotificationCenter defaultCenter];
+  BOOL			entering = (_styleMask & NSWindowStyleMaskFullScreen) == 0;
+  NSScreen		*screen = [self screen];
+
+  if (entering && screen == nil)
+    {
+      screen = [NSScreen mainScreen];
+    }
+  if (entering && screen == nil)
+    {
+      return;
+    }
+
+  if (entering)
+    {
+      [nc postNotificationName: NSWindowWillEnterFullScreenNotification
+			object: self];
+      objc_setAssociatedObject(self, &frameBeforeFullScreenKey,
+	[NSValue valueWithRect: _frame], OBJC_ASSOCIATION_RETAIN);
+      [self setStyleMask: _styleMask | NSWindowStyleMaskFullScreen];
+      [self setFrame: [screen frame] display: YES];
+      [nc postNotificationName: NSWindowDidEnterFullScreenNotification
+			object: self];
+    }
+  else
+    {
+      NSValue	*frame = objc_getAssociatedObject(self, &frameBeforeFullScreenKey);
+
+      [nc postNotificationName: NSWindowWillExitFullScreenNotification
+			object: self];
+      [self setStyleMask: _styleMask & ~NSWindowStyleMaskFullScreen];
+      if (frame != nil)
+	{
+	  [self setFrame: [frame rectValue] display: YES];
+	  objc_setAssociatedObject(self, &frameBeforeFullScreenKey, nil,
+	    OBJC_ASSOCIATION_RETAIN);
+	}
+      [nc postNotificationName: NSWindowDidExitFullScreenNotification
+			object: self];
+    }
+}
+
 - (void) zoom: (id)sender
 {
   NSRect maxRect = [[self screen] visibleFrame];
@@ -6215,6 +6262,10 @@ current key view.<br />
   SET_DELEGATE_NOTIFICATION(WillClose);
   SET_DELEGATE_NOTIFICATION(WillMiniaturize);
   SET_DELEGATE_NOTIFICATION(WillMove);
+  SET_DELEGATE_NOTIFICATION(WillEnterFullScreen);
+  SET_DELEGATE_NOTIFICATION(DidEnterFullScreen);
+  SET_DELEGATE_NOTIFICATION(WillExitFullScreen);
+  SET_DELEGATE_NOTIFICATION(DidExitFullScreen);
 }
 
 /*

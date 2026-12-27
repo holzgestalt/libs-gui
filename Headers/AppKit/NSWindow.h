@@ -584,6 +584,15 @@ PACKAGE_SCOPE
 - (void) performZoom: (id)sender;
 - (void) zoom: (id)sender;
 - (BOOL) isZoomed;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/**
+ * Makes the window cover its screen, with NSWindowStyleMaskFullScreen in
+ * its style, or gives it back the frame it had.  The window posts the
+ * full screen notifications around it.  The backend keeps the window's
+ * decorations unless it handles the style.
+ */
+- (void) toggleFullScreen: (id)sender;
+#endif
 - (BOOL) showsResizeIndicator;
 - (void) setShowsResizeIndicator: (BOOL)show;
 #endif
@@ -1168,6 +1177,10 @@ willPositionSheet: (NSWindow *)sheet
 - (void) windowWillMiniaturize: (NSNotification*)aNotification;
 - (void) windowWillMove: (NSNotification*)aNotification;
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+- (void) windowWillEnterFullScreen: (NSNotification*)aNotification;
+- (void) windowDidEnterFullScreen: (NSNotification*)aNotification;
+- (void) windowWillExitFullScreen: (NSNotification*)aNotification;
+- (void) windowDidExitFullScreen: (NSNotification*)aNotification;
 /** Called after the window encoded its restorable state, to add to it. */
 - (void) window: (NSWindow *)window
 willEncodeRestorableState: (NSCoder *)state;
@@ -1208,6 +1221,12 @@ APPKIT_EXPORT NSString *NSWindowWillBeginSheetNotification;
 APPKIT_EXPORT NSString *NSWindowWillCloseNotification;
 APPKIT_EXPORT NSString *NSWindowWillMiniaturizeNotification;
 APPKIT_EXPORT NSString *NSWindowWillMoveNotification;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+APPKIT_EXPORT NSString *NSWindowWillEnterFullScreenNotification;
+APPKIT_EXPORT NSString *NSWindowDidEnterFullScreenNotification;
+APPKIT_EXPORT NSString *NSWindowWillExitFullScreenNotification;
+APPKIT_EXPORT NSString *NSWindowDidExitFullScreenNotification;
+#endif
 
 @interface NSWindow (NSAnimatablePropertyContainer) <NSAnimatablePropertyContainer>
 @end

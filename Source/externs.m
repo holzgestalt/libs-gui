@@ -509,6 +509,10 @@ APPKIT_DECLARE NSString *NSWindowWillBeginSheetNotification = @"NSWindowWillBegi
 APPKIT_DECLARE NSString *NSWindowWillCloseNotification = @"NSWindowWillCloseNotification";
 APPKIT_DECLARE NSString *NSWindowWillMiniaturizeNotification = @"NSWindowWillMiniaturizeNotification";
 APPKIT_DECLARE NSString *NSWindowWillMoveNotification = @"NSWindowWillMoveNotification";
+APPKIT_DECLARE NSString *NSWindowWillEnterFullScreenNotification = @"NSWindowWillEnterFullScreenNotification";
+APPKIT_DECLARE NSString *NSWindowDidEnterFullScreenNotification = @"NSWindowDidEnterFullScreenNotification";
+APPKIT_DECLARE NSString *NSWindowWillExitFullScreenNotification = @"NSWindowWillExitFullScreenNotification";
+APPKIT_DECLARE NSString *NSWindowDidExitFullScreenNotification = @"NSWindowDidExitFullScreenNotification";
 
 // Workspace File Type Globals
 APPKIT_DECLARE NSString *NSPlainFileType = @"NSPlainFileType";
