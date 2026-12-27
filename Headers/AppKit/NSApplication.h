@@ -405,6 +405,13 @@ APPKIT_EXPORT_CLASS
 - (void) updateWindowsItem: (NSWindow*)aWindow;
 - (NSMenu*) windowsMenu;
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** The Help menu, where macOS puts its search field; nil if the
+ * application didn't name one. */
+- (NSMenu *) helpMenu;
+- (void) setHelpMenu: (NSMenu *)menu;
+#endif
+
 /*
  * Managing the Service menu
  */

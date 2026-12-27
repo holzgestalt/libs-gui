@@ -3492,6 +3492,18 @@ image.</p><p>See Also: -applicationIconImage</p>
   return _windows_menu;
 }
 
+static NSMenu *helpMenu = nil;
+
+- (NSMenu *) helpMenu
+{
+  return helpMenu;
+}
+
+- (void) setHelpMenu: (NSMenu *)menu
+{
+  ASSIGN(helpMenu, menu);
+}
+
 /*
  * Managing the Service menu
  */

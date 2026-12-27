@@ -450,6 +450,7 @@ static BOOL menuBarVisible = YES;
   RELEASE(_notifications);
   RELEASE(_title);
   RELEASE(_items);
+  RELEASE(_font);
   [_view setMenu: nil];
   RELEASE(_view);
   RELEASE(_aWindow);
@@ -1145,6 +1146,31 @@ static BOOL menuBarVisible = YES;
 //
 // Handling Keyboard Equivalents
 //
+- (NSFont *) font
+{
+  if (_font != nil)
+    {
+      return _font;
+    }
+  return [NSFont menuFontOfSize: 0.0];
+}
+
+- (void) setFont: (NSFont *)font
+{
+  ASSIGN(_font, font);
+  if ([_view respondsToSelector: @selector(setFont:)])
+    {
+      [(id)_view setFont: [self font]];
+    }
+}
+
+- (NSMenuProperties) propertiesToUpdate
+{
+  return NSMenuPropertyItemTitle | NSMenuPropertyItemAttributedTitle
+    | NSMenuPropertyItemKeyEquivalent | NSMenuPropertyItemImage
+    | NSMenuPropertyItemEnabled | NSMenuPropertyItemAccessibilityDescription;
+}
+
 - (BOOL) performKeyEquivalent: (NSEvent*)theEvent
 {
   NSUInteger i;
@@ -1198,6 +1224,15 @@ static BOOL menuBarVisible = YES;
         {
           NSUInteger mask = [item keyEquivalentModifierMask];
 
+          /* As on macOS, a hidden item has no key equivalent unless it
+             allows one. */
+          if ([item isHidden]
+            && !([(id)item respondsToSelector:
+                   @selector(allowsKeyEquivalentWhenHidden)]
+                 && [(NSMenuItem *)item allowsKeyEquivalentWhenHidden]))
+            {
+              continue;
+            }
           if ([[item keyEquivalent] isEqualToString: keyEquivalent] 
             && (modifiers & relevantModifiersMask) == (mask & relevantModifiersMask))
             {

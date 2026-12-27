@@ -391,6 +391,20 @@
  *
  */
 APPKIT_EXPORT_CLASS
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** The properties of menu items that -[NSMenu propertiesToUpdate] names. */
+typedef NSUInteger NSMenuProperties;
+enum
+{
+  NSMenuPropertyItemTitle = 1 << 0,
+  NSMenuPropertyItemAttributedTitle = 1 << 1,
+  NSMenuPropertyItemKeyEquivalent = 1 << 2,
+  NSMenuPropertyItemImage = 1 << 3,
+  NSMenuPropertyItemEnabled = 1 << 4,
+  NSMenuPropertyItemAccessibilityDescription = 1 << 5
+};
+#endif
+
 @interface NSMenu : NSObject <NSCoding, NSCopying>
 {
   NSString *_title;
@@ -420,6 +434,7 @@ APPKIT_EXPORT_CLASS
   NSMenu *_oldAttachedMenu;
   int     _oldHiglightedIndex;
   NSString *_name;
+  NSFont *_font;
 }
 
 /** Returns the memory allocation zone used to create instances of this class.
@@ -679,6 +694,17 @@ APPKIT_EXPORT_CLASS
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
 - (void) setDelegate:(id) delegate;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** The font of the menu's items; the menu font by default. */
+- (NSFont *) font;
+- (void) setFont: (NSFont *)font;
+
+/** The properties of the menu's items its delegate's -menuNeedsUpdate:
+ * should bring up to date.  Menus here are updated whole, so this is all
+ * of them. */
+- (NSMenuProperties) propertiesToUpdate;
 #endif
 
 - (void) setMenuChangedMessagesEnabled: (BOOL)flag;

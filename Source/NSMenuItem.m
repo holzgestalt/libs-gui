@@ -689,6 +689,16 @@ GSParentItemForMenu(NSMenu *menu)
   [_menu itemChanged: self];
 }
 
+- (BOOL) allowsKeyEquivalentWhenHidden
+{
+  return _allowsKeyEquivalentWhenHidden;
+}
+
+- (void) setAllowsKeyEquivalentWhenHidden: (BOOL)flag
+{
+  _allowsKeyEquivalentWhenHidden = flag;
+}
+
 - (BOOL) isHiddenOrHasHiddenAncestor
 {
   NSMenuItem *item = self;

@@ -398,6 +398,7 @@ APPKIT_EXPORT_CLASS
   NSString *_identifier;
   BOOL _hidden;
   NSAttributedString *_attributedTitle;
+  BOOL _allowsKeyEquivalentWhenHidden;
 }
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
@@ -459,6 +460,13 @@ APPKIT_EXPORT_CLASS
 #else
 - (BOOL) isHiddenOrHasHiddenAncestor;
 #endif
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_13, GS_API_LATEST)
+/** Whether the item's key equivalent works while the item is hidden.
+ * NO by default: a hidden item has none. */
+- (BOOL) allowsKeyEquivalentWhenHidden;
+- (void) setAllowsKeyEquivalentWhenHidden: (BOOL)flag;
 #endif
 
 #if OS_API_VERSION(MAC_OS_VERSION_14_0, GS_API_LATEST)
