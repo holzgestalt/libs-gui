@@ -223,9 +223,9 @@ static CGFloat scrollerWidth;
   _borderType = NSNoBorder;
   _scrollsDynamically = YES;
   //_autohidesScrollers = NO;
-  // FIXME: Not sure here Apple says by default all scrollers are off.
-  // For compatibility the ruler should be present but not visible.
-  [self setHasHorizontalRuler: YES];
+  /* As on macOS, a scroll view has no rulers until it is given one, so
+     showing the rulers shows only the ones it was given.  A text view
+     that shows its ruler gives its scroll view a horizontal one. */
   [self tile];
   _horizScrollElasticity = NSScrollElasticityAutomatic;
   _vertScrollElasticity = NSScrollElasticityAutomatic;
