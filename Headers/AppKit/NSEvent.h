@@ -35,6 +35,7 @@
 #import <Foundation/NSGeometry.h>
 // For NSTimeInterval
 #import <Foundation/NSDate.h>
+#import <GNUstepBase/GSBlocks.h>
 
 @class NSString;
 @class NSWindow;
@@ -462,6 +463,9 @@ enum {
   NSEventSwipeTrackingClampGestureAmount = 2
 };
 typedef NSUInteger NSEventSwipeTrackingOptions;
+
+DEFINE_BLOCK_TYPE(GSEventSwipeTrackingHandler, void, CGFloat, NSEventPhase,
+  BOOL, BOOL*);
 
 #endif
 
@@ -1267,6 +1271,16 @@ APPKIT_EXPORT_CLASS
 /** Whether the user swipes between pages by scrolling sideways.  GNUstep
  * has no such setting: NO. */
 + (BOOL) isSwipeTrackingFromScrollEventsEnabled;
+
+/** Tracks the swipe a scroll event begins, calling handler with its
+ * amount and phase until it is complete.  GNUstep doesn't turn scrolls
+ * into swipes (+isSwipeTrackingFromScrollEventsEnabled is NO), so handler
+ * is called once, with the swipe cancelled and complete, and an amount of
+ * 0, so callers undo what they set up. */
+- (void) trackSwipeEventWithOptions: (NSEventSwipeTrackingOptions)options
+           dampenAmountThresholdMin: (CGFloat)minDampenThreshold
+                                max: (CGFloat)maxDampenThreshold
+                       usingHandler: (GSEventSwipeTrackingHandler)handler;
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)

@@ -1349,4 +1349,17 @@ static const char *eventTypes[] = {
   return NO;
 }
 
+- (void) trackSwipeEventWithOptions: (NSEventSwipeTrackingOptions)options
+           dampenAmountThresholdMin: (CGFloat)minDampenThreshold
+                                max: (CGFloat)maxDampenThreshold
+                       usingHandler: (GSEventSwipeTrackingHandler)handler
+{
+  BOOL	stop = NO;
+
+  if (handler != NULL)
+    {
+      CALL_BLOCK(handler, 0.0, NSEventPhaseCancelled, YES, &stop);
+    }
+}
+
 @end
