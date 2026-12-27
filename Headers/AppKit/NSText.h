@@ -177,27 +177,22 @@ APPKIT_EXPORT_CLASS
 /*
  * Managing Global Characteristics
  */
-- (BOOL) importsGraphics; /* PRIMITIVE */
-- (BOOL) isEditable; /* PRIMITIVE */
-- (BOOL) isFieldEditor; /* PRIMITIVE */
-- (BOOL) isRichText; /* PRIMITIVE */
-- (BOOL) isSelectable; /* PRIMITIVE */
-- (void) setEditable: (BOOL)flag; /* PRIMITIVE */
-- (void) setFieldEditor: (BOOL)flag; /* PRIMITIVE */
-- (void) setImportsGraphics: (BOOL)flag; /* PRIMITIVE */
-- (void) setRichText: (BOOL)flag; /* PRIMITIVE */
-- (void) setSelectable: (BOOL)flag; /* PRIMITIVE */
+/* Properties, as macOS declares them, so dot syntax finds is... getters. */
+@property (nonatomic) BOOL importsGraphics; /* PRIMITIVE */
+@property (nonatomic, getter=isEditable) BOOL editable; /* PRIMITIVE */
+@property (nonatomic, getter=isFieldEditor) BOOL fieldEditor; /* PRIMITIVE */
+@property (nonatomic, getter=isRichText) BOOL richText; /* PRIMITIVE */
+@property (nonatomic, getter=isSelectable) BOOL selectable; /* PRIMITIVE */
 
 /*
  * Using the font panel
  */ 
-- (void) setUsesFontPanel: (BOOL)flag; /* PRIMITIVE */
-- (BOOL) usesFontPanel; /* PRIMITIVE */
+@property (nonatomic) BOOL usesFontPanel; /* PRIMITIVE */
 
 /*
  * Managing the Ruler
  */
-- (BOOL) isRulerVisible; /* PRIMITIVE */
+@property (nonatomic, readonly, getter=isRulerVisible) BOOL rulerVisible; /* PRIMITIVE */
 - (void) toggleRuler: (id)sender; /* PRIMITIVE */
 
 /*
@@ -265,14 +260,10 @@ APPKIT_EXPORT_CLASS
 /*
  * Sizing the Frame Rectangle
  */
-- (BOOL) isHorizontallyResizable; /* PRIMITIVE */
-- (BOOL) isVerticallyResizable; /* PRIMITIVE */
-- (NSSize) maxSize; /* PRIMITIVE */
-- (NSSize) minSize; /* PRIMITIVE */
-- (void) setHorizontallyResizable: (BOOL)flag; /* PRIMITIVE */
-- (void) setMaxSize: (NSSize)newMaxSize; /* PRIMITIVE */
-- (void) setMinSize: (NSSize)newMinSize; /* PRIMITIVE */
-- (void) setVerticallyResizable: (BOOL)flag; /* PRIMITIVE */
+@property (nonatomic, getter=isHorizontallyResizable) BOOL horizontallyResizable; /* PRIMITIVE */
+@property (nonatomic, getter=isVerticallyResizable) BOOL verticallyResizable; /* PRIMITIVE */
+@property (nonatomic) NSSize maxSize; /* PRIMITIVE */
+@property (nonatomic) NSSize minSize; /* PRIMITIVE */
 - (void) sizeToFit; /* PRIMITIVE */
 
 /*
