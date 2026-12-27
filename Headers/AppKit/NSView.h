@@ -64,6 +64,7 @@
 @class NSScrollView;
 @class NSView;
 @class NSTrackingArea;
+@class NSTextInputContext;
 @class NSWindow;
 @class NSShadow;
 
@@ -890,6 +891,12 @@ PACKAGE_SCOPE
 #else
 - (NSLayoutGuide *) safeAreaLayoutGuide;
 #endif
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** The text input context of a view that conforms to NSTextInputClient,
+ * made when it is first asked for; nil for other views. */
+- (NSTextInputContext *) inputContext;
 #endif
 
 @end

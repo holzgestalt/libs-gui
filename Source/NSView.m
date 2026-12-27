@@ -424,6 +424,8 @@ id<GSNativeViewPeer> GSNativeViewPeerForView(NSView *view)
 #import "AppKit/NSShadow.h"
 #import "AppKit/NSView.h"
 #import "GSDraggingSession.h"
+#import "AppKit/NSTextInputClient.h"
+#import "AppKit/NSTextInputContext.h"
 #import "AppKit/NSWindow.h"
 #import "AppKit/NSWorkspace.h"
 #import "AppKit/NSAppearance.h"
@@ -4775,6 +4777,28 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
     _initWithItems: items view: self source: source]);
   [session _beginWithEvent: event];
   return session;
+}
+
+static char GSViewInputContextKey;
+
+- (NSTextInputContext *) inputContext
+{
+  NSTextInputContext *context;
+
+  if (![self conformsToProtocol: @protocol(NSTextInputClient)])
+    {
+      return nil;
+    }
+  context = objc_getAssociatedObject(self, &GSViewInputContextKey);
+  if (context == nil)
+    {
+      context = [[NSTextInputContext alloc]
+        initWithClient: (id<NSTextInputClient>)self];
+      objc_setAssociatedObject(self, &GSViewInputContextKey, context,
+        OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+      RELEASE(context);
+    }
+  return context;
 }
 
 /**

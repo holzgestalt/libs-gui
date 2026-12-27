@@ -28,6 +28,7 @@
 #import "AppKit/NSEvent.h"
 #import "AppKit/NSInputManager.h"
 #import "AppKit/NSInputServer.h"
+#import "AppKit/NSTextInputClient.h"
 #import "AppKit/NSText.h"
 #import "AppKit/NSHelpManager.h"
 
@@ -801,7 +802,17 @@ static NSInputManager *currentInputManager = nil;
 
 - (void) insertText: (id)aString
 {
-  [_currentClient insertText: aString];
+  /* A client of NSTextInputClient, as on macOS, replaces its selection. */
+  if ([_currentClient respondsToSelector:
+    @selector(insertText:replacementRange:)])
+    {
+      [_currentClient insertText: aString
+                replacementRange: NSMakeRange(NSNotFound, 0)];
+    }
+  else
+    {
+      [_currentClient insertText: aString];
+    }
 }
 
 @end

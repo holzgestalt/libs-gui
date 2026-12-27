@@ -24,14 +24,31 @@
 
 #import <Foundation/NSArray.h>
 #import <Foundation/NSString.h>
+#import "AppKit/NSApplication.h"
+#import "AppKit/NSEvent.h"
 #import "AppKit/NSTextInputContext.h"
+#import "AppKit/NSView.h"
+#import "AppKit/NSWindow.h"
 
 NSTextInputContext *__currentInputContext;
 
 @implementation NSTextInputContext
 
+/** The context of the key window's first responder, or the one last
+ * activated if the first responder has none. */
 + (NSTextInputContext *) currentInputContext
 {
+  NSResponder *responder = [[NSApp keyWindow] firstResponder];
+
+  if ([responder respondsToSelector: @selector(inputContext)])
+    {
+      NSTextInputContext *context = [(id)responder inputContext];
+
+      if (context != nil)
+        {
+          return context;
+        }
+    }
   return __currentInputContext;
 }
 
@@ -72,19 +89,39 @@ NSTextInputContext *__currentInputContext;
   
 - (void) activate
 {
+  __currentInputContext = self;
 }
 
 - (void) deactivate
 {
+  if (__currentInputContext == self)
+    {
+      __currentInputContext = nil;
+    }
 }
 
+/** Key events go to the client's -interpretKeyEvents:, which has the input
+ * manager insert text and send the commands that keys are bound to.  The
+ * input manager handles no other events: they are the client's own. */
 - (BOOL) handleEvent: (NSEvent *)event
 {
-  return YES;
+  if ([event type] == NSKeyDown
+    && [(id)_client respondsToSelector: @selector(interpretKeyEvents:)])
+    {
+      [(NSResponder *)_client interpretKeyEvents:
+        [NSArray arrayWithObject: event]];
+      return YES;
+    }
+  return NO;
 }
 
 - (void) discardMarkedText
 {
+  if ([(id)_client respondsToSelector: @selector(hasMarkedText)]
+    && [_client hasMarkedText])
+    {
+      [_client unmarkText];
+    }
 }
 
 - (void) invalidateCharacterCoordinates

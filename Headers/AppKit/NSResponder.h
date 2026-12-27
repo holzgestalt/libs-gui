@@ -199,7 +199,14 @@ PACKAGE_SCOPE
 @end
 
 #if OS_API_VERSION(GS_API_MACOSX, GS_API_LATEST)
-@interface NSResponder (OptionalActionMethods)
+/** The actions that keys are bound to: the input manager sends them with
+ * -doCommandBySelector:.  Responders implement those they handle. */
+@protocol NSStandardKeyBindingResponding <NSObject>
+#if GS_PROTOCOLS_HAVE_OPTIONAL
+@optional
+#endif
+- (void) insertText: (id)aString;
+- (void) doCommandBySelector: (SEL)aSelector;
 - (void) capitalizeWord: (id)sender;
 - (void) centerSelectionInVisibleArea: (id)sender;
 - (void) changeCaseOfLetter: (id)sender;
@@ -275,10 +282,15 @@ PACKAGE_SCOPE
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
 - (void) insertContainerBreak: (id)sender;
 - (void) insertLineBreak: (id)sender;
+#endif
+
+@end
+
+@interface NSResponder (OptionalActionMethods) <NSStandardKeyBindingResponding>
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
 - (void) tabletPoint:(NSEvent *)event;
 - (void) tabletProximity:(NSEvent *)event;
 #endif
-
 @end
 #endif
 
