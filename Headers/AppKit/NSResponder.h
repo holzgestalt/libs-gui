@@ -41,6 +41,7 @@
 
 @class NSEvent;
 @class NSMenu;
+@class NSTouchBar;
 @class NSUndoManager;
 @class NSWindow;
 
@@ -194,6 +195,15 @@ PACKAGE_SCOPE
 - (BOOL) validateProposedFirstResponder: (NSResponder *)responder
                                 forEvent: (NSEvent *)event;
 - (id) supplementalTargetForAction: (SEL)action sender: (id)sender;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
+/** The responder's Touch Bar: the one set, else the one -makeTouchBar
+ * makes the first time it is asked for. */
+- (NSTouchBar *) touchBar;
+- (void) setTouchBar: (NSTouchBar *)touchBar;
+/** Makes the responder's Touch Bar: nil here, for subclasses to override. */
+- (NSTouchBar *) makeTouchBar;
 #endif
 
 @end

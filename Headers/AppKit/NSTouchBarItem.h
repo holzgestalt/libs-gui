@@ -30,6 +30,8 @@
 #import <Foundation/NSObject.h>
 
 @class NSString;
+@class NSView;
+@class NSViewController;
 
 typedef NSString *NSTouchBarItemIdentifier;
 
@@ -39,9 +41,36 @@ typedef NSString *NSTouchBarItemIdentifier;
 extern "C" {
 #endif
 
+typedef float NSTouchBarItemPriority;
+
+APPKIT_EXPORT const NSTouchBarItemPriority NSTouchBarItemPriorityHigh;
+APPKIT_EXPORT const NSTouchBarItemPriority NSTouchBarItemPriorityNormal;
+APPKIT_EXPORT const NSTouchBarItemPriority NSTouchBarItemPriorityLow;
+
+APPKIT_EXPORT NSTouchBarItemIdentifier NSTouchBarItemIdentifierFixedSpaceSmall;
+APPKIT_EXPORT NSTouchBarItemIdentifier NSTouchBarItemIdentifierFixedSpaceLarge;
+APPKIT_EXPORT NSTouchBarItemIdentifier NSTouchBarItemIdentifierFlexibleSpace;
+APPKIT_EXPORT NSTouchBarItemIdentifier NSTouchBarItemIdentifierOtherItemsProxy;
+APPKIT_EXPORT NSTouchBarItemIdentifier NSTouchBarItemIdentifierCandidateList;
+
+/** An item of a Touch Bar. */
 APPKIT_EXPORT_CLASS
 @interface NSTouchBarItem : NSObject
+{
+  NSTouchBarItemIdentifier _identifier;
+  NSTouchBarItemPriority _visibilityPriority;
+}
 
+- (instancetype) initWithIdentifier: (NSTouchBarItemIdentifier)identifier;
+
+@property (readonly, copy) NSTouchBarItemIdentifier identifier;
+@property NSTouchBarItemPriority visibilityPriority;
+/** The item's view: none here, subclasses have one. */
+@property (readonly) NSView *view;
+@property (readonly) NSViewController *viewController;
+@property (readonly, copy) NSString *customizationLabel;
+/** NO: GNUstep has no Touch Bar. */
+@property (readonly, getter=isVisible) BOOL visible;
 @end
 
 #if	defined(__cplusplus)

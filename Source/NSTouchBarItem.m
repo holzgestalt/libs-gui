@@ -24,7 +24,80 @@
 
 #import <AppKit/NSTouchBarItem.h>
 
+#import "GNUstepBase/GNUstep.h"
+
+const NSTouchBarItemPriority NSTouchBarItemPriorityHigh = 1000;
+const NSTouchBarItemPriority NSTouchBarItemPriorityNormal = 0;
+const NSTouchBarItemPriority NSTouchBarItemPriorityLow = -1000;
+
+NSTouchBarItemIdentifier NSTouchBarItemIdentifierFixedSpaceSmall =
+  @"NSTouchBarItemIdentifierFixedSpaceSmall";
+NSTouchBarItemIdentifier NSTouchBarItemIdentifierFixedSpaceLarge =
+  @"NSTouchBarItemIdentifierFixedSpaceLarge";
+NSTouchBarItemIdentifier NSTouchBarItemIdentifierFlexibleSpace =
+  @"NSTouchBarItemIdentifierFlexibleSpace";
+NSTouchBarItemIdentifier NSTouchBarItemIdentifierOtherItemsProxy =
+  @"NSTouchBarItemIdentifierOtherItemsProxy";
+NSTouchBarItemIdentifier NSTouchBarItemIdentifierCandidateList =
+  @"NSTouchBarItemIdentifierCandidateList";
+
 @implementation NSTouchBarItem
+
+- (instancetype) initWithIdentifier: (NSTouchBarItemIdentifier)identifier
+{
+  if ((self = [super init]) != nil)
+    {
+      _identifier = [identifier copy];
+      _visibilityPriority = NSTouchBarItemPriorityNormal;
+    }
+  return self;
+}
+
+- (instancetype) init
+{
+  return [self initWithIdentifier: nil];
+}
+
+- (void) dealloc
+{
+  RELEASE(_identifier);
+  [super dealloc];
+}
+
+- (NSTouchBarItemIdentifier) identifier
+{
+  return _identifier;
+}
+
+- (NSTouchBarItemPriority) visibilityPriority
+{
+  return _visibilityPriority;
+}
+
+- (void) setVisibilityPriority: (NSTouchBarItemPriority)priority
+{
+  _visibilityPriority = priority;
+}
+
+- (NSView *) view
+{
+  return nil;
+}
+
+- (NSViewController *) viewController
+{
+  return nil;
+}
+
+- (NSString *) customizationLabel
+{
+  return nil;
+}
+
+- (BOOL) isVisible
+{
+  return NO;
+}
 
 @end
 

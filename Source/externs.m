@@ -677,6 +677,20 @@ APPKIT_DECLARE NSString *NSImageNameTrashFull = @"NSImageTrashFull";
 APPKIT_DECLARE NSString *NSImageNameMultipleDocuments = @"NSImageNameMultipleDocuments";
 APPKIT_DECLARE NSString *NSImageNameApplicationIcon = @"NSApplicationIcon";
 
+// Touch Bar images
+APPKIT_DECLARE NSString *NSImageNameTouchBarAddTemplate = @"NSTouchBarAddTemplate";
+APPKIT_DECLARE NSString *NSImageNameTouchBarBookmarksTemplate = @"NSTouchBarBookmarksTemplate";
+APPKIT_DECLARE NSString *NSImageNameTouchBarComposeTemplate = @"NSTouchBarComposeTemplate";
+APPKIT_DECLARE NSString *NSImageNameTouchBarDeleteTemplate = @"NSTouchBarDeleteTemplate";
+APPKIT_DECLARE NSString *NSImageNameTouchBarGoBackTemplate = @"NSTouchBarGoBackTemplate";
+APPKIT_DECLARE NSString *NSImageNameTouchBarGoDownTemplate = @"NSTouchBarGoDownTemplate";
+APPKIT_DECLARE NSString *NSImageNameTouchBarGoForwardTemplate = @"NSTouchBarGoForwardTemplate";
+APPKIT_DECLARE NSString *NSImageNameTouchBarGoUpTemplate = @"NSTouchBarGoUpTemplate";
+APPKIT_DECLARE NSString *NSImageNameTouchBarHistoryTemplate = @"NSTouchBarHistoryTemplate";
+APPKIT_DECLARE NSString *NSImageNameTouchBarRemoveTemplate = @"NSTouchBarRemoveTemplate";
+APPKIT_DECLARE NSString *NSImageNameTouchBarSearchTemplate = @"NSTouchBarSearchTemplate";
+APPKIT_DECLARE NSString *NSImageNameTouchBarShareTemplate = @"NSTouchBarShareTemplate";
+
 /*
  * NSTextView userInfo for notifications 
  */

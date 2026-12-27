@@ -55,8 +55,13 @@
 #import <AppKit/AppKitDefines.h>
 
 #import <Foundation/NSObject.h>
+#import <AppKit/NSTouchBarItem.h>
 
+@class NSArray;
+@class NSMutableDictionary;
+@class NSSet;
 @class NSString;
+@class NSTouchBar;
 
 typedef NSString *NSTouchBarCustomizationIdentifier;
 
@@ -66,9 +71,61 @@ typedef NSString *NSTouchBarCustomizationIdentifier;
 extern "C" {
 #endif
 
+@protocol NSTouchBarDelegate <NSObject>
+#if GS_PROTOCOLS_HAVE_OPTIONAL
+@optional
+#endif
+/** Returns the item for an identifier the bar has no template item for. */
+- (NSTouchBarItem *) touchBar: (NSTouchBar *)touchBar
+        makeItemForIdentifier: (NSTouchBarItemIdentifier)identifier;
+@end
+
+/**
+ * A bar of controls, which macOS shows on a MacBook's Touch Bar.  GNUstep
+ * keeps the bar's items and makes them from its delegate, but has no Touch
+ * Bar to show them on, so a bar is never visible.
+ */
 APPKIT_EXPORT_CLASS
 @interface NSTouchBar : NSObject
+{
+  NSTouchBarCustomizationIdentifier _customizationIdentifier;
+  NSArray *_customizationAllowedItemIdentifiers;
+  NSArray *_customizationRequiredItemIdentifiers;
+  NSArray *_defaultItemIdentifiers;
+  NSTouchBarItemIdentifier _principalItemIdentifier;
+  NSTouchBarItemIdentifier _escapeKeyReplacementItemIdentifier;
+  NSSet *_templateItems;
+  NSMutableDictionary *_items;
+  id<NSTouchBarDelegate> _delegate;
+}
 
+@property (copy) NSTouchBarCustomizationIdentifier customizationIdentifier;
+@property (copy) NSArray *customizationAllowedItemIdentifiers;
+@property (copy) NSArray *customizationRequiredItemIdentifiers;
+@property (copy) NSArray *defaultItemIdentifiers;
+/** The identifiers shown: the default ones, as there is no customization. */
+@property (readonly, copy) NSArray *itemIdentifiers;
+@property (copy) NSTouchBarItemIdentifier principalItemIdentifier;
+@property (copy) NSTouchBarItemIdentifier escapeKeyReplacementItemIdentifier;
+@property (copy) NSSet *templateItems;
+@property (assign) id<NSTouchBarDelegate> delegate;
+/** NO: GNUstep has no Touch Bar. */
+@property (readonly, getter=isVisible) BOOL visible;
+
+/** The item of the identifier: a template item, else the delegate's, which
+ * is kept. */
+- (NSTouchBarItem *) itemForIdentifier: (NSTouchBarItemIdentifier)identifier;
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_13, GS_API_LATEST)
+/** Whether the application adds Customize Touch Bar… to its View menu. */
++ (BOOL) isAutomaticCustomizeTouchBarMenuItemEnabled;
++ (void) setAutomaticCustomizeTouchBarMenuItemEnabled: (BOOL)flag;
+#endif
+@end
+
+/** Objects that make a Touch Bar, such as responders. */
+@protocol NSTouchBarProvider <NSObject>
+@property (readonly, strong) NSTouchBar *touchBar;
 @end
 
 #if	defined(__cplusplus)

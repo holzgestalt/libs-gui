@@ -37,6 +37,7 @@
 #import "AppKit/NSGraphics.h"
 #import "AppKit/NSHelpManager.h"
 #import "AppKit/NSInputManager.h"
+#import "AppKit/NSTouchBar.h"
 
 @implementation NSResponder
 
@@ -565,6 +566,30 @@
                                 forEvent: (NSEvent *)event
 {
   return YES;
+}
+
+/* The responder's Touch Bar, kept with the responder. */
+static char touchBarKey;
+
+- (NSTouchBar *) touchBar
+{
+  NSTouchBar	*bar = objc_getAssociatedObject(self, &touchBarKey);
+
+  if (bar == nil && (bar = [self makeTouchBar]) != nil)
+    {
+      objc_setAssociatedObject(self, &touchBarKey, bar, OBJC_ASSOCIATION_RETAIN);
+    }
+  return bar;
+}
+
+- (void) setTouchBar: (NSTouchBar *)touchBar
+{
+  objc_setAssociatedObject(self, &touchBarKey, touchBar, OBJC_ASSOCIATION_RETAIN);
+}
+
+- (NSTouchBar *) makeTouchBar
+{
+  return nil;
 }
 
 - (id) supplementalTargetForAction: (SEL)action sender: (id)sender

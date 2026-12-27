@@ -58,6 +58,23 @@ APPKIT_EXPORT NSString *NSImageNameMultipleDocuments;
 /** The application's icon, as -[NSApplication applicationIconImage]. */
 APPKIT_EXPORT NSString *NSImageNameApplicationIcon;
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
+/* Images of Touch Bar buttons.  GNUstep has no Touch Bar, and no images of
+   these names unless a theme or application brings them. */
+APPKIT_EXPORT NSString *NSImageNameTouchBarAddTemplate;
+APPKIT_EXPORT NSString *NSImageNameTouchBarBookmarksTemplate;
+APPKIT_EXPORT NSString *NSImageNameTouchBarComposeTemplate;
+APPKIT_EXPORT NSString *NSImageNameTouchBarDeleteTemplate;
+APPKIT_EXPORT NSString *NSImageNameTouchBarGoBackTemplate;
+APPKIT_EXPORT NSString *NSImageNameTouchBarGoDownTemplate;
+APPKIT_EXPORT NSString *NSImageNameTouchBarGoForwardTemplate;
+APPKIT_EXPORT NSString *NSImageNameTouchBarGoUpTemplate;
+APPKIT_EXPORT NSString *NSImageNameTouchBarHistoryTemplate;
+APPKIT_EXPORT NSString *NSImageNameTouchBarRemoveTemplate;
+APPKIT_EXPORT NSString *NSImageNameTouchBarSearchTemplate;
+APPKIT_EXPORT NSString *NSImageNameTouchBarShareTemplate;
+#endif
+
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
 APPKIT_EXPORT NSString *NSImageNameUserAccounts;
 APPKIT_EXPORT NSString *NSImageNamePreferencesGeneral;

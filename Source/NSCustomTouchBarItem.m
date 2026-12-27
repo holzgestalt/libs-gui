@@ -24,7 +24,53 @@
 
 #import <AppKit/NSCustomTouchBarItem.h>
 
+#import <AppKit/NSView.h>
+#import <AppKit/NSViewController.h>
+#import "GNUstepBase/GNUstep.h"
+
 @implementation NSCustomTouchBarItem
+
+- (void) dealloc
+{
+  RELEASE(_view);
+  RELEASE(_viewController);
+  RELEASE(_customizationLabel);
+  [super dealloc];
+}
+
+- (NSView *) view
+{
+  if (_view == nil && _viewController != nil)
+    {
+      return [_viewController view];
+    }
+  return _view;
+}
+
+- (void) setView: (NSView *)view
+{
+  ASSIGN(_view, view);
+}
+
+- (NSViewController *) viewController
+{
+  return _viewController;
+}
+
+- (void) setViewController: (NSViewController *)viewController
+{
+  ASSIGN(_viewController, viewController);
+}
+
+- (NSString *) customizationLabel
+{
+  return _customizationLabel;
+}
+
+- (void) setCustomizationLabel: (NSString *)label
+{
+  ASSIGNCOPY(_customizationLabel, label);
+}
 
 @end
 

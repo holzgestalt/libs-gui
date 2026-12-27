@@ -34,9 +34,18 @@
 extern "C" {
 #endif
 
+/** A Touch Bar item that shows a view the application gives it. */
 APPKIT_EXPORT_CLASS
 @interface NSCustomTouchBarItem : NSTouchBarItem
+{
+  NSView *_view;
+  NSViewController *_viewController;
+  NSString *_customizationLabel;
+}
 
+@property (readwrite, strong) NSView *view;
+@property (readwrite, strong) NSViewController *viewController;
+@property (readwrite, copy) NSString *customizationLabel;
 @end
 
 #if	defined(__cplusplus)
