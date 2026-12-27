@@ -330,6 +330,20 @@ APPKIT_EXPORT_CLASS
  */
 - (void) lockFocusOnRepresentation: (NSImageRep*)imageRep;
 
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+/** Locks the focus on the image, flipped if flipped is YES: the origin is
+ * at the top left corner and y grows downwards, as in a flipped view. */
+- (void) lockFocusFlipped: (BOOL)flipped;
+#endif
+
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
+/** The contents for a layer showing the image at scale: the image, which
+ * GNUstep's layers draw. */
+- (id) layerContentsForContentsScale: (CGFloat)layerContentsScale;
+/** The scale for a layer showing the image at preferredContentsScale. */
+- (CGFloat) recommendedLayerContentsScale: (CGFloat)preferredContentsScale;
+#endif
+
 /** Unlocks the focus on the receiver.
  *  <p>See Also:</p>
  *  <list>

@@ -737,6 +737,17 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
 - (NSCachedImageRep*) _doImageCache: (NSImageRep *)rep;
 @end
 
+/* The view the image's focus is locked on by -lockFocusFlipped: YES. */
+@interface GSImageFlippedView : NSView
+@end
+
+@implementation GSImageFlippedView
+- (BOOL) isFlipped
+{
+  return YES;
+}
+@end
+
 @implementation NSImage
 
 + (void) initialize
@@ -1841,13 +1852,51 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
     }
 }
 
+- (void) lockFocusFlipped: (BOOL)flipped
+{
+  NSView *content;
+  NSView *view;
+
+  [self lockFocus];
+  if (!flipped || _lockedView == nil)
+    {
+      return;
+    }
+  /* A flipped view over the cache's whole content view draws flipped, also
+     text, as a flipped view does. */
+  content = _lockedView;
+  view = [[GSImageFlippedView alloc] initWithFrame: [content bounds]];
+  [content addSubview: view];
+  RELEASE(view);
+  [content unlockFocus];
+  _lockedView = view;
+  [view _lockFocusInContext: [[content window] graphicsContext]
+                     inRect: [view bounds]];
+}
+
 - (void) unlockFocus
 {
   if (_lockedView != nil)
     {
-      [_lockedView unlockFocus];
+      NSView *view = _lockedView;
+
       _lockedView = nil;
+      [view unlockFocus];
+      if ([view isKindOfClass: [GSImageFlippedView class]])
+        {
+          [view removeFromSuperview];
+        }
     }
+}
+
+- (id) layerContentsForContentsScale: (CGFloat)layerContentsScale
+{
+  return self;
+}
+
+- (CGFloat) recommendedLayerContentsScale: (CGFloat)preferredContentsScale
+{
+  return preferredContentsScale > 0 ? preferredContentsScale : 1.0;
 }
 
 /* Determine the number of color components in the device and
