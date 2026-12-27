@@ -3283,3 +3283,23 @@ iterate_reps_for_types(NSArray* imageReps, SEL method)
 }
 
 @end
+
+@implementation NSImage (GSQuartz)
+
+- (CGImageRef) CGImageForProposedRect: (NSRect *)proposedDestRect
+                              context: (NSGraphicsContext *)referenceContext
+                                hints: (NSDictionary *)hints
+{
+  NSSize size = [self size];
+  NSRect rect = (proposedDestRect != NULL)
+    ? *proposedDestRect : NSMakeRect(0, 0, size.width, size.height);
+  NSImageRep *rep = [self bestRepresentationForRect: rect
+                                            context: referenceContext
+                                              hints: hints];
+
+  return [rep CGImageForProposedRect: &rect
+                             context: referenceContext
+                               hints: hints];
+}
+
+@end

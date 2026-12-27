@@ -1,0 +1,3 @@
+# Drawing needs a theme provider in the application, and Quartz images
+# come from Opal.
+ADDITIONAL_TOOL_LIBS += $(shell pkg-config --libs gnustep-theme-Classic) -lopal -lgnustep-corebase

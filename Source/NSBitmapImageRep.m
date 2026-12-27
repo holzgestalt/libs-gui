@@ -2871,3 +2871,101 @@ GSModelForColorSpaceName(NSString *name)
 }
 
 @end
+
+/* Quartz images come from Opal, where the application links it. */
+typedef struct CGColorSpace *GSCGColorSpaceRef;
+typedef struct CGDataProvider *GSCGDataProviderRef;
+extern GSCGColorSpaceRef CGColorSpaceCreateDeviceRGB(void) __attribute__((weak));
+extern void CGColorSpaceRelease(GSCGColorSpaceRef space) __attribute__((weak));
+extern GSCGDataProviderRef CGDataProviderCreateWithData(void *info,
+  const void *data, size_t size,
+  void (*releaseData)(void *info, const void *data, size_t size))
+  __attribute__((weak));
+extern void CGDataProviderRelease(GSCGDataProviderRef provider)
+  __attribute__((weak));
+extern CGImageRef CGImageCreate(size_t width, size_t height,
+  size_t bitsPerComponent, size_t bitsPerPixel, size_t bytesPerRow,
+  GSCGColorSpaceRef space, uint32_t bitmapInfo, GSCGDataProviderRef provider,
+  const CGFloat *decode, bool shouldInterpolate, int intent)
+  __attribute__((weak));
+
+/* CGImageAlphaInfo */
+enum {
+  GSCGImageAlphaNone = 0,
+  GSCGImageAlphaPremultipliedLast = 1,
+  GSCGImageAlphaPremultipliedFirst = 2,
+  GSCGImageAlphaLast = 3,
+  GSCGImageAlphaFirst = 4
+};
+
+static void
+releaseImageData(void *info, const void *data, size_t size)
+{
+  free((void *)data);
+}
+
+@implementation NSBitmapImageRep (GSQuartz)
+
+/* Eight bit RGB data, with alpha or without, makes the image as it is;
+   other bitmaps are drawn into such data first. */
+- (CGImageRef) CGImageForProposedRect: (NSRect *)proposedDestRect
+                              context: (NSGraphicsContext *)referenceContext
+                                hints: (NSDictionary *)hints
+{
+  GSCGColorSpaceRef space;
+  GSCGDataProviderRef provider;
+  CGImageRef image;
+  uint32_t info;
+  size_t length;
+  void *copy;
+
+  if (CGImageCreate == NULL || CGColorSpaceCreateDeviceRGB == NULL
+      || CGDataProviderCreateWithData == NULL)
+    {
+      return NULL;
+    }
+  if ([self bitsPerSample] != 8 || [self isPlanar] || [self bitmapData] == NULL
+      || !([[self colorSpaceName] isEqualToString: NSCalibratedRGBColorSpace]
+           || [[self colorSpaceName] isEqualToString: NSDeviceRGBColorSpace])
+      || !(([self samplesPerPixel] == 4 && [self hasAlpha]) || ([self samplesPerPixel] == 3 && ![self hasAlpha])))
+    {
+      return [super CGImageForProposedRect: proposedDestRect
+                                   context: referenceContext
+                                     hints: hints];
+    }
+
+  if (![self hasAlpha])
+    {
+      info = GSCGImageAlphaNone;
+    }
+  else if ([self bitmapFormat] & NSAlphaFirstBitmapFormat)
+    {
+      info = ([self bitmapFormat] & NSAlphaNonpremultipliedBitmapFormat)
+        ? GSCGImageAlphaFirst : GSCGImageAlphaPremultipliedFirst;
+    }
+  else
+    {
+      info = ([self bitmapFormat] & NSAlphaNonpremultipliedBitmapFormat)
+        ? GSCGImageAlphaLast : GSCGImageAlphaPremultipliedLast;
+    }
+
+  /* The image keeps its own copy, as the bitmap may change. */
+  length = [self bytesPerRow] * [self pixelsHigh];
+  copy = malloc(length);
+  if (copy == NULL)
+    {
+      return NULL;
+    }
+  memcpy(copy, [self bitmapData], length);
+  provider = CGDataProviderCreateWithData(NULL, copy, length, releaseImageData);
+  space = CGColorSpaceCreateDeviceRGB();
+  image = CGImageCreate([self pixelsWide], [self pixelsHigh], 8, [self bitsPerPixel],
+    [self bytesPerRow], space, info, provider, NULL, true, 0);
+  CGColorSpaceRelease(space);
+  CGDataProviderRelease(provider);
+
+  /* As on macOS, the caller doesn't own the image. */
+  return (CGImageRef)AUTORELEASE((id)image);
+}
+
+@end

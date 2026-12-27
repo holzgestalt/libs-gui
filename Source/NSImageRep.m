@@ -45,6 +45,7 @@
 #import "AppKit/NSAffineTransform.h"
 #import "AppKit/NSImageRep.h"
 #import "AppKit/NSBitmapImageRep.h"
+#include <math.h>
 #import "AppKit/NSCachedImageRep.h"
 #import "AppKit/NSEPSImageRep.h"
 #import "AppKit/NSPDFImageRep.h"
@@ -1038,3 +1039,54 @@ Fallback for backends other than Cairo. */
 
 @end
 
+@implementation NSImageRep (GSQuartz)
+
+/* The representation drawn into an eight bit RGBA bitmap of the proposed
+   size, or its own, whose image it is. */
+- (CGImageRef) CGImageForProposedRect: (NSRect *)proposedDestRect
+                              context: (NSGraphicsContext *)referenceContext
+                                hints: (NSDictionary *)hints
+{
+  NSSize size = (proposedDestRect != NULL) ? proposedDestRect->size : [self size];
+  NSInteger wide = (NSInteger)ceil(size.width);
+  NSInteger high = (NSInteger)ceil(size.height);
+  NSBitmapImageRep *bitmap;
+  NSGraphicsContext *context;
+  CGImageRef image = NULL;
+
+  if (wide <= 0 || high <= 0)
+    {
+      return NULL;
+    }
+  bitmap = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes: NULL
+                                                   pixelsWide: wide
+                                                   pixelsHigh: high
+                                                bitsPerSample: 8
+                                              samplesPerPixel: 4
+                                                     hasAlpha: YES
+                                                     isPlanar: NO
+                                               colorSpaceName: NSCalibratedRGBColorSpace
+                                                  bytesPerRow: 0
+                                                 bitsPerPixel: 0];
+  if (bitmap == nil)
+    {
+      return NULL;
+    }
+  memset([bitmap bitmapData], 0, [bitmap bytesPerRow] * high);
+  context = [NSGraphicsContext graphicsContextWithBitmapImageRep: bitmap];
+  if (context != nil)
+    {
+      [NSGraphicsContext saveGraphicsState];
+      [NSGraphicsContext setCurrentContext: context];
+      [self drawInRect: NSMakeRect(0, 0, wide, high)];
+      [context flushGraphics];
+      [NSGraphicsContext restoreGraphicsState];
+      image = [bitmap CGImageForProposedRect: NULL
+                                     context: referenceContext
+                                       hints: hints];
+    }
+  RELEASE(bitmap);
+  return image;
+}
+
+@end
