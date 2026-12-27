@@ -1268,6 +1268,13 @@ APPKIT_EXPORT_CLASS
 - (CGFloat) scrollingDeltaY;
 /** Whether the scrolling deltas are in points, as from a trackpad.  NO. */
 - (BOOL) hasPreciseScrollingDeltas;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
+/** The stage of a click: 1 for a mouse event with pressure, else 0.
+ * GNUstep has no force clicks, so there is no second stage. */
+- (NSInteger) stage;
+/** How far a click is towards its next stage: 0, without force clicks. */
+- (CGFloat) stageTransition;
+#endif
 /** Whether the user swipes between pages by scrolling sideways.  GNUstep
  * has no such setting: NO. */
 + (BOOL) isSwipeTrackingFromScrollEventsEnabled;

@@ -1344,6 +1344,21 @@ static const char *eventTypes[] = {
   return NO;
 }
 
+- (NSInteger) stage
+{
+  if ((NSEventMaskFromType(event_type) & GSMouseEventMask)
+    && event_data.mouse.pressure > 0)
+    {
+      return 1;
+    }
+  return 0;
+}
+
+- (CGFloat) stageTransition
+{
+  return 0;
+}
+
 + (BOOL) isSwipeTrackingFromScrollEventsEnabled
 {
   return NO;
