@@ -164,6 +164,20 @@ const CGFloat NSSplitViewItemUnspecifiedDimension = -1.0;
   return _collapsed;
 }
 
+/* Tells observers of collapsed when the split view collapsed or expanded
+   the item's view, as it does when the user drags the divider. */
+- (void) _splitViewDidResizeSubviews
+{
+  BOOL collapsed = [self isCollapsed];
+
+  if (collapsed != _collapsed)
+    {
+      [self willChangeValueForKey: @"collapsed"];
+      _collapsed = collapsed;
+      [self didChangeValueForKey: @"collapsed"];
+    }
+}
+
 - (void) setCollapsed: (BOOL)flag
 {
   NSView *view = [_viewController view];

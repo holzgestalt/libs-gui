@@ -38,6 +38,10 @@
 
 const CGFloat NSSplitViewControllerAutomaticDimension = -FLT_MAX;
 
+@interface NSSplitViewItem (GSSplitViewController)
+- (void) _splitViewDidResizeSubviews;
+@end
+
 @implementation NSSplitViewController
 - (instancetype) initWithNibName: (NSString *)nibNameOrNil
                           bundle: (NSBundle *)nibBundleOrNil
@@ -248,6 +252,14 @@ const CGFloat NSSplitViewControllerAutomaticDimension = -FLT_MAX;
 - (BOOL) splitView:(NSSplitView *)splitView shouldCollapseSubview: (NSView *)subview forDoubleClickOnDividerAtIndex: (NSInteger)dividerIndex
 {
   return [self splitView: splitView canCollapseSubview: subview];
+}
+
+- (void) splitViewDidResizeSubviews: (NSNotification *)notification
+{
+  for (NSSplitViewItem *item in _splitViewItems)
+    {
+      [item _splitViewDidResizeSubviews];
+    }
 }
 
 - (BOOL) splitView: (NSSplitView *)splitView shouldHideDividerAtIndex: (NSInteger)dividerIndex

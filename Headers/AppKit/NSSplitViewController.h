@@ -69,6 +69,9 @@ APPKIT_EXPORT_CLASS
 - (BOOL) splitView: (NSSplitView *)splitView shouldCollapseSubview: (NSView *)subview
          forDoubleClickOnDividerAtIndex: (NSInteger)dividerIndex;
 - (BOOL) splitView: (NSSplitView *)splitView shouldHideDividerAtIndex: (NSInteger)dividerIndex;
+/** Tells observers of the items' collapsed property when the split view
+ * collapsed or expanded their views.  A subclass calls super. */
+- (void) splitViewDidResizeSubviews: (NSNotification *)notification;
 - (IBAction)toggleSidebar:(id)sender;
 @end
 
