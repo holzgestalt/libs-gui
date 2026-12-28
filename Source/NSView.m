@@ -4810,11 +4810,49 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 
 static char GSViewInputContextKey;
 
+/* Whether the view is a text input client. Clang, for the GNUstep runtime,
+ * leaves out the protocols a class adopts in a class extension, as Cocoa
+ * code often adopts NSTextInputClient: a view that implements the methods
+ * the protocol requires is taken for one too.
+ */
+static BOOL
+GSViewIsTextInputClient(NSView *view)
+{
+  static SEL required[11];
+
+  if ([view conformsToProtocol: @protocol(NSTextInputClient)])
+    {
+      return YES;
+    }
+  if (required[0] == NULL)
+    {
+      required[0] = @selector(insertText:replacementRange:);
+      required[1] = @selector(doCommandBySelector:);
+      required[2] = @selector(setMarkedText:selectedRange:replacementRange:);
+      required[3] = @selector(unmarkText);
+      required[4] = @selector(selectedRange);
+      required[5] = @selector(markedRange);
+      required[6] = @selector(hasMarkedText);
+      required[7] = @selector(attributedSubstringForProposedRange:actualRange:);
+      required[8] = @selector(validAttributesForMarkedText);
+      required[9] = @selector(firstRectForCharacterRange:actualRange:);
+      required[10] = @selector(characterIndexForPoint:);
+    }
+  for (NSUInteger i = 0; i < sizeof(required) / sizeof(required[0]); i++)
+    {
+      if (![view respondsToSelector: required[i]])
+        {
+          return NO;
+        }
+    }
+  return YES;
+}
+
 - (NSTextInputContext *) inputContext
 {
   NSTextInputContext *context;
 
-  if (![self conformsToProtocol: @protocol(NSTextInputClient)])
+  if (!GSViewIsTextInputClient(self))
     {
       return nil;
     }
