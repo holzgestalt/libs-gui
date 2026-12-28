@@ -693,8 +693,13 @@ static BOOL menuBarVisible = YES;
     [_notifications addObject: changed];
   [self menuChanged];
 
-  // Update the menu.
-  [self update];
+  /* Update the menu, unless it is being updated: while its delegate fills
+     it, -update checks every item once the delegate is done, and checking
+     them all again for each item the delegate changes takes time that grows
+     with the square of their number. While -update enables the items, the
+     change messages are off; updating again would ask the delegate again. */
+  if (!_menu.updatingWithDelegate && _menu.changedMessagesEnabled)
+    [self update];
 }
 
 /*

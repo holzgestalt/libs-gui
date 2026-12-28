@@ -1,5 +1,6 @@
 /* A menu delegate that changes items in -menuNeedsUpdate:, as menus
-   built on demand do, is asked once by -update. */
+   built on demand do, is asked once by -update, and the items it puts in
+   are validated once, after it is done. */
 #include "Testing.h"
 #import <AppKit/AppKit.h>
 
@@ -7,6 +8,7 @@
 {
 @public
   int asked;
+  int validated;
 }
 @end
 
@@ -24,6 +26,19 @@
     autorelease]];
   [item setToolTip: @"~/tab"];
   [item setState: NSOnState];
+  item = [menu addItemWithTitle: @"Other" action: @selector(other:)
+                  keyEquivalent: @""];
+  [item setTarget: self];
+  [item setToolTip: @"~/other"];
+  [item setState: NSOffState];
+}
+- (void) other: (id)sender
+{
+}
+- (BOOL) validateMenuItem: (NSMenuItem *)item
+{
+  validated++;
+  return YES;
 }
 @end
 
@@ -45,9 +60,11 @@ int main(int argc, const char **argv)
   [menu setDelegate: builder];
   [menu update];
   PASS(builder->asked == 1, "-update asks the delegate once when it changes items");
-  PASS([menu numberOfItems] == 1
+  PASS([menu numberOfItems] == 2
     && [[[menu itemAtIndex: 0] title] isEqual: @"Tab"],
     "and the menu has the delegate's items");
+  PASS(builder->validated == 1,
+    "the items are validated once, after the delegate is done");
   [menu update];
   PASS(builder->asked == 2, "A later -update asks it again");
 
