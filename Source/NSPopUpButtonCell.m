@@ -683,9 +683,26 @@ static NSImage *_pbc_image[5];
     }
 }
 
+/* The selected item isn't retained. An item the menu removed itself, as with
+ * -[NSMenu removeAllItems] when an application fills a pop-up's menu again,
+ * may be gone: forget it before it is used. indexOfItem: compares pointers
+ * and sends the item nothing.
+ */
+- (void) _forgetRemovedSelectedItem
+{
+  if (_selectedItem != nil
+      && (_menu == nil || [_menu indexOfItem: _selectedItem] < 0))
+    {
+      _selectedItem = nil;
+    }
+}
+
 - (void) selectItem: (id <NSMenuItem>)item
 {
-  id<NSMenuItem> oldSelectedItem = _selectedItem;
+  id<NSMenuItem> oldSelectedItem;
+
+  [self _forgetRemovedSelectedItem];
+  oldSelectedItem = _selectedItem;
 
   if (_selectedItem == item)
     {
@@ -814,6 +831,7 @@ static NSImage *_pbc_image[5];
 
 - (NSMenuItem *) selectedItem
 {
+  [self _forgetRemovedSelectedItem];
   return _selectedItem;
 }
 
@@ -836,6 +854,7 @@ static NSImage *_pbc_image[5];
 {
   NSInteger index;
 
+  [self _forgetRemovedSelectedItem];
   if (!_pbcFlags.usesItemFromMenu)
     return;
 
