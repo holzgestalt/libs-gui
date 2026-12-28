@@ -1207,6 +1207,30 @@ static BOOL menuBarVisible = YES;
       || ([keyEquivalent length] > 0 && [[NSCharacterSet controlCharacterSet] characterIsMember:[keyEquivalent characterAtIndex:0]]))
     relevantModifiersMask |= NSShiftKeyMask;
 
+  /* As on macOS, a delegate that knows its menu's key equivalents answers
+     for the menu, which is then neither filled nor searched. Menus that are
+     filled when they open are found this way without being filled on every
+     key press. */
+  if ([_delegate respondsToSelector:
+        @selector(menuHasKeyEquivalent:forEvent:target:action:)])
+    {
+      id target = nil;
+      SEL action = NULL;
+
+      if (![_delegate menuHasKeyEquivalent: self
+                                  forEvent: theEvent
+                                    target: &target
+                                    action: &action])
+        {
+          return NO;
+        }
+      if (action != NULL)
+        {
+          [NSApp sendAction: action to: target from: self];
+        }
+      return YES;
+    }
+
   if (![self _isVisible] && _delegate)
     {
       // Need to enable items as the automatic mechanism is switched off for invisible menus 
