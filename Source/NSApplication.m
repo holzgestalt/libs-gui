@@ -2176,6 +2176,14 @@ See -runModalForWindow:
  * Getting, removing, and posting events
  */
 
+void GSSetCurrentEvent(NSEvent *event)
+{
+  if (NSApp != nil && event != nil)
+    {
+      ASSIGN(NSApp->_current_event, event);
+    }
+}
+
 /* Private method used by GSDragView to dispatch drag events as Cocoa does. */
 - (void) _postAndSendEvent: (NSEvent *)anEvent
 {

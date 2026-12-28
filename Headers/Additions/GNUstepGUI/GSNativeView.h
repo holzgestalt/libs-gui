@@ -50,6 +50,11 @@ APPKIT_EXPORT void GSNativeSplitViewDidResizeSubviews(NSSplitView *view);
 @end
 APPKIT_EXPORT id<GSNativeEventSource> GSSetNativeEventSource(id<GSNativeEventSource> source);
 APPKIT_EXPORT NSEvent *GSNextNativeEvent(NSUInteger mask, BOOL dequeue);
+/* Makes an event NSApp's current event, as -sendEvent: does for the
+   events it dispatches: a native peer that sends an event to its view
+   directly calls it first, so that -[NSApplication currentEvent] is the
+   event the view is handling. */
+APPKIT_EXPORT void GSSetCurrentEvent(NSEvent *event);
 /* Changes with any change to views: their hierarchy, frames, visibility,
    and what they display. A peer that mirrors views natively can skip that
    work while the count stays the same. It only increases. */
