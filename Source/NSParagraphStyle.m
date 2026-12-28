@@ -673,9 +673,30 @@ static NSParagraphStyle	*defaultStyle = nil;
   return YES;
 }
 
+/* Equal styles have equal hashes: the hash comes from what -isEqual:
+   compares. It takes in the text blocks and lists, which tell apart the
+   styles of the cells of text tables: an attributed string's attributes
+   are looked up by their hash, and the styles' alignment and line break
+   mode alone left those of a whole menu of tables in one bucket. */
 - (NSUInteger) hash
 {
-  return _alignment + _lineBreakMode;
+  NSUInteger hash = _alignment + _lineBreakMode * 7 + _baseDirection * 31;
+  NSUInteger i;
+
+  hash += (NSUInteger)(NSInteger)(_headIndent * 4) * 127
+    + (NSUInteger)(NSInteger)(_firstLineHeadIndent * 4) * 131
+    + (NSUInteger)(NSInteger)(_tailIndent * 4) * 137
+    + (NSUInteger)(NSInteger)(_lineSpacing * 4) * 139;
+  hash += [_tabStops count] * 149;
+  for (i = 0; i < [_textBlocks count]; i++)
+    {
+      hash += [[_textBlocks objectAtIndex: i] hash] * (i + 1);
+    }
+  for (i = 0; i < [_textLists count]; i++)
+    {
+      hash += [[_textLists objectAtIndex: i] hash] * (i + 1);
+    }
+  return hash;
 }
 
 
