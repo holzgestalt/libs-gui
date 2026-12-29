@@ -33,6 +33,7 @@
 #import <Foundation/NSKeyedArchiver.h>
 #import <Foundation/NSString.h>
 #import <Foundation/NSMapTable.h>
+#import <Foundation/NSPointerArray.h>
 #import <Foundation/NSValue.h>
 
 #import "AppKit/NSKeyValueBinding.h"
@@ -584,12 +585,29 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
 @implementation NSViewController (NSEditorRegistration)
 - (void) objectDidBeginEditing: (id)editor
 {
-  // Add editor to _editors
+  if (editor == nil)
+    {
+      return;
+    }
+  if (_editors == nil)
+    {
+      _editors = RETAIN([NSPointerArray strongObjectsPointerArray]);
+    }
+  [_editors addPointer: editor];
 }
 
 - (void) objectDidEndEditing: (id)editor
 {
-  // Remove editor from _editors
+  NSUInteger i = [_editors count];
+
+  while (i-- > 0)
+    {
+      if ([_editors pointerAtIndex: i] == editor)
+        {
+          [_editors removePointerAtIndex: i];
+          return;
+        }
+    }
 }
 
 @end
@@ -599,32 +617,51 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
 		didCommitSelector:(SEL)didCommitSelector
 		      contextInfo:(void *)contextInfo
 {
-  // Loop over all elements of _editors
-  id editor = nil;
   BOOL res = [self commitEditing];
 
-  if (delegate && [delegate respondsToSelector: didCommitSelector])
+  if (delegate && didCommitSelector && [delegate respondsToSelector: didCommitSelector])
     {
       void (*didCommit)(id, SEL, id, BOOL, void*);
 
       didCommit = (void (*)(id, SEL, id, BOOL, void*))[delegate methodForSelector:
 								 didCommitSelector];
-      didCommit(delegate, didCommitSelector, editor, res, contextInfo);
+      didCommit(delegate, didCommitSelector, self, res, contextInfo);
     }
-
 }
 
+/* As in AppKit, the view controller commits the editors that registered
+   with it, and succeeds when they all do, as it does with none. */
 - (BOOL)commitEditing
 {
-  // Loop over all elements of _editors
-  [self notImplemented: _cmd];
+  NSArray *editors = [_editors allObjects];
+  NSUInteger i;
 
-  return NO;
+  for (i = 0; i < [editors count]; i++)
+    {
+      id editor = [editors objectAtIndex: i];
+
+      if ([editor respondsToSelector: @selector(commitEditing)]
+          && ![editor commitEditing])
+        {
+          return NO;
+        }
+    }
+  return YES;
 }
 
 - (void)discardEditing
 {
-  // Loop over all elements of _editors
-  [self notImplemented: _cmd];
+  NSArray *editors = [_editors allObjects];
+  NSUInteger i;
+
+  for (i = 0; i < [editors count]; i++)
+    {
+      id editor = [editors objectAtIndex: i];
+
+      if ([editor respondsToSelector: @selector(discardEditing)])
+        {
+          [editor discardEditing];
+        }
+    }
 }
 @end
