@@ -23,23 +23,26 @@
 */
 
 #import <Foundation/NSArray.h>
+#import <Foundation/NSException.h>
 #import "AppKit/NSGridView.h"
+#import "AppKit/NSLayoutConstraint.h"
 #import "GSFastEnumeration.h"
-
-//
-// This is, admittedly, a kludge.  Some controls were not working
-// when placed so close together (the checkbox, in particular).
-//
-#define MIN_SPACING 5.0
 
 // Private interfaces...
 @interface NSGridCell (Private)
 - (void) _setOwningRow: (NSGridRow *)r;
 - (void) _setOwningColumn: (NSGridColumn *)c;
+- (void) _setHeadOfMergedCell: (NSGridCell *)head;
+- (NSGridCell *) _headOfMergedCell;
+@end
+
+@interface NSGridView ()
+- (void) _refreshCells;
+- (void) _gridDidChange;
+- (NSSize) _layoutPlacingViews: (BOOL)place;
 @end
 
 @interface NSGridView (Private)
-- (NSRect) _prototypeFrame;
 - (NSArray *) _cellsForRowAtIndex: (NSUInteger)rowIndex;
 - (NSArray *) _viewsForRowAtIndex: (NSUInteger)rowIndex;
 - (NSArray *) _cellsForColumnAtIndex: (NSUInteger)columnIndex;
@@ -47,16 +50,6 @@
 @end
 
 @implementation NSGridView (Private)
-- (NSRect) _prototypeFrame
-{
-  NSRect vf = [self frame];
-  NSRect f = NSMakeRect(0.0, 0.0,
-                        ((vf.size.width - (_columnSpacing + MIN_SPACING)) / [self numberOfColumns]),
-                        ((vf.size.height - (_rowSpacing + MIN_SPACING)) / [self numberOfRows]));
-
-  return f;
-}
-
 - (NSArray *) _cellsForRowAtIndex: (NSUInteger)rowIndex
 {
   NSMutableArray *result = [NSMutableArray arrayWithCapacity: [_columns count]];
@@ -144,6 +137,17 @@
   _owningRow = r;
 }
 
+- (void) _setHeadOfMergedCell: (NSGridCell *)head
+{
+  ASSIGN(_mergeHead, (head == self) ? nil : head);
+}
+
+/* The cell whose content view a merged cell shows: its top leading cell. */
+- (NSGridCell *) _headOfMergedCell
+{
+  return _mergeHead ? _mergeHead : self;
+}
+
 - (void) _setOwningColumn: (NSGridColumn *)c
 {
   _owningColumn = c;
@@ -160,71 +164,339 @@
     }
 }
 
+/* The size a cell's content view asks for: its required width or height
+   constraint, else its intrinsic size.  A view without an intrinsic size
+   keeps its frame's, unless the cell fills in that direction, where it
+   asks for none: its frame then comes from the cell. */
+static NSSize
+contentSize(NSView *view, BOOL fillsX, BOOL fillsY)
+{
+  NSSize intrinsic = [view intrinsicContentSize];
+  NSSize frame = [view frame].size;
+  NSSize size;
+
+  size.width = intrinsic.width != NSViewNoIntrinsicMetric ? intrinsic.width
+    : (fillsX ? 0 : frame.width);
+  size.height = intrinsic.height != NSViewNoIntrinsicMetric ? intrinsic.height
+    : (fillsY ? 0 : frame.height);
+  FOR_IN(NSLayoutConstraint*, c, [view constraints])
+    {
+      if ([c firstItem] == view && [c secondItem] == nil
+          && [c relation] == NSLayoutRelationEqual
+          && [c priority] >= NSLayoutPriorityRequired)
+        {
+          if ([c firstAttribute] == NSLayoutAttributeWidth)
+            size.width = [c constant];
+          else if ([c firstAttribute] == NSLayoutAttributeHeight)
+            size.height = [c constant];
+        }
+    }
+  END_FOR_IN([view constraints]);
+  return NSMakeSize(MAX(0, size.width), MAX(0, size.height));
+}
+
+/* A view's first baseline from its top, or its bottom without one. */
+static CGFloat
+contentAscent(NSView *view, NSSize size)
+{
+  CGFloat ascent = [view firstBaselineOffsetFromTop];
+
+  return (ascent > 0 && ascent <= size.height) ? ascent : size.height;
+}
+
+static BOOL
+isEmptyContentView(NSView *view)
+{
+  return view == nil || view == [NSGridCell emptyContentView];
+}
+
+/* The span of the merged cell whose head is at column c, row r. */
+- (NSRange) _columnSpanOfCellAtColumn: (NSUInteger)c row: (NSUInteger)r
+{
+  NSUInteger columns = [_columns count];
+  NSGridCell *head = [self cellAtColumnIndex: c rowIndex: r];
+  NSUInteger end = c + 1;
+
+  while (end < columns
+         && [[self cellAtColumnIndex: end rowIndex: r] _headOfMergedCell] == head)
+    end++;
+  return NSMakeRange(c, end - c);
+}
+
+- (NSRange) _rowSpanOfCellAtColumn: (NSUInteger)c row: (NSUInteger)r
+{
+  NSUInteger rows = [_rows count];
+  NSGridCell *head = [self cellAtColumnIndex: c rowIndex: r];
+  NSUInteger end = r + 1;
+
+  while (end < rows
+         && [[self cellAtColumnIndex: c rowIndex: end] _headOfMergedCell] == head)
+    end++;
+  return NSMakeRange(r, end - r);
+}
+
+static NSGridCellPlacement
+cellXPlacement(NSGridView *grid, NSGridCell *cell)
+{
+  NSGridCellPlacement p = [cell xPlacement];
+
+  if (p == NSGridCellPlacementInherited)
+    p = [[cell column] xPlacement];
+  if (p == NSGridCellPlacementInherited)
+    p = [grid xPlacement];
+  return p == NSGridCellPlacementInherited ? NSGridCellPlacementLeading : p;
+}
+
+static NSGridCellPlacement
+cellYPlacement(NSGridView *grid, NSGridCell *cell)
+{
+  NSGridCellPlacement p = [cell yPlacement];
+
+  if (p == NSGridCellPlacementInherited)
+    p = [[cell row] yPlacement];
+  if (p == NSGridCellPlacementInherited)
+    p = [grid yPlacement];
+  return p == NSGridCellPlacementInherited ? NSGridCellPlacementTop : p;
+}
+
+static NSGridRowAlignment
+cellRowAlignment(NSGridView *grid, NSGridCell *cell)
+{
+  NSGridRowAlignment a = [cell rowAlignment];
+
+  if (a == NSGridRowAlignmentInherited)
+    a = [[cell row] rowAlignment];
+  if (a == NSGridRowAlignmentInherited)
+    a = [grid rowAlignment];
+  return a == NSGridRowAlignmentInherited ? NSGridRowAlignmentNone : a;
+}
+
+/* Lays out the grid as AppKit does, in flipped coordinates: a column is
+   as wide as its widest cell, or its width when set, and a row as tall as
+   its tallest, or its height; a merged cell spans its columns and rows
+   and leaves their sizes to the others.  Paddings lie around a column or
+   row, spacing between them.  Cells with a baseline row alignment line
+   up their first baselines.  With frames, the content views are placed in
+   their cells; the grid's size is returned. */
+- (NSSize) _layoutPlacingViews: (BOOL)place
+{
+  NSUInteger columns = [_columns count];
+  NSUInteger rows = [_rows count];
+  CGFloat *widths = calloc(columns + 1, sizeof(CGFloat));
+  CGFloat *xs = calloc(columns + 1, sizeof(CGFloat));
+  CGFloat *heights = calloc(rows + 1, sizeof(CGFloat));
+  CGFloat *ascents = calloc(rows + 1, sizeof(CGFloat));
+  CGFloat *ys = calloc(rows + 1, sizeof(CGFloat));
+  NSUInteger r, c;
+  CGFloat x = 0, y = 0;
+  NSSize result;
+
+  // Rows and columns being built are laid out once they are complete.
+  if ([_cells count] != rows * columns)
+    {
+      free(widths);
+      free(xs);
+      free(heights);
+      free(ascents);
+      free(ys);
+      return NSZeroSize;
+    }
+
+  for (r = 0; r < rows; r++)
+    {
+      NSGridRow *row = [_rows objectAtIndex: r];
+      CGFloat descent = 0;
+
+      for (c = 0; c < columns; c++)
+        {
+          NSGridCell *cell = [self cellAtColumnIndex: c rowIndex: r];
+          NSView *view = [cell contentView];
+          NSRange hSpan, vSpan;
+          NSSize size;
+
+          if ([cell _headOfMergedCell] != cell || isEmptyContentView(view))
+            continue;
+          hSpan = [self _columnSpanOfCellAtColumn: c row: r];
+          vSpan = [self _rowSpanOfCellAtColumn: c row: r];
+          size = contentSize(view,
+            cellXPlacement(self, cell) == NSGridCellPlacementFill,
+            cellYPlacement(self, cell) == NSGridCellPlacementFill);
+          if (hSpan.length == 1 && ![[cell column] isHidden])
+            widths[c] = MAX(widths[c], size.width);
+          if (vSpan.length == 1 && ![row isHidden])
+            {
+              if (cellRowAlignment(self, cell) != NSGridRowAlignmentNone)
+                {
+                  CGFloat ascent = contentAscent(view, size);
+
+                  ascents[r] = MAX(ascents[r], ascent);
+                  descent = MAX(descent, size.height - ascent);
+                }
+              else
+                heights[r] = MAX(heights[r], size.height);
+            }
+        }
+      heights[r] = MAX(heights[r], ascents[r] + descent);
+      if ([row height] > 0)
+        heights[r] = [row height];
+      if ([row isHidden])
+        heights[r] = 0;
+    }
+
+  for (c = 0; c < columns; c++)
+    {
+      NSGridColumn *column = [_columns objectAtIndex: c];
+
+      if ([column width] > 0)
+        widths[c] = [column width];
+      if ([column isHidden])
+        {
+          xs[c] = x;
+          widths[c] = 0;
+          continue;
+        }
+      if (c > 0)
+        x += _columnSpacing;
+      x += [column leadingPadding];
+      xs[c] = x;
+      x += widths[c] + [column trailingPadding];
+    }
+  for (r = 0; r < rows; r++)
+    {
+      NSGridRow *row = [_rows objectAtIndex: r];
+
+      if ([row isHidden])
+        {
+          ys[r] = y;
+          continue;
+        }
+      if (r > 0)
+        y += _rowSpacing;
+      y += [row topPadding];
+      ys[r] = y;
+      y += heights[r] + [row bottomPadding];
+    }
+  result = NSMakeSize(x, y);
+
+  if (place)
+    {
+      for (r = 0; r < rows; r++)
+        for (c = 0; c < columns; c++)
+          {
+            NSGridCell *cell = [self cellAtColumnIndex: c rowIndex: r];
+            NSView *view = [cell contentView];
+            NSGridCellPlacement xp, yp;
+            NSRange hSpan, vSpan;
+            NSRect area, frame;
+            NSSize size;
+
+            if ([cell _headOfMergedCell] != cell || isEmptyContentView(view))
+              continue;
+            hSpan = [self _columnSpanOfCellAtColumn: c row: r];
+            vSpan = [self _rowSpanOfCellAtColumn: c row: r];
+            area.origin = NSMakePoint(xs[c], ys[r]);
+            area.size.width = xs[NSMaxRange(hSpan) - 1]
+              + widths[NSMaxRange(hSpan) - 1] - xs[c];
+            area.size.height = ys[NSMaxRange(vSpan) - 1]
+              + heights[NSMaxRange(vSpan) - 1] - ys[r];
+            xp = cellXPlacement(self, cell);
+            yp = cellYPlacement(self, cell);
+            size = contentSize(view, xp == NSGridCellPlacementFill,
+                               yp == NSGridCellPlacementFill);
+            frame.size = size;
+
+            if (xp == NSGridCellPlacementFill)
+              frame.size.width = area.size.width;
+            if (xp == NSGridCellPlacementTrailing)
+              frame.origin.x = NSMaxX(area) - size.width;
+            else if (xp == NSGridCellPlacementCenter)
+              frame.origin.x = NSMidX(area) - size.width / 2;
+            else
+              frame.origin.x = area.origin.x;
+
+            if (vSpan.length == 1
+                && cellRowAlignment(self, cell) != NSGridRowAlignmentNone)
+              frame.origin.y = area.origin.y + ascents[r]
+                - contentAscent(view, size);
+            else if (yp == NSGridCellPlacementFill)
+              {
+                frame.origin.y = area.origin.y;
+                frame.size.height = area.size.height;
+              }
+            else if (yp == NSGridCellPlacementBottom)
+              frame.origin.y = NSMaxY(area) - size.height;
+            else if (yp == NSGridCellPlacementCenter)
+              frame.origin.y = NSMidY(area) - size.height / 2;
+            else
+              frame.origin.y = area.origin.y;
+
+            [view setFrame: frame];
+          }
+    }
+
+  free(widths);
+  free(xs);
+  free(heights);
+  free(ascents);
+  free(ys);
+  return result;
+}
+
+/* Keeps the content views of the cells that show one as the grid's
+   subviews, then lays them out. */
 - (void) _refreshCells
 {
-  if ([self isHidden])
+  NSMutableArray *shown = [NSMutableArray array];
+  NSArray *subviews;
+
+  if ([_cells count] != [_rows count] * [_columns count])
     {
       return;
     }
-  else
+
+  FOR_IN(NSGridCell*, cell, _cells)
     {
-      NSUInteger i = 0;
-      NSUInteger num_col = [self numberOfColumns];
-      NSRect f = [self frame];
-      CGFloat current_x = 0.0, current_y = f.size.height;
-      NSRect p = [self _prototypeFrame];
-      
-      // Format the grid...
-      FOR_IN(NSGridCell*, c, _cells)
+      NSView *view = [cell contentView];
+
+      if ([cell _headOfMergedCell] == cell && !isEmptyContentView(view))
         {
-          NSView *v = [c contentView];
-          NSUInteger ri = 0, ci = 0;
-          
-          // Get row and column index...
-          ci = i % num_col;
-          ri = i / num_col;
-          
-          // Get the row and col...
-          NSGridRow *row = [self rowAtIndex: ri];
-          NSGridColumn *col = [self columnAtIndex: ci];
-          NSRect rect = NSZeroRect;
-          
-          if (v != nil)
-            {
-              rect = [v frame];
-            }
-          
-          if (ci == 0)
-            {
-              current_y -= [row topPadding];
-              current_y -= p.size.height;
-              current_x = 0.0;
-            }
-          
-          // current_x += [col leadingPadding];
-          if (v != nil)
-            {
-              rect = p;
-              rect.origin.x = current_x;
-              rect.origin.y = current_y;
-              [v setFrame: rect];
-              [self addSubview: v];
-            }
-
-          current_x += [col leadingPadding];
-          current_x += p.size.width;
-          current_x += [col trailingPadding];
-
-          if (ci == 0)
-            {
-              current_y -= [row bottomPadding];
-            }
-          
-          // inc
-          i++;
+          [shown addObject: view];
+          if ([view superview] != self)
+            [self addSubview: view];
         }
-      END_FOR_IN(_cells);
     }
+  END_FOR_IN(_cells);
+  subviews = AUTORELEASE([[self subviews] copy]);
+  FOR_IN(NSView*, view, subviews)
+    {
+      if (![shown containsObject: view])
+        [view removeFromSuperview];
+    }
+  END_FOR_IN(subviews);
+  [self _gridDidChange];
+}
+
+- (void) _gridDidChange
+{
+  [self invalidateIntrinsicContentSize];
+  [self setNeedsLayout: YES];
+  [self _layoutPlacingViews: YES];
+}
+
+- (BOOL) isFlipped
+{
+  return YES;
+}
+
+- (NSSize) intrinsicContentSize
+{
+  return [self _layoutPlacingViews: NO];
+}
+
+- (void) layout
+{
+  [super layout];
+  [self _layoutPlacingViews: YES];
 }
 
 - (instancetype) initWithFrame: (NSRect)frameRect
@@ -327,10 +599,10 @@
   return AUTORELEASE([[self alloc] initWithViews: views]);
 }
 
-- (void) setFrame: (NSRect)f
+- (void) setFrameSize: (NSSize)size
 {
-  [super setFrame: f];
-  [self _refreshCells];
+  [super setFrameSize: size];
+  [self _layoutPlacingViews: YES];
 }
 
 - (NSInteger) numberOfRows
@@ -410,7 +682,7 @@
       NSGridCell *c = nil;
       NSGridColumn *col = [_columns objectAtIndex: i];
 
-      if (i > ([cells count] - 1))
+      if (i >= [cells count])
         {
           c = AUTORELEASE([[NSGridCell alloc] init]);
         }
@@ -433,13 +705,11 @@
 
 - (NSGridRow *) insertRowAtIndex: (NSInteger)index withViews: (NSArray *)views
 {
-  NSRect f = [self _prototypeFrame];
   NSMutableArray *cells = [NSMutableArray arrayWithCapacity: [views count]];
   FOR_IN(NSView*, v, views)
     {
       NSGridCell *c = [[NSGridCell alloc] init];
 
-      [v setFrame: f];
       [c setContentView: v];
       [cells addObject: c];
 
@@ -489,7 +759,7 @@
       NSGridCell *c = nil;
       NSGridRow *row = [_rows objectAtIndex: i];
 
-      if (i > ([cells count] - 1))
+      if (i >= [cells count])
         {
           c = AUTORELEASE([[NSGridCell alloc] init]);
         }
@@ -511,13 +781,11 @@
 
 - (NSGridColumn *) insertColumnAtIndex: (NSInteger)index withViews: (NSArray *)views
 {
-  NSRect f = [self _prototypeFrame];
   NSMutableArray *cells = [NSMutableArray arrayWithCapacity: [views count]];
   FOR_IN(NSView*, v, views)
     {
       NSGridCell *c = [[NSGridCell alloc] init];
 
-      [v setFrame: f];
       [c setContentView: v];
       [cells addObject: c];
       RELEASE(c);
@@ -551,6 +819,7 @@
 - (void) setXPlacement: (NSGridCellPlacement)x
 {
   _xPlacement = x;
+  [self _gridDidChange];
 }
 
 - (NSGridCellPlacement) yPlacement
@@ -561,6 +830,7 @@
 - (void) setYPlacement: (NSGridCellPlacement)y
 {
   _yPlacement = y;
+  [self _gridDidChange];
 }
 
 - (NSGridRowAlignment) rowAlignment
@@ -571,6 +841,7 @@
 - (void) setRowAlignment: (NSGridRowAlignment)a
 {
   _rowAlignment = a;
+  [self _gridDidChange];
 }
 
 - (CGFloat) rowSpacing
@@ -581,6 +852,7 @@
 - (void) setRowSpacing: (CGFloat)f
 {
   _rowSpacing = f;
+  [self _gridDidChange];
 }
 
 - (CGFloat) columnSpacing
@@ -591,11 +863,27 @@
 - (void) setColumnSpacing: (CGFloat)f
 {
   _columnSpacing = f;
+  [self _gridDidChange];
 }
   
+/* The merged cell shows its head's content view: the top leading cell's. */
 - (void) mergeCellsInHorizontalRange: (NSRange)hRange verticalRange: (NSRange)vRange
 {
-  NSLog(@"Method %@ unimplemented.", NSStringFromSelector(_cmd));
+  NSGridCell *head;
+  NSUInteger r, c;
+
+  if (hRange.length == 0 || vRange.length == 0
+      || NSMaxRange(hRange) > [_columns count] || NSMaxRange(vRange) > [_rows count])
+    {
+      [NSException raise: NSRangeException
+                  format: @"-[NSGridView %@] range out of bounds",
+                   NSStringFromSelector(_cmd)];
+    }
+  head = [self cellAtColumnIndex: hRange.location rowIndex: vRange.location];
+  for (r = vRange.location; r < NSMaxRange(vRange); r++)
+    for (c = hRange.location; c < NSMaxRange(hRange); c++)
+      [[self cellAtColumnIndex: c rowIndex: r] _setHeadOfMergedCell: head];
+  [self _refreshCells];
 }
 
 // coding
@@ -730,11 +1018,20 @@
 - (void) setContentView: (NSView *)v
 {
   ASSIGN(_contentView, v);
+  [[_owningRow gridView] _refreshCells];
 }
-  
+
+/* As in AppKit, one view that marks the cells left empty: the grid shows
+   it nowhere. */
 + (NSView *) emptyContentView
 {
-  return AUTORELEASE([[NSView alloc] initWithFrame: NSZeroRect]);
+  static NSView *empty = nil;
+
+  if (empty == nil)
+    {
+      empty = [[NSView alloc] initWithFrame: NSZeroRect];
+    }
+  return empty;
 }
 
 // Weak references to row/column
@@ -757,6 +1054,7 @@
 - (void) setXPlacement: (NSGridCellPlacement)x
 {
   _xPlacement = x;
+  [[_owningRow gridView] _gridDidChange];
 }
 
 - (NSGridCellPlacement) yPlacement
@@ -767,6 +1065,7 @@
 - (void) setYPlacement: (NSGridCellPlacement)y
 {
   _yPlacement = y;
+  [[_owningRow gridView] _gridDidChange];
 }
 
 - (NSGridRowAlignment) rowAlignment
@@ -777,6 +1076,7 @@
 - (void) setRowAlignment: (NSGridRowAlignment)a
 {
   _rowAlignment = a;
+  [[_owningRow gridView] _gridDidChange];
 }
 
 // Constraints
@@ -839,7 +1139,7 @@
             }
           if ([coder containsValueForKey: @"NSGrid_mergeHead"])
             {
-              _mergeHead = [coder decodeObjectForKey: @"NSGrid_mergeHead"];
+              ASSIGN(_mergeHead, [coder decodeObjectForKey: @"NSGrid_mergeHead"]);
             }
           if ([coder containsValueForKey: @"NSGrid_owningRow"])
             {
@@ -934,6 +1234,7 @@
 - (void) setXPlacement: (NSGridCellPlacement)x
 {
   _xPlacement = x;
+  [_gridView _gridDidChange];
 }
 
 - (CGFloat) width
@@ -944,6 +1245,7 @@
 - (void) setWidth: (CGFloat)f
 {
   _width = f;
+  [_gridView _gridDidChange];
 }
 
 - (CGFloat) leadingPadding
@@ -954,6 +1256,7 @@
 - (void) setLeadingPadding: (CGFloat)f
 {
   _leadingPadding = f;
+  [_gridView _gridDidChange];
 }
 
 - (CGFloat) trailingPadding
@@ -964,6 +1267,7 @@
 - (void) setTrailingPadding: (CGFloat)f
 {
   _trailingPadding = f;
+  [_gridView _gridDidChange];
 }
 
 - (BOOL) isHidden
@@ -1110,6 +1414,7 @@
 - (void) setYPlacement: (NSGridCellPlacement)y
 {
   _yPlacement = y;
+  [_gridView _gridDidChange];
 }
 
 - (CGFloat) height
@@ -1120,6 +1425,7 @@
 - (void) setHeight: (CGFloat)f
 {
   _height = f;
+  [_gridView _gridDidChange];
 }
 
 - (CGFloat) topPadding
@@ -1130,6 +1436,7 @@
 - (void) setTopPadding: (CGFloat)f
 {
   _topPadding = f;
+  [_gridView _gridDidChange];
 }
 
 - (CGFloat) bottomPadding
@@ -1140,6 +1447,7 @@
 - (void) setBottomPadding: (CGFloat)f
 {
   _bottomPadding = f;
+  [_gridView _gridDidChange];
 }
 
 - (NSGridRowAlignment) rowAlignment
@@ -1150,6 +1458,7 @@
 - (void) setRowAlignment: (NSGridRowAlignment)alignment
 {
   _rowAlignment = alignment;
+  [_gridView _gridDidChange];
 }
 
 - (BOOL) isHidden
@@ -1160,6 +1469,7 @@
 - (void) setHidden: (BOOL)flag
 {
   _isHidden = flag;
+  [_gridView _gridDidChange];
 }
 
 - (void) mergeCellsInRange: (NSRange)range
