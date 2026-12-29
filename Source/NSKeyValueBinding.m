@@ -508,11 +508,9 @@ void GSBindingInvokeAction(NSString *targetKey, NSString *argumentKey,
         }
       return placeholder;
     }
-  if (value == nil || value == [NSNull null])
+  if (value == [NSNull null])
     {
-      placeholder = [options objectForKey:
-        NSNullPlaceholderBindingOption];
-      return placeholder;
+      value = nil;
     }
 
   valueTransformerName = [options objectForKey:
@@ -547,6 +545,15 @@ void GSBindingInvokeAction(NSString *targetKey, NSString *argumentKey,
         }
     }
 
+  /* As on macOS, a nil value goes through the transformer too, so that
+   * NSNegateBoolean makes YES of a missing key and NSIsNil can test it.
+   * The null placeholder shows when the result is nil.  */
+  if (value == nil || value == [NSNull null])
+    {
+      placeholder = [options objectForKey:
+        NSNullPlaceholderBindingOption];
+      return placeholder;
+    }
   return value;
 }
 
