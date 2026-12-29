@@ -1602,6 +1602,8 @@ static BOOL allowsAutomaticWindowTabbing = YES;
   if (_titleHidden != hidden)
     {
       _titleHidden = hidden;
+      /* The decoration shows the title again, or not. */
+      [_wv setTitle: _windowTitle];
       [_wv setNeedsDisplay: YES];
     }
 }
