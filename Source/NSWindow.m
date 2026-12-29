@@ -134,6 +134,14 @@ BOOL GSViewAcceptsDrag(NSView *v, id<NSDraggingInfo> dragInfo);
 - (NSDockTile *) _dockTileIfExists;
 @end
 
+/* Private NSViewController hooks used to drive a controller's appearance
+   transitions when its view's window is ordered in or out. */
+@interface NSViewController (GSWindowAppearance)
++ (NSViewController *) _viewControllerForView: (NSView *)aView;
+- (void) _windowWillChangeVisibility: (BOOL)visible;
+- (void) _windowDidChangeVisibility: (BOOL)visible;
+@end
+
 @interface NSView (MoveToWindow)
 // Normally this method is only used internally.
 - (void) _viewWillMoveToWindow: (NSWindow*)newWindow;
@@ -1381,10 +1389,38 @@ many times.
     }
 }
 
+/* As in AppKit, the window's title follows its content view controller's
+   title, when it has one. */
+static void *GSContentViewControllerTitleContext = &GSContentViewControllerTitleContext;
+
+- (void) observeValueForKeyPath: (NSString *)keyPath
+                       ofObject: (id)object
+                         change: (NSDictionary *)change
+                        context: (void *)context
+{
+  if (context == GSContentViewControllerTitleContext)
+    {
+      NSString *title = [_contentViewController title];
+
+      if (title != nil)
+        {
+          [self setTitle: title];
+        }
+      return;
+    }
+  [super observeValueForKeyPath: keyPath
+                       ofObject: object
+                         change: change
+                        context: context];
+}
+
 - (void) _detachContentViewController
 {
   if (_contentViewController != nil)
     {
+      [_contentViewController removeObserver: self
+                                  forKeyPath: @"title"
+                                     context: GSContentViewControllerTitleContext];
       if ([_contentView nextResponder] == _contentViewController)
         {
           [_contentView setNextResponder: _wv];
@@ -1439,6 +1475,10 @@ many times.
   ASSIGN(_contentViewController, controller);
   if (controller != nil)
     {
+      [controller addObserver: self
+                   forKeyPath: @"title"
+                      options: NSKeyValueObservingOptionInitial
+                      context: GSContentViewControllerTitleContext];
       [controller setNextResponder: [view nextResponder]];
       [view setNextResponder: controller];
       if (!NSEqualSizes(oldSize, viewSize))
@@ -2165,15 +2205,43 @@ titleWithRepresentedFilename(NSString *representedFilename)
   is minus one, then the backend should not try to keep the window below the
   current key/main window
 */
+/* As in AppKit, the view controllers of a window's views appear when it is
+   ordered in and disappear when it is ordered out. */
+static void GSSendWindowVisibility(NSView *aView, BOOL visible, BOOL did)
+{
+  NSViewController *vc = [NSViewController _viewControllerForView: aView];
+  NSArray *subviews = [aView subviews];
+  NSUInteger count = [subviews count];
+  NSUInteger i;
+
+  if (vc != nil)
+    {
+      if (did)
+        [vc _windowDidChangeVisibility: visible];
+      else
+        [vc _windowWillChangeVisibility: visible];
+    }
+  for (i = 0; i < count; i++)
+    {
+      GSSendWindowVisibility([subviews objectAtIndex: i], visible, did);
+    }
+}
+
 - (void) orderWindow: (NSWindowOrderingMode)place relativeTo: (NSInteger)otherWin
 {
   GSDisplayServer *srv = GSServerForWindow(self);
   BOOL display = NO;
+  BOOL wasVisible = _f.visible;
 
   if (YES == [[NSUserDefaults standardUserDefaults]
     boolForKey: @"GSBackgroundApp"])
     {
       return;
+    }
+
+  if (wasVisible != (place != NSWindowOut) && (place != NSWindowOut || _windowNum != 0))
+    {
+      GSSendWindowVisibility(_wv, place != NSWindowOut, NO);
     }
 
   if (place == NSWindowOut)
@@ -2280,6 +2348,10 @@ titleWithRepresentedFilename(NSString *representedFilename)
   else if ([self isOneShot])
     {
       [self _terminateBackendWindow];
+    }
+  if (wasVisible != _f.visible)
+    {
+      GSSendWindowVisibility(_wv, _f.visible, YES);
     }
   GSRestorableStateInvalidate();
 }

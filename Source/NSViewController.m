@@ -198,11 +198,9 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
 
 - (void)setTitle:(NSString *)title
 {
-  NSWindow *w = [[self view] window];
-  if (w != nil)
-    {
-      [w setTitle: title]; // sync title with window...
-    }
+  // As in AppKit, setting the title does not load the view, as a subclass
+  // may set it in -init, before what its view binds to is ready; a window
+  // follows its content view controller's title itself.
   ASSIGN(_title, title);
 }
 
@@ -274,19 +272,16 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
     }
 }
 
+/* As in AppKit, a view appears when it is in a visible window: when it
+   moves into one, or when its window is ordered in.  It disappears when it
+   leaves a visible window, or when its window is ordered out. */
+
 /* Sent by -[NSView _viewWillMoveToWindow:] on the controller's own view, while
    the view still reports its current window.  Predict the appearance change so
    the -viewWillAppear:/-viewWillDisappear: notifications precede the move. */
 - (void) _viewWillMoveToWindow: (NSWindow *)newWindow
 {
-  if (newWindow != nil && !_vcFlags.view_is_visible)
-    {
-      [self viewWillAppear: NO];
-    }
-  else if (newWindow == nil && _vcFlags.view_is_visible)
-    {
-      [self viewWillDisappear: NO];
-    }
+  [self _windowWillChangeVisibility: newWindow != nil && [newWindow isVisible]];
 }
 
 /* Sent by -[NSView _viewDidMoveToWindow] once the move has happened.  This is
@@ -294,21 +289,34 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
    -viewDidDisappear: notifications and guards against sending them twice. */
 - (void) _viewDidMoveToWindow
 {
-  if ([view window] != nil)
+  [self _windowDidChangeVisibility: [[view window] isVisible]];
+}
+
+/* Sent by the view's window before it is ordered in or out. */
+- (void) _windowWillChangeVisibility: (BOOL)visible
+{
+  if (visible && !_vcFlags.view_is_visible)
     {
-      if (!_vcFlags.view_is_visible)
-	{
-	  _vcFlags.view_is_visible = YES;
-	  [self viewDidAppear: NO];
-	}
+      [self viewWillAppear: NO];
     }
-  else
+  else if (!visible && _vcFlags.view_is_visible)
     {
-      if (_vcFlags.view_is_visible)
-	{
-	  _vcFlags.view_is_visible = NO;
-	  [self viewDidDisappear: NO];
-	}
+      [self viewWillDisappear: NO];
+    }
+}
+
+/* Sent by the view's window once it is ordered in or out. */
+- (void) _windowDidChangeVisibility: (BOOL)visible
+{
+  if (visible && !_vcFlags.view_is_visible)
+    {
+      _vcFlags.view_is_visible = YES;
+      [self viewDidAppear: NO];
+    }
+  else if (!visible && _vcFlags.view_is_visible)
+    {
+      _vcFlags.view_is_visible = NO;
+      [self viewDidDisappear: NO];
     }
 }
 
