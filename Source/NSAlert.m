@@ -2325,9 +2325,16 @@ NSRunAlertPanelRelativeToWindow(NSString *title,
 		   didEndSelector: (SEL)didEndSelector
 		      contextInfo: (void *)contextInfo
 {
-  [self _setupPanel];
   _modalDelegate = delegate;
   _didEndSelector = didEndSelector;
+  /* A theme that shows the platform's own alert attaches it to the window
+     itself; it ends before this returns, as GNUstep's sheets do. */
+  if ([self _runNativeModal])
+    {
+      [self _alertDidEnd: nil returnCode: _result contextInfo: contextInfo];
+      return;
+    }
+  [self _setupPanel];
   [NSApp beginSheet: _window
          modalForWindow: window
          modalDelegate: self
@@ -2339,6 +2346,14 @@ NSRunAlertPanelRelativeToWindow(NSString *title,
 - (void) beginSheetModalForWindow:(NSWindow *)sheet
                 completionHandler:(GSNSWindowDidEndSheetCallbackBlock)handler
 {
+  if ([self _runNativeModal])
+    {
+      if (handler != NULL)
+        {
+          CALL_BLOCK(handler, _result);
+        }
+      return;
+    }
   [self _setupPanel];
   [sheet beginSheet: _window
   completionHandler: handler];
