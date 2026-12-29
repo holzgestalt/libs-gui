@@ -3886,6 +3886,32 @@ didStartElement: (NSString*)elementName
   return range;
 }
 
+/* The subviews of the view being decoded that Interface Builder shows at a
+   fixed frame and lays out with constraints, but that have none: when it
+   compiles the XIB, it pins them to their frames. */
+- (NSArray *) _fixedFrameSubviews
+{
+  GSXibElement *subviews = [currentElement elementForKey: @"subviews"];
+  NSMutableArray *result = [NSMutableArray array];
+
+  FOR_IN(GSXibElement *, element, [subviews values])
+    {
+      if ([[element attributeForKey: @"fixedFrame"] boolValue]
+          && [[element attributeForKey: @"translatesAutoresizingMaskIntoConstraints"]
+               isEqualToString: @"NO"])
+        {
+          id object = [self objectForXib: element];
+
+          if (object != nil)
+            {
+              [result addObject: object];
+            }
+        }
+    }
+  END_FOR_IN([subviews values]);
+  return result;
+}
+
 - (BOOL) containsValueForKey: (NSString *)key
 {
   BOOL hasValue = [super containsValueForKey: key];

@@ -499,6 +499,10 @@ const CGFloat NSViewNoIntrinsicMetric = -1;
        checkingHierarchy: (BOOL)check;
 @end
 
+@interface NSCoder (GSXibPrototyping)
+- (NSArray *) _fixedFrameSubviews;
+@end
+
 @interface NSView (GSPrivateVisibleRect)
 - (NSRect) _geometricVisibleRect;
 @end
@@ -5624,6 +5628,56 @@ GSViewIsTextInputClient(NSView *view)
     }
 }
 
+/* As Interface Builder does when it compiles a XIB, a subview that it
+   shows at a fixed frame and lays out with constraints, but that no
+   constraint mentions, is pinned to its frame: its position from its
+   superview's left and top, and its size. */
+- (void) _addPrototypingConstraintsForSubviews: (NSArray *)views
+{
+  NSMutableArray *constraints = [NSMutableArray array];
+  NSEnumerator *e = [views objectEnumerator];
+  NSView *view;
+
+  while ((view = [e nextObject]) != nil)
+    {
+      NSMutableArray *existing;
+      NSEnumerator *ce;
+      NSLayoutConstraint *c;
+      BOOL constrained = NO;
+      NSRect frame;
+      CGFloat top;
+
+      if ([view superview] != self || [view translatesAutoresizingMaskIntoConstraints])
+        continue;
+      existing = [NSMutableArray arrayWithArray: [self constraints]];
+      [existing addObjectsFromArray: [view constraints]];
+      ce = [existing objectEnumerator];
+      while ((c = [ce nextObject]) != nil && !constrained)
+        constrained = [c firstItem] == view || [c secondItem] == view;
+      if (constrained)
+        continue;
+
+      frame = [view frame];
+      top = [self isFlipped] ? NSMinY(frame) : NSHeight([self bounds]) - NSMaxY(frame);
+      [constraints addObject: [NSLayoutConstraint constraintWithItem: view
+        attribute: NSLayoutAttributeLeft relatedBy: NSLayoutRelationEqual
+        toItem: self attribute: NSLayoutAttributeLeft multiplier: 1 constant: NSMinX(frame)]];
+      [constraints addObject: [NSLayoutConstraint constraintWithItem: view
+        attribute: NSLayoutAttributeTop relatedBy: NSLayoutRelationEqual
+        toItem: self attribute: NSLayoutAttributeTop multiplier: 1 constant: top]];
+      [constraints addObject: [NSLayoutConstraint constraintWithItem: view
+        attribute: NSLayoutAttributeWidth relatedBy: NSLayoutRelationEqual
+        toItem: nil attribute: NSLayoutAttributeNotAnAttribute multiplier: 1
+        constant: NSWidth(frame)]];
+      [constraints addObject: [NSLayoutConstraint constraintWithItem: view
+        attribute: NSLayoutAttributeHeight relatedBy: NSLayoutRelationEqual
+        toItem: nil attribute: NSLayoutAttributeNotAnAttribute multiplier: 1
+        constant: NSHeight(frame)]];
+    }
+  if ([constraints count] > 0)
+    [self _addConstraints: constraints checkingHierarchy: NO];
+}
+
 - (id) initWithCoder: (NSCoder*)aDecoder
 {
   NSEnumerator *e;
@@ -5748,6 +5802,9 @@ GSViewIsTextInputClient(NSView *view)
       if ([aDecoder containsValueForKey: @"NSConstraints"])
         [self _addConstraints: [aDecoder decodeObjectForKey: @"NSConstraints"]
             checkingHierarchy: NO];
+
+      if ([aDecoder respondsToSelector: @selector(_fixedFrameSubviews)])
+        [self _addPrototypingConstraintsForSubviews: [aDecoder _fixedFrameSubviews]];
 
       if ([aDecoder containsValueForKey: @"NSViewShadow"])
 	{

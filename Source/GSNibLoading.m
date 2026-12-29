@@ -1063,6 +1063,14 @@ static BOOL _isInInterfaceBuilder = NO;
 }
 @end
 
+@interface NSCoder (GSXibPrototyping)
+- (NSArray *) _fixedFrameSubviews;
+@end
+
+@interface NSView (GSXibPrototyping)
+- (void) _addPrototypingConstraintsForSubviews: (NSArray *)views;
+@end
+
 @implementation NSCustomView
 - (void) setClassName: (NSString *)name
 {
@@ -1176,6 +1184,8 @@ static BOOL _isInInterfaceBuilder = NO;
 	}
       if ([coder containsValueForKey: @"NSConstraints"])
         [_view addConstraints: [coder decodeObjectForKey: @"NSConstraints"]];
+      if ([coder respondsToSelector: @selector(_fixedFrameSubviews)])
+        [_view _addPrototypingConstraintsForSubviews: [coder _fixedFrameSubviews]];
     }
   else
     {
