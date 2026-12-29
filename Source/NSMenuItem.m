@@ -139,6 +139,8 @@ static Class imageClass;
       imageClass = [NSImage class];
 
       [self exposeBinding: NSEnabledBinding];
+      [self exposeBinding: NSTitleBinding];
+      [self exposeBinding: NSImageBinding];
     }
 }
 
