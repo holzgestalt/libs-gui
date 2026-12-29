@@ -47,6 +47,54 @@
 #import "GSBindingHelpers.h"
 #import "GSFastEnumeration.h"
 
+#import <objc/runtime.h>
+
+/* Whether setValue:forKey: finds a setter or an instance variable for the
+   key, without raising for an undefined key. */
+static BOOL
+GSObjectCanSetKey (id object, NSString *key)
+{
+  NSUInteger length = [key length];
+  NSString *name;
+  Class class;
+
+  if (length == 0 || [key rangeOfString: @"."].location != NSNotFound)
+    {
+      return NO;
+    }
+  name = [[[key substringToIndex: 1] uppercaseString]
+    stringByAppendingString: [key substringFromIndex: 1]];
+  if ([object respondsToSelector: NSSelectorFromString
+    ([NSString stringWithFormat: @"set%@:", name])]
+    || [object respondsToSelector: NSSelectorFromString
+    ([NSString stringWithFormat: @"_set%@:", name])])
+    {
+      return YES;
+    }
+  if (![[object class] accessInstanceVariablesDirectly])
+    {
+      return NO;
+    }
+  for (class = [object class]; class != Nil; class = class_getSuperclass (class))
+    {
+      NSString *ivars[4];
+      int i;
+
+      ivars[0] = [@"_" stringByAppendingString: key];
+      ivars[1] = [@"_is" stringByAppendingString: name];
+      ivars[2] = key;
+      ivars[3] = [@"is" stringByAppendingString: name];
+      for (i = 0; i < 4; i++)
+        {
+          if (class_getInstanceVariable (class, [ivars[i] UTF8String]) != NULL)
+            {
+              return YES;
+            }
+        }
+    }
+  return NO;
+}
+
 @implementation NSObject (NSKeyValueBindingCreation)
 
 + (void) exposeBinding: (NSString *)binding
@@ -102,7 +150,11 @@
       return;
     }
 
-  if ([[self exposedBindings] containsObject: binding])
+  /* As in AppKit, a binding need not be exposed: any key of the receiver
+     that key-value coding can set binds to it, as the content of an
+     array controller or a property of the application's own classes. */
+  if ([[self exposedBindings] containsObject: binding]
+    || GSObjectCanSetKey (self, binding))
     {
       GSKeyValueBinding *kvb;
 
