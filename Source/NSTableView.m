@@ -3626,6 +3626,13 @@ byExtendingSelection: (BOOL)flag
   [self scrollRowToVisible: rowIndex];
   [self scrollColumnToVisible: columnIndex];
 
+  /* A native table edits its cells in its own widgets. */
+  if ([_nativeTableView respondsToSelector: @selector(editColumn:row:select:)]
+      && [_nativeTableView editColumn: columnIndex row: rowIndex select: flag])
+    {
+      return;
+    }
+
   if (_textObject != nil)
     {
       [self validateEditing];

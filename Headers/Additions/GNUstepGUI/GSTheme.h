@@ -292,6 +292,10 @@ typedef NS_ENUM(NSInteger, GSNativeTableDropFeedback)
 /** Moves a row after the table's model and selection have been updated.
  * Return YES if the peer handled the move, or NO to reload the table. */
 - (BOOL) moveRowAtIndex: (NSInteger)oldIndex toIndex: (NSInteger)newIndex;
+/** Starts editing a cell, as -editColumn:row:withEvent:select: does, in the
+ * peer's own widgets. Return NO to let the table edit it with its field
+ * editor. */
+- (BOOL) editColumn: (NSInteger)column row: (NSInteger)row select: (BOOL)select;
 /** Announces an outline item update before the peer is reloaded. The
  * animation options have the values from NSTableViewAnimationOptions. */
 - (void) outlineItemsWillChangeAtIndexes: (NSIndexSet *)indexes
