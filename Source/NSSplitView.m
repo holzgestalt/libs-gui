@@ -301,7 +301,7 @@ static CGFloat constrainedPaneSize(NSView *view, BOOL vertical, CGFloat proposed
                 }
             }
 
-          if (oldTotal <= 0)
+          if (!(oldTotal > 0))
             {
               RELEASE(config);
               return;
@@ -1165,6 +1165,13 @@ static CGFloat constrainedPaneSize(NSView *view, BOOL vertical, CGFloat proposed
               else
                 {
                   proportions[i] = [proportion doubleValue];
+                  /* A proportion saved from panes without a size can't
+                   * be used.  */
+                  if (!(proportions[i] >= 0.0 && proportions[i] <= 1.0))
+                    {
+                      autoloading = NO;
+                      break;
+                    }
                 }
             }
         }
@@ -1199,7 +1206,13 @@ static CGFloat constrainedPaneSize(NSView *view, BOOL vertical, CGFloat proposed
 
       for (i = 0; i < (count - 1); i++)
         {
-          if (_isVertical == NO)
+          /* Panes that have no size yet, as before the split view has
+           * one, share the space equally.  */
+          if (!(oldTotal > 0))
+            {
+              proportions[i] = 1.0 / count;
+            }
+          else if (_isVertical == NO)
             {
               proportions[i] = (NSHeight(frames[i]))/oldTotal;
             }
