@@ -253,8 +253,24 @@
       return self;
     }
   
+  NSUInteger columnCount = 0;
   NSUInteger c = 0;
-  NSUInteger r = 0;
+
+  // As in AppKit, the grid has as many columns as its longest row, and a
+  // shorter row, such as an empty one, gets empty cells for the rest.
+  FOR_IN(NSArray*, row, views)
+    {
+      columnCount = MAX(columnCount, [row count]);
+    }
+  END_FOR_IN(views);
+  for (c = 0; c < columnCount; c++)
+    {
+      NSGridColumn *gc = [[NSGridColumn alloc] init];
+
+      [_columns addObject: gc];
+      [gc setGridView: self];
+      RELEASE(gc);
+    }
 
   FOR_IN(NSArray*, row, views)
     {
@@ -264,34 +280,20 @@
       [_rows addObject: gr];
       RELEASE(gr);
       
-      c = 0;
-      FOR_IN(NSView*, v, row)
+      for (c = 0; c < columnCount; c++)
         {
-          NSGridColumn *gc = nil; 
           NSGridCell *cell = [[NSGridCell alloc] init];
           
-          if (r == 0) // first row, create all of the columns...
-            {
-              gc = [[NSGridColumn alloc] init];
-              [_columns addObject: gc];
-              RELEASE(gc);
-              [gc setGridView: self];                  
-            }
-          else
-            {
-              gc = [_columns objectAtIndex: c];
-            }
-          
           [cell _setOwningRow: gr];
-          [cell _setOwningColumn: gc];
-          [cell setContentView: v];
+          [cell _setOwningColumn: [_columns objectAtIndex: c]];
+          if (c < [row count])
+            {
+              [cell setContentView: [row objectAtIndex: c]];
+            }
           
           [_cells addObject: cell];
 	  RELEASE(cell);
-          c++;
         }
-      END_FOR_IN(row);
-      r++;
     }
   END_FOR_IN(views);
   [self _refreshCells];
