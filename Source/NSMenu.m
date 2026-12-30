@@ -1024,6 +1024,15 @@ static BOOL menuBarVisible = YES;
     }
 }
 
+/* A menu its delegate fills when it opens can be empty until then. */
+static BOOL menuFillsWhenOpened(NSMenu *menu)
+{
+  id delegate = [menu delegate];
+
+  return [delegate respondsToSelector: @selector(menuNeedsUpdate:)]
+    || [delegate respondsToSelector: @selector(numberOfItemsInMenu:)];
+}
+
 - (void) _autoenableItem: (NSMenuItem*)item
 {
   SEL	      action = [item action];
@@ -1067,7 +1076,8 @@ static BOOL menuBarVisible = YES;
     {
       shouldBeEnabled = [validator validateUserInterfaceItem: item];
     }
-  else if ([item hasSubmenu] && [[item submenu] numberOfItems] == 0)
+  else if ([item hasSubmenu] && [[item submenu] numberOfItems] == 0
+    && !menuFillsWhenOpened([item submenu]))
     {
       shouldBeEnabled = NO;
     }
