@@ -244,6 +244,7 @@ DEFINE_BLOCK_TYPE(GSTableRowViewEnumerationBlock, void, NSTableRowView *,
   BOOL _rowMovesInUpdates;
   BOOL _rowReloadInUpdates;
   BOOL _doesNotFloatGroupRows;
+  BOOL _viewBasedFromArchive;
 }
 
 /* Data Source */

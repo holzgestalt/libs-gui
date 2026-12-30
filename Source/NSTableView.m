@@ -5662,9 +5662,16 @@ This method is deprecated, use -columnIndexesInRect:. */
   /* Cache */
   _del_responds = [_delegate respondsToSelector: sel];
 
-  /* Preserve the table's configured mode.  Legacy cell-based tables may have
-     delegates which respond to view-based selectors for other purposes; that
-     must not switch their drawing/reload paths to view-based mode. */
+  /* Preserve the mode of a table from a nib.  Legacy cell-based tables may
+     have delegates which respond to view-based selectors for other purposes;
+     that must not switch their drawing/reload paths to view-based mode.  A
+     table made in code is view-based, as in AppKit, when its delegate makes
+     its views. */
+  if (!_viewBased && !_viewBasedFromArchive
+      && [_delegate respondsToSelector: @selector(tableView:viewForTableColumn:row:)])
+    {
+      _viewBased = YES;
+    }
   if (_viewBased)
     {
       [self _initViewBasedSupport];
@@ -6071,6 +6078,8 @@ This method is deprecated, use -columnIndexesInRect:. */
 	  [self setUsesAlternatingRowBackgroundColors: tableViewFlags.alternatingRowBackgroundColors];
 	}
 
+      /* A table from a nib keeps its mode, whatever its delegate does. */
+      _viewBasedFromArchive = YES;
       if ([aDecoder containsValueForKey: @"NSViewBased"])
 	{
 	  _viewBased = [aDecoder decodeBoolForKey: @"NSViewBased"];
@@ -6151,6 +6160,7 @@ This method is deprecated, use -columnIndexesInRect:. */
 	  ASSIGN(_sortDescriptors, [aDecoder decodeObject]);
 	}
 
+      _viewBasedFromArchive = YES;
       if (version >= 6)
 	{
 	  [aDecoder decodeValueOfObjCType: @encode(BOOL) at: &_viewBased];
@@ -7989,6 +7999,9 @@ GSRowIndexAfterMove(NSInteger row, NSInteger oldIndex, NSInteger newIndex)
   NSEnumerator *en = [prototypeViews objectEnumerator];
   NSView *view = nil;
 
+  /* Every decoded column registers its prototypes, a cell-based one none. */
+  if ([prototypeViews count] == 0)
+    return;
   _viewBased = YES;
   [self _initViewBasedSupport];
   while ((view = [en nextObject]) != nil)
