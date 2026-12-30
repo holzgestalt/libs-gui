@@ -1,6 +1,6 @@
 { /* -*-c-*- */
-  /* Auto-Completion key */
-  "Escape" = "complete:";
+  /* Escape cancels, as on macOS: a text view completes on it. */
+  "Escape" = "cancelOperation:";
 
   /* Function keys */
   "UpArrow" = "moveUp:";

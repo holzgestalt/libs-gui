@@ -6378,6 +6378,14 @@ configuation! */
   DESTROY(_undoObject);
 }
 
+/** Escape's command, as on macOS: a text view completes. A field editor's
+    delegate gets the command first, as a search field's controller does to
+    cancel. */
+- (void) cancelOperation: (id)sender
+{
+  [self complete: sender];
+}
+
 - (void) complete: (id)sender
 {
   NSRange range = [self rangeForUserCompletion];
