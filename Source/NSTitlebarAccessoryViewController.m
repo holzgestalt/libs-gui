@@ -27,6 +27,7 @@
 
 #import "AppKit/NSTitlebarAccessoryViewController.h"
 #import "AppKit/NSWindow.h"
+#import "GNUstepGUI/GSNativeView.h"
 #import "GNUstepGUI/GSWindowDecorationView.h"
 #import "GSTitlebarAccessoryArea.h"
 
@@ -292,6 +293,10 @@ isAtSide(NSTitlebarAccessoryViewController *controller)
 
           y -= height;
           [view setFrame: NSMakeRect(0.0, y, NSWidth([self bounds]), height)];
+          /* The window's layout pass starts at its content view and doesn't
+             reach an accessory: its constraints lay out what is in it at
+             the size given here, as an island's do. */
+          GSLayoutNativeIsland(view);
         }
     }
   return y;
@@ -330,6 +335,7 @@ isAtSide(NSTitlebarAccessoryViewController *controller)
               frame.origin.x = right;
             }
           [view setFrame: frame];
+          GSLayoutNativeIsland(view);
         }
     }
   [self _layoutAtTop: NO from: y];

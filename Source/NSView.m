@@ -6382,6 +6382,11 @@ static char GSViewEnclosingMenuItemKey;
   NSSize intrinsic = [self intrinsicContentSize];
   NSSize size = [self frame].size;
 
+  if (GSFittingSizeForView(self, &size))
+    {
+      return size;
+    }
+
   if (intrinsic.width != NSViewNoIntrinsicMetric)
     {
       size.width = intrinsic.width;

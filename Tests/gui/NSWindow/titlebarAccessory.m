@@ -1,10 +1,12 @@
 /* A titlebar accessory keeps its height and gets the width of the window, which
-   grows so that the content view keeps its size. */
+   grows so that the content view keeps its size. Its constraints lay out its
+   subviews, and give it its fitting size. */
 #include "Testing.h"
 
 #include <Foundation/NSArray.h>
 #include <Foundation/NSAutoreleasePool.h>
 #include <AppKit/NSApplication.h>
+#include <AppKit/NSLayoutConstraint.h>
 #include <AppKit/NSTitlebarAccessoryViewController.h>
 #include <AppKit/NSView.h>
 #include <AppKit/NSWindow.h>
@@ -74,6 +76,25 @@ main(int argc, char **argv)
       [w removeTitlebarAccessoryViewControllerAtIndex: 0];
       PASS(NSHeight([w frame]) == height, "the window gets its height back");
       PASS([[bottom view] superview] == nil, "the view is removed");
+
+      /* As TextMate's choosers lay out their search fields. */
+      NSView *bar = AUTORELEASE([[NSView alloc] initWithFrame: NSZeroRect]);
+      NSView *field = AUTORELEASE([[NSView alloc] initWithFrame: NSZeroRect]);
+      NSDictionary *views = [NSDictionary dictionaryWithObject: field forKey: @"field"];
+      [field setTranslatesAutoresizingMaskIntoConstraints: NO];
+      [bar addSubview: field];
+      [bar addConstraints: [NSLayoutConstraint constraintsWithVisualFormat:
+        @"H:|-(8)-[field]-(8)-|" options: 0 metrics: nil views: views]];
+      [bar addConstraints: [NSLayoutConstraint constraintsWithVisualFormat:
+        @"V:|-(4)-[field(==22)]-(6)-|" options: 0 metrics: nil views: views]];
+      PASS([bar fittingSize].height == 32, "the fitting size follows the constraints");
+      [bar setFrameSize: [bar fittingSize]];
+      NSTitlebarAccessoryViewController *search;
+      search = AUTORELEASE([[NSTitlebarAccessoryViewController alloc] init]);
+      [search setView: bar];
+      [w addTitlebarAccessoryViewController: search];
+      PASS(NSEqualRects([field frame], NSMakeRect(8, 6, 284, 22)),
+        "the constraints lay out the accessory's subviews");
     }
   NS_HANDLER
     {

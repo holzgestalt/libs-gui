@@ -2108,6 +2108,29 @@ static void collectIslandConstraints(NSView *view, NSView *root,
   END_FOR_IN([view subviews]);
 }
 
+BOOL GSFittingSizeForView(NSView *view, NSSize *size)
+{
+  NSMutableArray *constraints = [NSMutableArray array];
+  NSMutableArray *parents = [NSMutableArray array];
+  collectIslandConstraints(view, view, constraints, parents);
+  if ([constraints count] == 0)
+    return NO;
+  /* Measured as an island is, by itself: as small as the constraints let
+     it be, at a priority below every one an application gives (AppKit's
+     NSLayoutPriorityFittingSizeCompression), or its intrinsic size. */
+  NSSize intrinsic = [view intrinsicContentSize];
+  NSSize preferred = NSZeroSize, minimum = NSZeroSize;
+  if (intrinsic.width != NSViewNoIntrinsicMetric)
+    preferred.width = intrinsic.width;
+  if (intrinsic.height != NSViewNoIntrinsicMetric)
+    preferred.height = intrinsic.height;
+  GSAutoLayoutEngine *measurement = [GSAutoLayoutEngine new];
+  [measurement measureIsland: view constraints: constraints
+                   preferred: preferred minimum: &minimum natural: size];
+  RELEASE(measurement);
+  return YES;
+}
+
 static BOOL sameConstraints(NSArray *a, NSArray *b)
 {
   NSUInteger count = [a count];

@@ -127,5 +127,8 @@ BOOL GSNativeIslandEngineForView(NSView *view, GSAutoLayoutEngine **engine);
 /* A change inside an island must reach it even when the window's layout
    stops at its native content view. */
 void GSInvalidateNativeIsland(NSView *view, BOOL measure);
+/* The smallest size of a view that its constraints, and those of the views
+   in it, allow: -fittingSize. NO when it holds no constraints. */
+BOOL GSFittingSizeForView(NSView *view, NSSize *size);
 
 #endif
