@@ -7633,6 +7633,8 @@ GSRowIndexAfterMove(NSInteger row, NSInteger oldIndex, NSInteger newIndex)
 
 - (NSInteger) rowForView: (NSView*)view
 {
+  NSView *original = view;
+
   while (view != nil && view != self)
     {
       NSIndexPath *path = [_pathsToViews objectForKey: view];
@@ -7641,6 +7643,9 @@ GSRowIndexAfterMove(NSInteger row, NSInteger oldIndex, NSInteger newIndex)
       if ([rows count] != 0) return [[rows objectAtIndex: 0] integerValue];
       view = [view superview];
     }
+  if (view == nil
+      && [_nativeTableView respondsToSelector: @selector(rowForView:)])
+    return [(id<GSNativeTableView>)_nativeTableView rowForView: original];
   return -1;
 }
 

@@ -302,6 +302,10 @@ typedef NS_ENUM(NSInteger, GSNativeTableDropFeedback)
                               inParent: (id)parent
                              inserting: (BOOL)inserting
                         withAnimation: (NSUInteger)animationOptions;
+/** Returns the row of a view the peer shows, or one of its subviews, or -1.
+ * A peer may show the cell views a table's delegate makes outside the
+ * table, where -rowForView: cannot find them. */
+- (NSInteger) rowForView: (NSView *)view;
 @end
 
 APPKIT_EXPORT	NSString	*GSSwitch;
