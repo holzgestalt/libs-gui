@@ -3032,13 +3032,56 @@ iterate_reps_for_types(NSArray* imageReps, SEL method)
   return (array && ([array count] > 0)) ? YES : NO;
 }
 
+/* As on macOS, a named image or a bundle's has the representations of its
+   files for other resolutions too: Command@2x.png beside Command.png. They
+   have the size of the file without a suffix. */
+- (void) _loadResolutionVariantsOfFile: (NSString *)fileName
+{
+  NSString *base = [fileName stringByDeletingPathExtension];
+  NSString *ext = [fileName pathExtension];
+  NSSize size = NSZeroSize;
+  int scale;
+
+  if ([base hasSuffix: @"@2x"] || [base hasSuffix: @"@3x"] || [_reps count] == 0)
+    return;
+  size = [((GSRepData *)[_reps objectAtIndex: 0])->rep size];
+  for (scale = 2; scale <= 3; scale++)
+    {
+      NSString *variant = [[base stringByAppendingFormat: @"@%dx", scale]
+        stringByAppendingPathExtension: ext];
+      NSArray *reps;
+      NSEnumerator *e;
+      NSImageRep *rep;
+
+      if (![[NSFileManager defaultManager] fileExistsAtPath: variant])
+        continue;
+      reps = [NSImageRep imageRepsWithContentsOfFile: variant];
+      e = [reps objectEnumerator];
+      while ((rep = [e nextObject]) != nil)
+        {
+          if (size.width > 0 && size.height > 0)
+            [rep setSize: size];
+          else
+            [rep setSize: NSMakeSize([rep pixelsWide] / (CGFloat)scale,
+                                     [rep pixelsHigh] / (CGFloat)scale)];
+        }
+      [self addRepresentations: reps];
+    }
+}
+
 - (BOOL) _loadReferencedImage
 {
   GSImageURLReference *reference = image_url_reference(self);
   NSArray *reps;
 
   if (reference == nil)
-    return [self _loadFromFile: _fileName];
+    {
+      BOOL loaded = [self _loadFromFile: _fileName];
+
+      if (loaded)
+        [self _loadResolutionVariantsOfFile: _fileName];
+      return loaded;
+    }
 
   _flags.syncLoad = NO;
   reps = image_reps_at_url(reference->url, reference->searchesBundle);
