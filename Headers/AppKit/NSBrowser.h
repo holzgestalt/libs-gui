@@ -119,6 +119,7 @@ APPKIT_EXPORT_CLASS
 
   BOOL _itemBasedDelegate;
   NSMutableDictionary *_columnDictionary;
+  BOOL _isDisabled;
 }
 
 //

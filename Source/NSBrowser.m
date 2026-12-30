@@ -348,6 +348,34 @@ static NSDragOperation currentDragOperation = NSDragOperationNone;
    no cell is selected</p>
    <p>See Also: -selectedCells -selectedCellInColumn:</p>
 */
+/** A browser is enabled on its own, as on macOS. NSControl's state is
+    its selected cell's, which would leave a browser without a selection
+    disabled. */
+- (BOOL) isEnabled
+{
+  return !_isDisabled;
+}
+
+- (void) setEnabled: (BOOL)flag
+{
+  NSInteger column;
+
+  if (_isDisabled == !flag)
+    {
+      return;
+    }
+  _isDisabled = !flag;
+  for (column = 0; column < (NSInteger)[_browserColumns count]; column++)
+    {
+      [[self matrixInColumn: column] setEnabled: flag];
+    }
+  if (!flag)
+    {
+      [self abortEditing];
+    }
+  [self setNeedsDisplay: YES];
+}
+
 - (id) selectedCell
 {
   NSInteger i;
