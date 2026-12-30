@@ -3334,16 +3334,42 @@ static void GSSendWindowVisibility(NSView *aView, BOOL visible, BOOL did)
   _f.dynamic_depth_limit = flag;
 }
 
+/* Whether a window of the application is marked as a primary window: with
+   Windows-style menus only primary windows then show the main menu. */
+static BOOL applicationHasPrimaryWindows = NO;
+
 - (NSWindowCollectionBehavior) collectionBehavior
 {
-  //TODO: we don't handle collections yet and perhaps never will fully
-  return 0;
+  return _collectionBehavior;
 }
 
+/** Spaces and Exposé aren't there, but the behaviour is kept. With
+    Windows-style menus a window an application marks as
+    NSWindowCollectionBehaviorFullScreenPrimary is one of its main windows:
+    once there is one, only those show the main menu, and its other windows,
+    as an editor's inspectors, don't. */
 - (void) setCollectionBehavior: (NSWindowCollectionBehavior)props
 {
-  //TODO we don't handle collections yet. Perhaps certain features can be mapped on existing ones
-  //other features are Expose specific or anyway probably not implementable
+  BOOL primary = (props & NSWindowCollectionBehaviorFullScreenPrimary) != 0;
+
+  if (_collectionBehavior == props)
+    {
+      return;
+    }
+  _collectionBehavior = props;
+  if (primary && !applicationHasPrimaryWindows)
+    {
+      applicationHasPrimaryWindows = YES;
+      for (NSWindow *window in [NSApp windows])
+        {
+          if ([window isVisible])
+            [window _updateApplicationMenuReplacingMenu: nil];
+        }
+    }
+  else if ([self isVisible])
+    {
+      [self _updateApplicationMenuReplacingMenu: nil];
+    }
 }
 
 /*
@@ -6778,6 +6804,8 @@ static char frameBeforeFullScreenKey;
     return;
 
   if (mainMenu != nil && [self canBecomeMainWindow]
+      && (!applicationHasPrimaryWindows
+          || (_collectionBehavior & NSWindowCollectionBehaviorFullScreenPrimary))
       && NSInterfaceStyleForKey(@"NSMenuInterfaceStyle", nil)
          == NSWindows95InterfaceStyle)
     wanted = mainMenu;

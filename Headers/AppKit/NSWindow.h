@@ -419,6 +419,7 @@ PACKAGE_SCOPE
   NSWindowAnimationBehavior _animationBehavior;
   NSTitlebarSeparatorStyle _titlebarSeparatorStyle;
   NSURL *_representedURL;
+  NSWindowCollectionBehavior _collectionBehavior;
 }
 
 /*
