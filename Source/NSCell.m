@@ -395,6 +395,13 @@ static NSColor *dtxtCol;
           _cell.has_valid_object_value = YES;
         }
     }
+  else if (object == nil)
+    {
+      // As on macOS, a formatter formats values: a cell without one is empty.
+      newContents = nil;
+      _cell.contents_is_attributed_string = NO;
+      _cell.has_valid_object_value = YES;
+    }
   else
     {
       newContents = [_formatter stringForObjectValue: _object_value];
@@ -1030,7 +1037,7 @@ static NSColor *dtxtCol;
 
 - (NSAttributedString*) attributedStringValue
 {
-  if (_formatter != nil)
+  if (_formatter != nil && _object_value != nil)
     {
       NSDictionary *attributes;
       NSAttributedString *attrStr;
@@ -2897,7 +2904,7 @@ static NSColor *dtxtCol;
       RELEASE(menu);
       [aDecoder decodeValueOfObjCType: @encode(id) at: &_represented_object];
 
-      if (_formatter != nil)
+      if (_formatter != nil && _object_value != nil)
         {
           NSString *contents;
 
@@ -3255,7 +3262,7 @@ static NSColor *dtxtCol;
 
 - (void) _updateFieldEditor: (NSText*)textObject
 {
-  if (_formatter != nil)
+  if (_formatter != nil && _object_value != nil)
     {
       NSString *contents;
 
