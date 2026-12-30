@@ -336,7 +336,8 @@ static float menuBarHeight = 0.0;
 
   /* menu is retaining us, so we should not be retaining menu.  */
   _attachedMenu = menu;
-  _items_link = [_attachedMenu itemArray];
+  /* The menu's items are asked for when needed: -itemArray is a copy. */
+  _items_link = nil;
 
   if (_attachedMenu != nil)
     {
@@ -476,7 +477,7 @@ static float menuBarHeight = 0.0;
 - (void) setMenuItemCell: (NSMenuItemCell *)cell
           forItemAtIndex: (NSInteger)index
 {
-  NSMenuItem *anItem = [_items_link objectAtIndex: index];
+  NSMenuItem *anItem = [_attachedMenu itemAtIndex: index];
   
   [_itemCells replaceObjectAtIndex: index withObject: cell];
 
@@ -556,7 +557,7 @@ static float menuBarHeight = 0.0;
 {
   int index  = [[[notification userInfo]
                     objectForKey: @"NSMenuItemIndex"] intValue];
-  NSMenuItem *anItem = [_items_link objectAtIndex: index];
+  NSMenuItem *anItem = [_attachedMenu itemAtIndex: index];
   id aCell  = [NSMenuItemCell new];
   int wasHighlighted = _highlightedItemIndex;
 
@@ -664,7 +665,7 @@ static float menuBarHeight = 0.0;
       return;
     }
   
-  attachableMenu = [[_items_link objectAtIndex: index] submenu];
+  attachableMenu = [[_attachedMenu itemAtIndex: index] submenu];
 
   if ([attachableMenu isTornOff] || [_attachedMenu isTransient])
     {
@@ -1671,7 +1672,7 @@ static float menuBarHeight = 0.0;
   
   if (indexOfActionToExecute >= 0
       && [_attachedMenu attachedMenu] != nil && [_attachedMenu attachedMenu] ==
-      [[_items_link objectAtIndex: indexOfActionToExecute] submenu])
+      [[_attachedMenu itemAtIndex: indexOfActionToExecute] submenu])
     {
       if (style == NSMacintoshInterfaceStyle)
         {
@@ -1735,7 +1736,7 @@ static float menuBarHeight = 0.0;
     {
       index = [self indexOfItemAtPoint: [self convertPoint: location
                                                   fromView: nil]];
-      if (index < 0 || [[_items_link objectAtIndex: index] view] == nil)
+      if (index < 0 || [[_attachedMenu itemAtIndex: index] view] == nil)
         return NO;
 
       target = [self hitTest: [[self superview] convertPoint: location
@@ -2134,8 +2135,7 @@ static float menuBarHeight = 0.0;
               [self detachSubmenu];
               [self setHighlightedItemIndex: index];
 
-              // WO: Question?  Why the ivar _items_link
-              if (index >= 0 && [[_items_link objectAtIndex: index] submenu])
+              if (index >= 0 && [[_attachedMenu itemAtIndex: index] submenu])
                 {
                   [self attachSubmenuForItemAtIndex: index];
                   justAttachedNewSubmenu = YES;

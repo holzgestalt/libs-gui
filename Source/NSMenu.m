@@ -751,7 +751,8 @@ static BOOL menuBarVisible = YES;
 
 - (NSArray*) itemArray
 {
-  return (NSArray*)_items;
+  // A copy, as on macOS: callers walk it and may change the menu meanwhile.
+  return AUTORELEASE([_items copy]);
 }
 
 - (void) setItemArray: (NSArray *)items
