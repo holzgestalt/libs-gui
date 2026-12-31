@@ -48,6 +48,7 @@ CAAnimation.m \
 CALayer.m \
 CAMediaTimingFunction.m \
 CAShapeLayer.m \
+CATransform3D.m \
 CoreImage.m \
 NSAccessibility.m \
 NSAccessibilityCustomAction.m \
@@ -423,7 +424,8 @@ CALayer.h \
 CAMediaTiming.h \
 CAMediaTimingFunction.h \
 CAShapeLayer.h \
-CATransaction.h
+CATransaction.h \
+CATransform3D.h
 
 # Core Image's classes, which keep their values without changing images.
 COREIMAGE_HEADERS = \

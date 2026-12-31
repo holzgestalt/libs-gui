@@ -37,6 +37,7 @@
 #import "AppKit/NSView.h"
 #import "GSLayerCompositing.h"
 #import "GSLayerAnimation.h"
+#import "GSLayerTransform.h"
 #import "QuartzCore/CAAnimation.h"
 #include <math.h>
 #include <string.h>
@@ -391,12 +392,111 @@ GSDrawLayerBorder(CALayer *layer, NSRect bounds, CGFloat opacity)
 /* The layer tree, and the area of a view a layer covers.  That is where
    the layer is shown: where its animations have it now. */
 
+/* What rect covers when transformed. */
+static NSRect
+transformedRect(NSAffineTransform *t, NSRect r)
+{
+  NSPoint p[4];
+  CGFloat x0, y0, x1, y1;
+  int i;
+
+  p[0] = [t transformPoint: r.origin];
+  p[1] = [t transformPoint: NSMakePoint(NSMaxX(r), NSMinY(r))];
+  p[2] = [t transformPoint: NSMakePoint(NSMinX(r), NSMaxY(r))];
+  p[3] = [t transformPoint: NSMakePoint(NSMaxX(r), NSMaxY(r))];
+  x0 = x1 = p[0].x;
+  y0 = y1 = p[0].y;
+  for (i = 1; i < 4; i++)
+    {
+      x0 = MIN(x0, p[i].x);
+      x1 = MAX(x1, p[i].x);
+      y0 = MIN(y0, p[i].y);
+      y1 = MAX(y1, p[i].y);
+    }
+  return NSMakeRect(x0, y0, x1 - x0, y1 - y0);
+}
+
+static NSAffineTransform *
+affine(CATransform3D m)
+{
+  NSAffineTransform *t = [NSAffineTransform transform];
+  NSAffineTransformStruct s = { m.m11, m.m12, m.m21, m.m22, m.m41, m.m42 };
+
+  [t setTransformStruct: s];
+  return t;
+}
+
+static NSAffineTransform *
+translation(CGFloat x, CGFloat y)
+{
+  NSAffineTransform *t = [NSAffineTransform transform];
+
+  [t translateXBy: x yBy: y];
+  return t;
+}
+
+/* The point of a layer's bounds its anchor point is. */
+static NSPoint
+anchorInBounds(CALayer *layer)
+{
+  NSRect b = [layer bounds];
+  NSPoint a = [layer anchorPoint];
+
+  return NSMakePoint(NSMinX(b) + a.x * NSWidth(b),
+                     NSMinY(b) + a.y * NSHeight(b));
+}
+
+/* Maps a layer's coordinates to its superlayer's, for the layer itself and
+   its superlayer as given: around its anchor point, it is transformed and
+   then placed at its position; the superlayer's sublayer transform goes
+   around the superlayer's anchor point. */
+static NSAffineTransform *
+layerToSuperlayer(CALayer *layer, CALayer *superlayer)
+{
+  NSAffineTransform *t = [NSAffineTransform transform];
+  NSPoint anchor = anchorInBounds(layer);
+  NSPoint position = [layer position];
+
+  [t appendTransform: translation(-anchor.x, -anchor.y)];
+  if (!CATransform3DIsIdentity([layer transform]))
+    {
+      [t appendTransform: affine([layer transform])];
+    }
+  [t appendTransform: translation(position.x, position.y)];
+  if (superlayer != nil
+      && !CATransform3DIsIdentity([superlayer sublayerTransform]))
+    {
+      NSPoint around = anchorInBounds(superlayer);
+
+      [t appendTransform: translation(-around.x, -around.y)];
+      [t appendTransform: affine([superlayer sublayerTransform])];
+      [t appendTransform: translation(around.x, around.y)];
+    }
+  return t;
+}
+
+/* Whether a layer is just moved into its superlayer. */
+static BOOL
+isOffset(CALayer *layer, CALayer *superlayer)
+{
+  return CATransform3DIsIdentity([layer transform])
+    && (superlayer == nil
+        || CATransform3DIsIdentity([superlayer sublayerTransform]));
+}
+
 static NSRect
 inSuperlayer(CALayer *layer, NSRect r)
 {
   CALayer *shown = [layer presentationLayer];
-  NSRect frame = [shown frame];
-  NSRect bounds = [shown bounds];
+  CALayer *superShown = [[layer superlayer] presentationLayer];
+  NSRect frame, bounds;
+
+  if (!isOffset(shown, superShown))
+    {
+      return transformedRect(layerToSuperlayer(shown, superShown), r);
+    }
+  frame = [shown frame];
+  bounds = [shown bounds];
 
   return NSOffsetRect(r, NSMinX(frame) - NSMinX(bounds),
                       NSMinY(frame) - NSMinY(bounds));
@@ -610,6 +710,7 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
                      CGFloat opacity, BOOL cache)
 {
   NSMutableArray *sublayers = [[layer sublayers] mutableCopy];
+  CALayer *superShown = [layer presentationLayer];
   NSUInteger i;
 
   /* Lower zPosition first; the order of equal ones is kept. */
@@ -640,8 +741,8 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
       NSRect bounds = [shown bounds];
       CGFloat fraction = opacity * [shown opacity];
       NSRect localDirty, localVisible;
-      NSAffineTransform *transform;
-      NSPoint offset;
+      NSAffineTransform *transform, *inverse;
+      NSAffineTransformStruct m;
 
       if ([shown isHidden] || fraction <= 0 || NSIsEmptyRect(frame)
           || !NSIntersectsRect(inSuperlayer(sublayer, layerExtent(sublayer)),
@@ -649,15 +750,19 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
         {
           continue;
         }
-      offset = NSMakePoint(NSMinX(bounds) - NSMinX(frame),
-                           NSMinY(bounds) - NSMinY(frame));
-      localDirty = NSOffsetRect(dirty, offset.x, offset.y);
-      localVisible = NSOffsetRect(visible, offset.x, offset.y);
+      transform = layerToSuperlayer(shown, superShown);
+      m = [transform transformStruct];
+      if (fabs(m.m11 * m.m22 - m.m12 * m.m21) < 1e-12)
+        {
+          continue;             /* Scaled to nothing. */
+        }
+      inverse = AUTORELEASE([transform copy]);
+      [inverse invert];
+      localDirty = transformedRect(inverse, dirty);
+      localVisible = transformedRect(inverse, visible);
       [NSGraphicsContext saveGraphicsState];
       @try
         {
-          transform = [NSAffineTransform transform];
-          [transform translateXBy: -offset.x yBy: -offset.y];
           [transform concat];
           if ([shown masksToBounds])
             {
@@ -696,6 +801,8 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
   if (self != nil)
     {
       _anchorPoint = NSMakePoint(0.5, 0.5);
+      _transform = CATransform3DIdentity;
+      _sublayerTransform = CATransform3DIdentity;
       _opacity = 1.0;
       _shadowOffset = NSMakeSize(0.0, -3.0);
       _shadowRadius = 3.0;
@@ -714,6 +821,8 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
       _position = other->_position;
       _anchorPoint = other->_anchorPoint;
       _zPosition = other->_zPosition;
+      _transform = other->_transform;
+      _sublayerTransform = other->_sublayerTransform;
       setColor(&_backgroundColor, other->_backgroundColor);
       setColor(&_borderColor, other->_borderColor);
       _borderWidth = other->_borderWidth;
@@ -831,10 +940,50 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
   CHANGE(_zPosition, zPosition);
 }
 
+- (CATransform3D) transform
+{
+  return _transform;
+}
+
+- (void) setTransform: (CATransform3D)transform
+{
+  if (!CATransform3DEqualToTransform(transform, _transform))
+    {
+      MOVE(_transform = transform);
+    }
+}
+
+- (CGAffineTransform) affineTransform
+{
+  return CATransform3DGetAffineTransform(_transform);
+}
+
+- (void) setAffineTransform: (CGAffineTransform)m
+{
+  [self setTransform: CATransform3DMakeAffineTransform(m)];
+}
+
+- (CATransform3D) sublayerTransform
+{
+  return _sublayerTransform;
+}
+
+- (void) setSublayerTransform: (CATransform3D)transform
+{
+  if (!CATransform3DEqualToTransform(transform, _sublayerTransform))
+    {
+      MOVE(_sublayerTransform = transform);
+    }
+}
+
 - (CGRect) frame
 {
   CGRect frame;
 
+  if (!CATransform3DIsIdentity(_transform))
+    {
+      return transformedRect(layerToSuperlayer(self, nil), _bounds);
+    }
   frame.size = _bounds.size;
   frame.origin.x = _position.x - _anchorPoint.x * _bounds.size.width;
   frame.origin.y = _position.y - _anchorPoint.y * _bounds.size.height;
@@ -1351,53 +1500,89 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
 
 /* Opal's colors and paths are objects, but their properties are pointers
    to structures, which key-value coding doesn't handle: as in Core
-   Animation, they are values for keys too. */
-static SEL
-objectPointerGetter(id object, NSString *key)
+   Animation, they are values for keys too.  Nor does it handle structures
+   other than points, sizes, rectangles and ranges, such as transforms:
+   they are NSValues. */
+enum { GSKeyOther, GSKeyObjectPointer, GSKeyStruct };
+
+static int
+keyKind(id object, NSString *key, SEL *getter)
 {
-  SEL getter = NSSelectorFromString(key);
   NSMethodSignature *signature;
   const char *type;
 
-  if (getter == NULL || ![object respondsToSelector: getter])
+  *getter = NSSelectorFromString(key);
+  if (*getter == NULL || ![object respondsToSelector: *getter])
     {
-      return NULL;
+      return GSKeyOther;
     }
-  signature = [object methodSignatureForSelector: getter];
+  signature = [object methodSignatureForSelector: *getter];
   if ([signature numberOfArguments] != 2)
     {
-      return NULL;
+      return GSKeyOther;
     }
   type = [signature methodReturnType];
   while (*type != '\0' && strchr("rnNoORV", *type) != NULL)
     {
       type++;
     }
-  return (type[0] == '^' && type[1] == '{') ? getter : NULL;
+  if (type[0] == '^' && type[1] == '{')
+    {
+      return GSKeyObjectPointer;
+    }
+  if (type[0] == '{' && strcmp(type, @encode(NSPoint)) != 0
+      && strcmp(type, @encode(NSSize)) != 0
+      && strcmp(type, @encode(NSRect)) != 0
+      && strcmp(type, @encode(NSRange)) != 0)
+    {
+      return GSKeyStruct;
+    }
+  return GSKeyOther;
+}
+
+static SEL
+setterFor(NSString *key)
+{
+  return NSSelectorFromString([NSString stringWithFormat: @"set%@%@:",
+    [[key substringToIndex: 1] uppercaseString], [key substringFromIndex: 1]]);
 }
 
 - (id) valueForKey: (NSString *)key
 {
-  SEL getter = objectPointerGetter(self, key);
+  SEL getter;
+  int kind = keyKind(self, key, &getter);
 
-  if (getter != NULL)
+  if (kind == GSKeyObjectPointer)
     {
       id (*get)(id, SEL) = (id (*)(id, SEL))[self methodForSelector: getter];
 
       return get(self, getter);
+    }
+  if (kind == GSKeyStruct)
+    {
+      NSMethodSignature *signature = [self methodSignatureForSelector: getter];
+      NSInvocation *invocation
+        = [NSInvocation invocationWithMethodSignature: signature];
+      NSUInteger size = [signature methodReturnLength];
+      char bytes[size];
+
+      [invocation setSelector: getter];
+      [invocation invokeWithTarget: self];
+      [invocation getReturnValue: bytes];
+      return [NSValue valueWithBytes: bytes
+                            objCType: [signature methodReturnType]];
     }
   return [super valueForKey: key];
 }
 
 - (void) setValue: (id)value forKey: (NSString *)key
 {
-  if ([key length] > 0 && objectPointerGetter(self, key) != NULL)
-    {
-      SEL setter = NSSelectorFromString([NSString stringWithFormat:
-        @"set%@%@:", [[key substringToIndex: 1] uppercaseString],
-        [key substringFromIndex: 1]]);
+  SEL getter, setter;
+  int kind = [key length] > 0 ? keyKind(self, key, &getter) : GSKeyOther;
 
-      if ([self respondsToSelector: setter])
+  if (kind != GSKeyOther && [self respondsToSelector: (setter = setterFor(key))])
+    {
+      if (kind == GSKeyObjectPointer)
         {
           void (*set)(id, SEL, id)
             = (void (*)(id, SEL, id))[self methodForSelector: setter];
@@ -1405,8 +1590,147 @@ objectPointerGetter(id object, NSString *key)
           set(self, setter, value);
           return;
         }
+      else
+        {
+          NSMethodSignature *signature
+            = [self methodSignatureForSelector: setter];
+          const char *type = [signature getArgumentTypeAtIndex: 2];
+          NSUInteger size = 0;
+          NSInvocation *invocation;
+
+          NSGetSizeAndAlignment(type, &size, NULL);
+          if ([value isKindOfClass: [NSValue class]]
+              && strcmp([value objCType], type) == 0)
+            {
+              char bytes[size];
+
+              [value getValue: bytes];
+              invocation
+                = [NSInvocation invocationWithMethodSignature: signature];
+              [invocation setSelector: setter];
+              [invocation setArgument: bytes atIndex: 2];
+              [invocation invokeWithTarget: self];
+              return;
+            }
+        }
     }
   [super setValue: value forKey: key];
+}
+
+/* Key paths into a layer's transforms, as Core Animation has them:
+   rotation (around z), scale, translation and their axes. */
+static BOOL
+transformField(CATransform3D t, NSString *field, id *value)
+{
+  GSTransformParts parts = GSTransformDecompose(t);
+
+  if ([field isEqualToString: @"rotation"]
+      || [field isEqualToString: @"rotation.z"])
+    {
+      *value = [NSNumber numberWithDouble: parts.rotation];
+    }
+  else if ([field isEqualToString: @"scale"])
+    {
+      *value = [NSNumber numberWithDouble:
+        (parts.scaleX + parts.scaleY + t.m33) / 3];
+    }
+  else if ([field isEqualToString: @"scale.x"])
+    {
+      *value = [NSNumber numberWithDouble: parts.scaleX];
+    }
+  else if ([field isEqualToString: @"scale.y"])
+    {
+      *value = [NSNumber numberWithDouble: parts.scaleY];
+    }
+  else if ([field isEqualToString: @"scale.z"])
+    {
+      *value = [NSNumber numberWithDouble: t.m33];
+    }
+  else if ([field isEqualToString: @"translation"])
+    {
+      *value = [NSValue valueWithSize:
+        NSMakeSize(parts.translateX, parts.translateY)];
+    }
+  else if ([field isEqualToString: @"translation.x"])
+    {
+      *value = [NSNumber numberWithDouble: parts.translateX];
+    }
+  else if ([field isEqualToString: @"translation.y"])
+    {
+      *value = [NSNumber numberWithDouble: parts.translateY];
+    }
+  else if ([field isEqualToString: @"translation.z"])
+    {
+      *value = [NSNumber numberWithDouble: t.m43];
+    }
+  else
+    {
+      return NO;
+    }
+  return YES;
+}
+
+static BOOL
+setTransformField(CATransform3D *t, NSString *field, id value)
+{
+  GSTransformParts parts = GSTransformDecompose(*t);
+  CGFloat v = [value isKindOfClass: [NSNumber class]]
+    ? [value doubleValue] : 0;
+
+  if ([field isEqualToString: @"rotation"]
+      || [field isEqualToString: @"rotation.z"])
+    {
+      parts.rotation = v;
+    }
+  else if ([field isEqualToString: @"scale"])
+    {
+      parts.scaleX = parts.scaleY = v;
+      parts.rest.m33 = v;
+    }
+  else if ([field isEqualToString: @"scale.x"])
+    {
+      parts.scaleX = v;
+    }
+  else if ([field isEqualToString: @"scale.y"])
+    {
+      parts.scaleY = v;
+    }
+  else if ([field isEqualToString: @"scale.z"])
+    {
+      parts.rest.m33 = v;
+    }
+  else if ([field isEqualToString: @"translation"])
+    {
+      NSSize size = [value sizeValue];
+
+      parts.translateX = size.width;
+      parts.translateY = size.height;
+    }
+  else if ([field isEqualToString: @"translation.x"])
+    {
+      parts.translateX = v;
+    }
+  else if ([field isEqualToString: @"translation.y"])
+    {
+      parts.translateY = v;
+    }
+  else if ([field isEqualToString: @"translation.z"])
+    {
+      parts.rest.m43 = v;
+    }
+  else
+    {
+      return NO;
+    }
+  *t = GSTransformCompose(parts);
+  return YES;
+}
+
+static BOOL
+isTransformKey(NSString *key)
+{
+  return [key isEqualToString: @"transform"]
+    || [key isEqualToString: @"sublayerTransform"];
 }
 
 /* Key paths into a layer's structures, such as position.x or
@@ -1474,6 +1798,13 @@ structField(const char *type, void *bytes, NSString *field)
   NSString *key, *field;
   id value;
 
+  if (structPath(path, &key, &field) && isTransformKey(key)
+      && transformField([[self valueForKey: key] CATransform3DValue], field,
+                        &value))
+    {
+      return value;
+    }
+
   if (structPath(path, &key, &field)
       && [(value = [self valueForKey: key]) isKindOfClass: [NSValue class]]
       && ![value isKindOfClass: [NSNumber class]])
@@ -1514,6 +1845,17 @@ structField(const char *type, void *bytes, NSString *field)
 {
   NSString *key, *field;
   id value;
+
+  if (structPath(path, &key, &field) && isTransformKey(key))
+    {
+      CATransform3D t = [[self valueForKey: key] CATransform3DValue];
+
+      if (setTransformField(&t, field, object))
+        {
+          [self setValue: [NSValue valueWithCATransform3D: t] forKey: key];
+          return;
+        }
+    }
 
   if (structPath(path, &key, &field)
       && [(value = [self valueForKey: key]) isKindOfClass: [NSValue class]]

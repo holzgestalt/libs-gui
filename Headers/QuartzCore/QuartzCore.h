@@ -44,6 +44,7 @@
 #import <QuartzCore/CAMediaTimingFunction.h>
 #import <QuartzCore/CAShapeLayer.h>
 #import <QuartzCore/CATransaction.h>
+#import <QuartzCore/CATransform3D.h>
 #import <CoreImage/CoreImage.h>
 #include <time.h>
 

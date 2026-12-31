@@ -32,6 +32,7 @@
 #define _GNUstep_H_CALAYER
 
 #import <Foundation/Foundation.h>
+#import <QuartzCore/CATransform3D.h>
 
 typedef struct CGColor *CGColorRef;
 typedef struct CGContext *CGContextRef;
@@ -114,6 +115,8 @@ typedef struct CGContext *CGContextRef;
   id _backingStore;
   NSMutableArray *_animations;
   CALayer *_modelLayer;
+  CATransform3D _transform;
+  CATransform3D _sublayerTransform;
 }
 
 /** Returns a new autoreleased layer. */
@@ -134,7 +137,16 @@ typedef struct CGContext *CGContextRef;
 @property CGPoint position;
 @property CGPoint anchorPoint;
 @property CGFloat zPosition;
+/** Without a transform, the bounds where they lie in the superlayer; with
+ * one, what the transformed bounds cover there. */
 @property CGRect frame;
+/** How the layer is transformed around its anchor point in its superlayer. */
+@property CATransform3D transform;
+/** The transform as an affine one. */
+- (CGAffineTransform) affineTransform;
+- (void) setAffineTransform: (CGAffineTransform)m;
+/** How the sublayers are transformed, around the layer's anchor point. */
+@property CATransform3D sublayerTransform;
 
 /* Appearance.  The shadow is not drawn. */
 @property CGColorRef backgroundColor;

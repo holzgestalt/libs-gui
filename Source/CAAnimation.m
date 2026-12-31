@@ -30,6 +30,7 @@
 #import "QuartzCore/CAAnimation.h"
 #import "QuartzCore/CATransaction.h"
 #import "GSLayerAnimation.h"
+#import "GSLayerTransform.h"
 #import "AppKit/NSColor.h"
 #import "AppKit/NSColorSpace.h"
 #import "AppKit/NSGraphics.h"
@@ -624,11 +625,36 @@ addValue(GSAnimatedValue *a, GSAnimatedValue *b, double factor)
     }
 }
 
-/* from + factor * by, or nil. */
+static BOOL
+isTransform(id value)
+{
+  return [value isKindOfClass: [NSValue class]]
+    && strcmp([value objCType], @encode(CATransform3D)) == 0;
+}
+
+/* from + factor * by, or nil.  Transforms add by transforming as by does,
+   factor times, then as from does. */
 static id
 offsetObject(id from, id by, double factor)
 {
   GSAnimatedValue a, b;
+
+  if (isTransform(from) && isTransform(by))
+    {
+      CATransform3D t = [from CATransform3DValue];
+      CATransform3D step = [by CATransform3DValue];
+      long n = lround(fabs(factor));
+
+      if (factor < 0)
+        {
+          step = CATransform3DInvert(step);
+        }
+      while (n-- > 0)
+        {
+          t = CATransform3DConcat(step, t);
+        }
+      return [NSValue valueWithCATransform3D: t];
+    }
 
   if (!readValue(from, &a) || !readValue(by, &b) || !sameKind(&a, &b))
     {
@@ -645,8 +671,30 @@ static id
 interpolate(id from, id to, double progress)
 {
   GSAnimatedValue a, b;
-  BOOL hasA = readValue(from, &a), hasB = readValue(to, &b);
+  BOOL hasA, hasB;
   NSUInteger i;
+
+  /* A transform goes through its scales, rotation and translation, so
+     that a turn doesn't shrink on its way. */
+  if (isTransform(from) && isTransform(to))
+    {
+      GSTransformParts p = GSTransformDecompose([from CATransform3DValue]);
+      GSTransformParts q = GSTransformDecompose([to CATransform3DValue]);
+      CGFloat *r = &p.rest.m11, *rq = &q.rest.m11;
+
+      p.scaleX += (q.scaleX - p.scaleX) * progress;
+      p.scaleY += (q.scaleY - p.scaleY) * progress;
+      p.rotation += (q.rotation - p.rotation) * progress;
+      p.translateX += (q.translateX - p.translateX) * progress;
+      p.translateY += (q.translateY - p.translateY) * progress;
+      for (i = 0; i < 16; i++)
+        {
+          r[i] += (rq[i] - r[i]) * progress;
+        }
+      return [NSValue valueWithCATransform3D: GSTransformCompose(p)];
+    }
+  hasA = readValue(from, &a);
+  hasB = readValue(to, &b);
 
   if (hasA && !hasB && to == nil && a.kind == GSValueColor)
     {
