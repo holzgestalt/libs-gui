@@ -47,7 +47,8 @@ typedef enum _NSTextTabType {
   NSDecimalTabStopType
 } NSTextTabType;
 
-enum _NSLineBreakMode {		/* What to do with long lines */
+typedef NS_ENUM(NSUInteger, NSLineBreakMode)	/* What to do with long lines */
+{
   NSLineBreakByWordWrapping = 0,     	/* Wrap at word boundaries, default */
   NSLineBreakByCharWrapping,		/* Wrap at character boundaries */
   NSLineBreakByClipping,		/* Simply clip */
@@ -55,17 +56,14 @@ enum _NSLineBreakMode {		/* What to do with long lines */
   NSLineBreakByTruncatingTail,	/* Truncate at tail of line: "abcd..." */
   NSLineBreakByTruncatingMiddle	/* Truncate middle of line:  "ab...yz" */
 };
-typedef NSUInteger NSLineBreakMode;
 
-enum _NSWritingDirection {
-    NSWritingDirectionNaturalDirection,
-    NSWritingDirectionLeftToRight,
-    NSWritingDirectionRightToLeft
-};
-enum {
+typedef NS_ENUM(NSInteger, NSWritingDirection)
+{
+  NSWritingDirectionNaturalDirection,
+  NSWritingDirectionLeftToRight,
+  NSWritingDirectionRightToLeft,
   NSWritingDirectionNatural = NSWritingDirectionNaturalDirection
 };
-typedef NSInteger NSWritingDirection;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
 APPKIT_EXPORT NSString *NSTabColumnTerminatorsAttributeName; 

@@ -39,13 +39,12 @@ extern "C" {
 
 typedef NSString* NSPageControllerObjectIdentifier;
 
-enum
+typedef NS_ENUM(NSInteger, NSPageControllerTransitionStyle)
 {
  NSPageControllerTransitionStyleStackHistory,
  NSPageControllerTransitionStyleStackBook,
  NSPageControllerTransitionStyleHorizontalStrip
 };
-typedef NSUInteger NSPageControllerTransitionStyle;
 
 APPKIT_EXPORT_CLASS
 @interface NSPageController : NSViewController 

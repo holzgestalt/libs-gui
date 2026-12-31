@@ -51,23 +51,23 @@
 typedef NSString *NSPasteboardTypeFindPanelSearchOptionKey;
 
 
-enum _NSSelectionGranularity {
+typedef NS_ENUM(NSUInteger, NSSelectionGranularity)
+{
   NSSelectByCharacter	= 0,
   NSSelectByWord	= 1,
   NSSelectByParagraph	= 2,
 };
-typedef NSUInteger NSSelectionGranularity;
 
 /* TODO: this looks like a mosx extension, not a GNUstep extension. should
 double-check */
-enum _NSSelectionAffinity {
+typedef NS_ENUM(NSUInteger, NSSelectionAffinity)
+{
   NSSelectionAffinityUpstream	= 0,
   NSSelectionAffinityDownstream	= 1,
 };
-typedef NSUInteger NSSelectionAffinity;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
-enum _NSFindPanelAction
+typedef NS_ENUM(NSUInteger, NSFindPanelAction)
 {
   NSFindPanelActionShowFindPanel = 1,
   NSFindPanelActionNext,
@@ -83,7 +83,6 @@ enum _NSFindPanelAction
   NSFindPanelActionSelectAllInSelection
 #endif
 };
-typedef NSUInteger NSFindPanelAction;
 #endif
 
 /*

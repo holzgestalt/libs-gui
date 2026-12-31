@@ -47,7 +47,7 @@ typedef NSString *NSAnimatablePropertyKey;
 
 /** These constants describe the curve of an animation,
     that is, the relative speed of an animation from start to finish. */
-enum _NSAnimationCurve
+typedef NS_ENUM(NSInteger, NSAnimationCurve)
 {
   NSAnimationEaseInOut = 0, // default
   NSAnimationEaseIn,
@@ -55,16 +55,14 @@ enum _NSAnimationCurve
   NSAnimationLinear,
   NSAnimationSpeedInOut // GNUstep only
 };
-typedef NSUInteger NSAnimationCurve;
 
 /** These constants indicate the blocking mode of an NSAnimation object when it is running. */
-enum _NSAnimationBlockingMode
+typedef NS_ENUM(NSUInteger, NSAnimationBlockingMode)
 {
   NSAnimationBlocking,
   NSAnimationNonblocking,
   NSAnimationNonblockingThreaded
 };
-typedef NSUInteger NSAnimationBlockingMode;
 
 typedef float NSAnimationProgress;
 

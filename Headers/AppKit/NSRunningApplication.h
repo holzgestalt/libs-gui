@@ -36,14 +36,14 @@
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
 
-typedef NSInteger NSApplicationActivationOptions;
-enum {
+typedef NS_OPTIONS(NSUInteger, NSApplicationActivationOptions)
+{
   NSApplicationActivateAllWindows = 1 << 0,
   NSApplicationActivateIgnoringOtherApps = 1 << 1
 };
 
-typedef NSInteger NSApplicationActivationPolicy;
-enum {
+typedef NS_ENUM(NSInteger, NSApplicationActivationPolicy)
+{
   NSApplicationActivationPolicyRegular, 
   NSApplicationActivationPolicyAccessory,
   NSApplicationActivationPolicyProhibited

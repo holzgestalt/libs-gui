@@ -53,7 +53,8 @@ extern "C" {
  * Options for controlling font asset request behavior.
  * These flags modify how font assets are downloaded and presented to the user.
  */
-enum {
+typedef NS_OPTIONS(NSUInteger, NSFontAssetRequestOptions)
+{
   /**
    * Use the standard system user interface for font downloading.
    * When set, the system will display standard progress dialogs and
@@ -61,7 +62,6 @@ enum {
    */
   NSFontAssetRequestOptionUsesStandardUI = 1 << 0, // Use standard system UI for downloading.
 };
-typedef NSUInteger NSFontAssetRequestOptions;
 
 /**
  * NSFontAssetRequest provides a mechanism for downloading font assets that are

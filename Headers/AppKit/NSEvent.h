@@ -110,7 +110,8 @@ typedef unsigned short CGKeyCode;
  </example>
  */
 
-enum _NSEventType {
+typedef NS_ENUM(NSUInteger, NSEventType)
+{
   // Note - order IS significant as ranges of values
   // are used for testing for valid event types.
   NSLeftMouseDown = 1,
@@ -183,7 +184,6 @@ enum _NSEventType {
   NSEventTypeChangeMode                = 38,
 #endif
 };
-typedef NSUInteger NSEventType;
 
 /**
  * Event masks are used to specify which types of events should be processed
@@ -349,7 +349,8 @@ NSEventMaskFromType(NSEventType type)
   return (type < 64) ? (1ULL << type) : 0;
 }
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSEventModifierFlags)
+{
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
   NSDeviceIndependentModifierFlagsMask = 0xffff0000U,
 #endif
@@ -372,26 +373,23 @@ enum {
   NSEventModifierFlagDeviceIndependentFlagsMask = NSDeviceIndependentModifierFlagsMask,
 #endif
 };
-typedef NSUInteger NSEventModifierFlags;
 
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
-enum
+typedef NS_ENUM(NSUInteger, NSPointingDeviceType)
 {
   NSUnknownPointingDevice,
   NSPenPointingDevice,
   NSCursorPointingDevice,
   NSEraserPointingDevice
 };
-typedef NSUInteger NSPointingDeviceType;
 
-enum
+typedef NS_OPTIONS(NSUInteger, NSEventButtonMask)
 {
   NSPenTipMask = 1,
   NSPenLowerSideMask = 2,
   NSPenUpperSideMask = 4
 };
-typedef NSUInteger NSEventButtonMask;
 
 enum
 {
@@ -440,7 +438,8 @@ enum
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
-enum {
+typedef NS_OPTIONS(NSUInteger, NSEventPhase)
+{
   NSEventPhaseNone = 0,
   NSEventPhaseBegan = 1,
   NSEventPhaseStationary = 2,
@@ -449,20 +448,19 @@ enum {
   NSEventPhaseCancelled = 16,
   NSEventPhaseMayBegin = 32
 };
-typedef NSUInteger NSEventPhase;
 
-enum {
+typedef NS_ENUM(NSInteger, NSEventGestureAxis)
+{
   NSEventGestureAxisNone = 0,
   NSEventGestureAxisHorizontal,
   NSEventGestureAxisVertical
 };
-typedef NSInteger NSEventGestureAxis;
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSEventSwipeTrackingOptions)
+{
   NSEventSwipeTrackingLockDirection = 1,
   NSEventSwipeTrackingClampGestureAmount = 2
 };
-typedef NSUInteger NSEventSwipeTrackingOptions;
 
 DEFINE_BLOCK_TYPE(GSEventSwipeTrackingHandler, void, CGFloat, NSEventPhase,
   BOOL, BOOL*);

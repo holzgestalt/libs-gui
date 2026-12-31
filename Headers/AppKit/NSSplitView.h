@@ -38,14 +38,14 @@
 typedef NSString *NSSplitViewAutosaveName;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
-enum {
+typedef NS_ENUM(NSInteger, NSSplitViewDividerStyle)
+{
   NSSplitViewDividerStyleThick = 1,
   NSSplitViewDividerStyleThin = 2,
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
   NSSplitViewDividerStylePaneSplitter = 3,
 #endif
 };
-typedef NSInteger NSSplitViewDividerStyle;
 #endif
 
 APPKIT_EXPORT_CLASS

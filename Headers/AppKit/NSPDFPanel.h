@@ -36,12 +36,12 @@ extern "C" {
 
 @class NSString, NSPDFInfo, NSWindow, NSViewController;
 
-enum {
+typedef NS_OPTIONS(NSInteger, NSPDFPanelOptions)
+{
   NSPDFPanelShowsPaperSize = 1 << 2,
   NSPDFPanelShowsOrientation = 1 << 3,
   NSPDFPanelRequestsParentDirectory = 1 << 24,
 };
-typedef NSUInteger NSPDFPanelOptions;
 
 DEFINE_BLOCK_TYPE(GSPDFPanelCompletionHandler, void, NSInteger);
   

@@ -50,7 +50,8 @@ Describe the resizing styles accepted by the column.
 The final resizing behavior also depends on -[NSTableView columnAutoresizingStyle]. 
 The table view uses the resizing mask set on each column and its column 
 autoresizing style to determine how to resize each column. */
-enum {
+typedef NS_OPTIONS(NSUInteger, NSTableColumnResizingOptions)
+{
   NSTableColumnNoResizing = 0, 
   /** Disallow any resizing. */
   NSTableColumnAutoresizingMask = 1, 
@@ -58,7 +59,6 @@ enum {
   NSTableColumnUserResizingMask = 2
   /** Allow the user to resize the column manually. */
 };
-typedef NSUInteger NSTableColumnResizingOptions;
 
 APPKIT_EXPORT_CLASS
 @interface NSTableColumn : NSObject <NSCoding>

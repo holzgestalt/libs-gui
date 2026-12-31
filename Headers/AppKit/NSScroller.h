@@ -38,21 +38,22 @@
 @class NSEvent;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
-enum {
+typedef NS_ENUM(NSInteger, NSScrollerStyle)
+{
   NSScrollerStyleLegacy = 0,
   NSScrollerStyleOverlay = 1
 };
-typedef NSInteger NSScrollerStyle;
 
-enum {
+typedef NS_ENUM(NSInteger, NSScrollerKnobStyle)
+{
   NSScrollerKnobStyleDefault = 0,
   NSScrollerKnobStyleDark = 1,
   NSScrollerKnobStyleLight = 2
 };
-typedef NSInteger NSScrollerKnobStyle;
 #endif
 
-enum _NSScrollArrowPosition {
+typedef NS_ENUM(NSUInteger, NSScrollArrowPosition)
+{
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_1, GS_API_LATEST)
   NSScrollerArrowsDefaultSetting = 0,
 #endif
@@ -60,9 +61,9 @@ enum _NSScrollArrowPosition {
   NSScrollerArrowsMinEnd,
   NSScrollerArrowsNone 
 };
-typedef NSUInteger NSScrollArrowPosition;
 
-enum _NSScrollerPart {
+typedef NS_ENUM(NSUInteger, NSScrollerPart)
+{
   NSScrollerNoPart = 0,
   NSScrollerDecrementPage,
   NSScrollerKnob,
@@ -71,20 +72,19 @@ enum _NSScrollerPart {
   NSScrollerIncrementLine,
   NSScrollerKnobSlot
 };
-typedef NSUInteger NSScrollerPart;
 
-enum _NSScrollerUsablePart {
+typedef NS_ENUM(NSUInteger, NSUsableScrollerParts)
+{
   NSNoScrollerParts = 0,
   NSOnlyScrollerArrows,
   NSAllScrollerParts  
 };
-typedef NSUInteger NSUsableScrollerParts;
 
-enum _NSScrollerArrow {
+typedef NS_ENUM(NSUInteger, NSScrollerArrow)
+{
   NSScrollerIncrementArrow = 0,
   NSScrollerDecrementArrow
 };
-typedef NSUInteger NSScrollerArrow;
 
 APPKIT_EXPORT_CLASS
 @interface NSScroller : NSControl <NSCoding>

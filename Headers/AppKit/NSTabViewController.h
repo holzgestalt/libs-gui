@@ -36,14 +36,13 @@ extern "C" {
 
 @class NSArray, NSTabViewItem, NSTabView, NSMutableArray;
 
-enum
+typedef NS_ENUM(NSInteger, NSTabViewControllerTabStyle)
 {
    NSTabViewControllerTabStyleSegmentedControlOnTop,
    NSTabViewControllerTabStyleSegmentedControlOnBottom,
    NSTabViewControllerTabStyleToolbar,
    NSTabViewControllerTabStyleUnspecified
 };
-typedef NSUInteger NSTabViewControllerTabStyle;
   
 APPKIT_EXPORT_CLASS
 @interface NSTabViewController : NSViewController

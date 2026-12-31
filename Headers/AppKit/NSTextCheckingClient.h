@@ -38,13 +38,12 @@
 extern "C" {
 #endif
 
-enum
+typedef NS_ENUM(NSInteger, NSTextInputTraitType)
 {
  NSTextInputTraitTypeDefault,
  NSTextInputTraitTypeNo,
  NSTextInputTraitTypeYes
 };
-typedef NSInteger NSTextInputTraitType;
 
 @class NSDictionary, NSCandidateListTouchBarItem;
 

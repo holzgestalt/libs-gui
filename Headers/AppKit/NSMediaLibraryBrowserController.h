@@ -35,12 +35,12 @@
 extern "C" {
 #endif
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSMediaLibrary)
+{
   NSMediaLibraryAudio,
   NSMediaLibraryImage,
   NSMediaLibraryVideo,
 };
-typedef NSUInteger NSMediaLibrary;  
 
 APPKIT_EXPORT_CLASS
 @interface NSMediaLibraryBrowserController : NSObject

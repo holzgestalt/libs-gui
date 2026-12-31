@@ -1542,7 +1542,7 @@ drawCentred(NSString *text, NSRect rect, NSDictionary *attributes)
 /* A date picker is edited in place and it tracks the mouse, in every style
    it draws, so it is all three kinds of area at once.
 */
-- (NSUInteger) hitTestForEvent: (NSEvent *)event
+- (NSCellHitResult) hitTestForEvent: (NSEvent *)event
                         inRect: (NSRect)cellFrame
                         ofView: (NSView *)controlView
 {

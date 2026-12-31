@@ -40,9 +40,9 @@
 @class NSColor;
 @class NSColorSpace;
 
-typedef NSUInteger NSGradientDrawingOptions;
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSGradientDrawingOptions)
+{
   NSGradientDrawsBeforeStartingLocation = 1,
   NSGradientDrawsAfterEndingLocation = 2
 };

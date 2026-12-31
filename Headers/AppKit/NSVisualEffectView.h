@@ -32,8 +32,8 @@
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
 
-typedef NSInteger NSVisualEffectMaterial;
-enum {
+typedef NS_ENUM(NSInteger, NSVisualEffectMaterial)
+{
   NSVisualEffectMaterialAppearanceBased = 0,
   NSVisualEffectMaterialTitlebar = 3,
   NSVisualEffectMaterialMenu = 5,
@@ -56,14 +56,14 @@ enum {
   NSVisualEffectMaterialUnderPageBackground = 22,
 };
                 
-typedef NSInteger NSVisualEffectBlendingMode;
-enum {
+typedef NS_ENUM(NSInteger, NSVisualEffectBlendingMode)
+{
   NSVisualEffectBlendingModeBehindWindow,
   NSVisualEffectBlendingModeWithinWindow,
 };
 
-typedef NSInteger NSVisualEffectState;
-enum {
+typedef NS_ENUM(NSInteger, NSVisualEffectState)
+{
   NSVisualEffectStateFollowsWindowActiveState,
   NSVisualEffectStateActive,
   NSVisualEffectStateInactive,

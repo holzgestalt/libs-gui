@@ -63,14 +63,15 @@ static const NSLayoutPriority NSLayoutPriorityDefaultLow = 250.0;
 static const NSLayoutPriority NSLayoutPriorityFittingSizeCompression = 50.0; 
 
 // Orientation
-enum {
+typedef NS_ENUM(NSInteger, NSLayoutConstraintOrientation)
+{
   NSLayoutConstraintOrientationHorizontal = 0,
   NSLayoutConstraintOrientationVertical = 1
 };
-typedef NSInteger NSLayoutConstraintOrientation;
 
 // Attributes
-enum {
+typedef NS_ENUM(NSInteger, NSLayoutAttribute)
+{
   NSLayoutAttributeLeft = 1,
   NSLayoutAttributeRight,
   NSLayoutAttributeTop,
@@ -86,18 +87,18 @@ enum {
   NSLayoutAttributeFirstBaseline, 
   NSLayoutAttributeNotAnAttribute = 0
 };
-typedef NSInteger NSLayoutAttribute;
   
 // Relation
-enum {
+typedef NS_ENUM(NSInteger, NSLayoutRelation)
+{
   NSLayoutRelationLessThanOrEqual = -1,
   NSLayoutRelationEqual = 0,
   NSLayoutRelationGreaterThanOrEqual = 1,
 };
-typedef NSInteger NSLayoutRelation;
   
 // Options
-enum {
+typedef NS_OPTIONS(NSUInteger, NSLayoutFormatOptions)
+{
   NSLayoutFormatAlignAllLeft = (1 << NSLayoutAttributeLeft),
   NSLayoutFormatAlignAllRight = (1 << NSLayoutAttributeRight),
   NSLayoutFormatAlignAllTop = (1 << NSLayoutAttributeTop),
@@ -115,7 +116,6 @@ enum {
   NSLayoutFormatDirectionRightToLeft = 2 << 16,    
   NSLayoutFormatDirectionMask = 0x3 << 16,
 };
-typedef NSUInteger NSLayoutFormatOptions;
 
 APPKIT_EXPORT_CLASS
 @interface NSLayoutConstraint : NSObject <NSCoding, NSCopying>

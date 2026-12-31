@@ -51,23 +51,23 @@
 
 @protocol NSPasteboardWriting;
 
-enum
+typedef NS_ENUM(NSInteger, NSCollectionViewDropOperation)
 {
   NSCollectionViewDropOn = 0,
   NSCollectionViewDropBefore = 1,
 };
-typedef NSInteger NSCollectionViewDropOperation;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
-enum {
+typedef NS_ENUM(NSInteger, NSCollectionViewItemHighlightState)
+{
   NSCollectionViewItemHighlightNone = 0,
   NSCollectionViewItemHighlightForSelection = 1,
   NSCollectionViewItemHighlightForDeselection = 2,
   NSCollectionViewItemHighlightAsDropTarget = 3,
 };
-typedef NSInteger NSCollectionViewItemHighlightState;
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSCollectionViewScrollPosition)
+{
   NSCollectionViewScrollPositionNone                 = 0,
 
   /*
@@ -90,7 +90,6 @@ enum {
   NSCollectionViewScrollPositionTrailingEdge         = 1 << 7, /* Right if LTR, Left, if RTL */
   NSCollectionViewScrollPositionNearestVerticalEdge  = 1 << 8, /* Nearer of Leading,Trailing */
 };
-typedef NSUInteger NSCollectionViewScrollPosition;
 
 #endif
 

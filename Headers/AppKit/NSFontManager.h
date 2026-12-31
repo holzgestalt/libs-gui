@@ -53,9 +53,8 @@ enum _NSFontManagerAddCollectionOptions
   };
 #endif
 
-typedef unsigned int NSFontTraitMask;
-
-enum {
+typedef NS_OPTIONS(unsigned int, NSFontTraitMask)
+{
   NSItalicFontMask = 1,
   NSBoldFontMask = 2,
   NSUnboldFontMask = 4,

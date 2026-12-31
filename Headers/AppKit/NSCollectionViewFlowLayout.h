@@ -36,12 +36,11 @@
 extern "C" {
 #endif
 
-enum
+typedef NS_ENUM(NSInteger, NSCollectionViewScrollDirection)
 {
  NSCollectionViewScrollDirectionVertical,
  NSCollectionViewScrollDirectionHorizontal
 };
-typedef NSInteger NSCollectionViewScrollDirection;
 
 APPKIT_EXPORT NSCollectionViewSupplementaryElementKind NSCollectionElementKindSectionHeader;
 APPKIT_EXPORT NSCollectionViewSupplementaryElementKind NSCollectionElementKindSectionFooter;

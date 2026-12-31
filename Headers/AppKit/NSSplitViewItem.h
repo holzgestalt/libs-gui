@@ -37,7 +37,7 @@ extern "C" {
 #endif
 
 /** Describes the visual and layout role of a split view item. */
-enum
+typedef NS_ENUM(NSInteger, NSSplitViewItemBehavior)
 {
  /** Standard split view item behavior. */
  NSSplitViewItemBehaviorDefault,
@@ -46,10 +46,9 @@ enum
  /** Content-list behavior, intended for a list pane next to detail content. */
  NSSplitViewItemBehaviorContentList
 };
-typedef NSInteger NSSplitViewItemBehavior;
 
 /** Describes how a split view item chooses space when it collapses. */
-enum
+typedef NS_ENUM(NSInteger, NSSplitViewItemCollapseBehavior)
 {
  /** Uses the default collapse behavior for the item's role. */
  NSSplitViewItemCollapseBehaviorDefault,
@@ -60,12 +59,11 @@ enum
  /** Uses constraints to determine the collapsed layout. */
  NSSplitViewItemCollapseBehaviorUseConstraints
 };
-typedef NSInteger NSSplitViewItemCollapseBehavior;
 
 #ifndef GS_NSTitlebarSeparatorStyle_DEFINED
 #define GS_NSTitlebarSeparatorStyle_DEFINED
 /** Describes the separator drawn below a window titlebar. */
-enum
+typedef NS_ENUM(NSInteger, NSTitlebarSeparatorStyle)
 {
  /** Uses the default separator style for the window and item role. */
  NSTitlebarSeparatorStyleAutomatic,
@@ -76,7 +74,6 @@ enum
  /** Draws a shadow separator. */
  NSTitlebarSeparatorStyleShadow
 };
-typedef NSInteger NSTitlebarSeparatorStyle;
 #endif
 
 @class NSViewController;

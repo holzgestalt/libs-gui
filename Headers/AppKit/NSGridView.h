@@ -34,7 +34,8 @@
 extern "C" {
 #endif
   
-enum {
+typedef NS_ENUM(NSInteger, NSGridCellPlacement)
+{
   NSGridCellPlacementInherited = 0,
   NSGridCellPlacementNone,
   NSGridCellPlacementLeading,
@@ -44,15 +45,14 @@ enum {
   NSGridCellPlacementCenter,
   NSGridCellPlacementFill    
 };
-typedef NSInteger NSGridCellPlacement;
 
-enum { 
+typedef NS_ENUM(NSInteger, NSGridRowAlignment)
+{
   NSGridRowAlignmentInherited = 0,
   NSGridRowAlignmentNone,
   NSGridRowAlignmentFirstBaseline,
   NSGridRowAlignmentLastBaseline
 };
-typedef NSInteger NSGridRowAlignment;
 
 APPKIT_EXPORT const CGFloat NSGridViewSizeForContent;
 

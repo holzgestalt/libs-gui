@@ -42,39 +42,46 @@
 @class NSImage;
 @class NSColorSpace;
 
-enum _NSControlTint {
+typedef NS_ENUM(NSUInteger, NSControlTint)
+{
     NSDefaultControlTint,
     NSBlueControlTint,
     NSGraphiteControlTint = 6,
     NSClearControlTint
 };
-typedef NSUInteger NSControlTint;
 
-enum _NSControlSize {
+typedef NS_ENUM(NSUInteger, NSControlSize)
+{
     NSRegularControlSize,
     NSSmallControlSize,
-    NSMiniControlSize
+    NSMiniControlSize,
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
+    NSControlSizeRegular = 0,
+    NSControlSizeSmall = 1,
+    NSControlSizeMini = 2,
+    NSControlSizeLarge = 3,
+    NSControlSizeExtraLarge = 4
+#endif
 };
-typedef NSUInteger NSControlSize;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_14, GS_API_LATEST)
-enum _NSColorType {
+typedef NS_ENUM(NSInteger, NSColorType)
+{
     NSColorTypeComponentBased,
     NSColorTypePattern,
     NSColorTypeCatalog
 };
-typedef NSInteger NSColorType;
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_14, GS_API_LATEST)
-enum _NSColorSystemEffect {
+typedef NS_ENUM(NSInteger, NSColorSystemEffect)
+{
     NSColorSystemEffectNone,
     NSColorSystemEffectPressed,
     NSColorSystemEffectDeepPressed,
     NSColorSystemEffectDisabled,
     NSColorSystemEffectRollover
 };
-typedef NSInteger NSColorSystemEffect;
 #endif
 
 /**

@@ -33,8 +33,7 @@
 
 @class NSArray, NSDictionary, NSImage, NSMutableArray, NSPasteboard, NSView;
 
-typedef NSInteger NSDraggingFormation;
-enum
+typedef NS_ENUM(NSInteger, NSDraggingFormation)
 {
   NSDraggingFormationDefault = 0,
   NSDraggingFormationNone,

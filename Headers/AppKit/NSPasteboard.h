@@ -373,8 +373,8 @@ APPKIT_EXPORT NSString *NSGetFileType(NSString *pboardType);
 APPKIT_EXPORT NSArray *NSGetFileTypes(NSArray *pboardTypes);
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
-typedef NSUInteger NSPasteboardWritingOptions;
-enum {
+typedef NS_OPTIONS(NSUInteger, NSPasteboardWritingOptions)
+{
   NSPasteboardWritingPromised = 1 << 9
 };
 
@@ -393,8 +393,8 @@ enum {
 					 pasteboard: (NSPasteboard *)pasteboard;
 @end
 
-typedef NSUInteger NSPasteboardReadingOptions;
-enum {
+typedef NS_OPTIONS(NSUInteger, NSPasteboardReadingOptions)
+{
   NSPasteboardReadingAsData           = 0,
   NSPasteboardReadingAsString         = 1 << 0,
   NSPasteboardReadingAsPropertyList   = 1 << 1,

@@ -69,24 +69,21 @@
 @class NSColor;
 @class NSFont;
 
-typedef NSInteger NSTextAlignment;
-enum {
+typedef NS_ENUM(NSInteger, NSTextAlignment)
+{
   NSLeftTextAlignment = 0,
   NSCenterTextAlignment = 1,
   NSRightTextAlignment = 2,
   NSJustifiedTextAlignment = 3,
-  NSNaturalTextAlignment = 4
-};
-
+  NSNaturalTextAlignment = 4,
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
-enum {
   NSTextAlignmentLeft = NSLeftTextAlignment,
   NSTextAlignmentRight = NSRightTextAlignment,
   NSTextAlignmentCenter = NSCenterTextAlignment,
   NSTextAlignmentJustified = NSJustifiedTextAlignment,
   NSTextAlignmentNatural = NSNaturalTextAlignment
-};
 #endif
+};
 
 enum {
   NSTextWritingDirectionEmbedding = (0 << 1),

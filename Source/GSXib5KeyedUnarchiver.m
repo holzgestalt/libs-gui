@@ -3248,7 +3248,7 @@ didStartElement: (NSString*)elementName
 
 - (id) _decodePlacementForObject: (id)obj
 {
-  NSGridRowAlignment alignment = NSGridCellPlacementNone;
+  NSGridCellPlacement alignment = NSGridCellPlacementNone;
   if ([obj isEqualToString: @"inherited"])
     {
       alignment = NSGridCellPlacementInherited;

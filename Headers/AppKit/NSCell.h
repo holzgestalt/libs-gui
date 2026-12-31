@@ -50,12 +50,12 @@
 @class NSText;
 @class NSFormatter;
 
-enum _NSCellType {
+typedef NS_ENUM(NSUInteger, NSCellType)
+{
   NSNullCellType,
   NSTextCellType,
   NSImageCellType
 };
-typedef NSUInteger NSCellType;
 
 enum {
   NSAnyType,
@@ -68,7 +68,8 @@ enum {
   NSDateType
 };
 
-enum {
+typedef NS_ENUM(NSUInteger, NSCellImagePosition)
+{
   NSNoImage = 0,
   NSImageOnly,
   NSImageLeft,
@@ -77,9 +78,9 @@ enum {
   NSImageAbove,
   NSImageOverlaps
 };
-typedef NSUInteger NSCellImagePosition;
 
-enum _NSCellAttribute {
+typedef NS_ENUM(NSUInteger, NSCellAttribute)
+{
   NSCellDisabled,
   NSCellState,
   NSPushInCell,
@@ -98,7 +99,6 @@ enum _NSCellAttribute {
   NSCellIsInsetButton,
   NSCellAllowsMixedState
 };
-typedef NSUInteger NSCellAttribute;
 
 enum {
   NSNoCellMask			= 0,
@@ -155,7 +155,8 @@ enum {
  *  <p><code>NSScaleToFit</code>: The image is always resized (up
  *  or down) to fit exactly in the cell size.</p>
  */
-enum {
+typedef NS_ENUM(NSUInteger, NSImageScaling)
+{
   NSScaleProportionally = 0,
   NSScaleToFit = 1,
   NSScaleNone = 2,
@@ -164,39 +165,26 @@ enum {
   NSImageScaleNone = 2,
   NSImageScaleProportionallyUpOrDown = 3
 };
-typedef NSUInteger NSImageScaling;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
-enum {
+typedef NS_OPTIONS(NSUInteger, NSCellHitResult)
+{
   NSCellHitNone = 0,
   NSCellHitContentArea = 1,
   NSCellHitEditableTextArea = 2,
   NSCellHitTrackableArea = 4
 };
 #endif
-#if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
-typedef NSUInteger NSCellHitResult;
-#endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
-enum {
+typedef NS_ENUM(NSInteger, NSBackgroundStyle)
+{
   NSBackgroundStyleLight = 0,
   NSBackgroundStyleNormal = 0,
   NSBackgroundStyleDark = 1,
   NSBackgroundStyleEmphasized = 1,
   NSBackgroundStyleRaised = 2,
   NSBackgroundStyleLowered = 3
-};
-typedef NSInteger NSBackgroundStyle;
-#endif
-
-#if OS_API_VERSION(MAC_OS_X_VERSION_10_12, GS_API_LATEST)
-enum __NSControlSize {
-  NSControlSizeRegular,
-  NSControlSizeSmall,
-  NSControlSizeMini,
-  NSControlSizeLarge = 3,
-  NSControlSizeExtraLarge = 4
 };
 #endif
 
@@ -829,15 +817,9 @@ APPKIT_EXPORT_CLASS
 - (NSBackgroundStyle)backgroundStyle;
 - (void)setBackgroundStyle:(NSBackgroundStyle)backgroundStyle;
 
-#if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
 - (NSCellHitResult)hitTestForEvent:(NSEvent *)event
                        inRect:(NSRect)cellFrame
                        ofView:(NSView *)controlView;
-#else
-- (NSUInteger)hitTestForEvent:(NSEvent *)event
-                       inRect:(NSRect)cellFrame
-                       ofView:(NSView *)controlView;
-#endif
 #endif
 
 //

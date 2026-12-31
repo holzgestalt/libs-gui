@@ -97,7 +97,8 @@
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
 
-enum _NSAlertStyle {
+typedef NS_ENUM(NSUInteger, NSAlertStyle)
+{
   NSWarningAlertStyle = 0,
   NSInformationalAlertStyle = 1,
   NSCriticalAlertStyle = 2,
@@ -106,7 +107,6 @@ enum _NSAlertStyle {
   NSAlertStyleInformational = NSInformationalAlertStyle,
   NSAlertStyleCritical = NSCriticalAlertStyle
 };
-typedef NSUInteger NSAlertStyle;
 
 APPKIT_EXPORT_CLASS
 @interface NSAlert : NSObject

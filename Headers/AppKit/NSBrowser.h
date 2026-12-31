@@ -54,22 +54,20 @@ typedef NSString *NSBrowserColumnsAutosaveName;
 @protocol NSDraggingInfo;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
-enum _NSBrowserColumnResizingType
+typedef NS_ENUM(NSUInteger, NSBrowserColumnResizingType)
 {
   NSBrowserNoColumnResizing,
   NSBrowserAutoColumnResizing,
   NSBrowserUserColumnResizing
 };
-typedef NSUInteger NSBrowserColumnResizingType;
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
-enum _NSBrowserDropOperation
+typedef NS_ENUM(NSUInteger, NSBrowserDropOperation)
 {
   NSBrowserDropOn,
   NSBrowserDropAbove
 };
-typedef NSUInteger NSBrowserDropOperation;
 #endif
 
 APPKIT_EXPORT_CLASS

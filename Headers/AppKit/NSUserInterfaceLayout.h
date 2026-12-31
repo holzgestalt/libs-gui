@@ -31,8 +31,7 @@
 #import <Foundation/Foundation.h>
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
-typedef NSInteger NSUserInterfaceLayoutDirection;
-enum
+typedef NS_ENUM(NSInteger, NSUserInterfaceLayoutDirection)
 {
   NSUserInterfaceLayoutDirectionLeftToRight = 0,
   NSUserInterfaceLayoutDirectionRightToLeft = 1
@@ -40,8 +39,7 @@ enum
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_9, GS_API_LATEST)
-typedef NSInteger NSUserInterfaceLayoutOrientation;
-enum
+typedef NS_ENUM(NSInteger, NSUserInterfaceLayoutOrientation)
 {
   NSUserInterfaceLayoutOrientationHorizontal = 0,
   NSUserInterfaceLayoutOrientationVertical = 1

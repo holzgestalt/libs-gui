@@ -41,7 +41,8 @@
 @class NSDraggingItem, NSView;
 @class NSArray, NSDictionary;
 
-enum _NSDragOperation {
+typedef NS_OPTIONS(NSUInteger, NSDragOperation)
+{
   NSDragOperationNone = 0,
   NSDragOperationCopy = 1,
   NSDragOperationLink = 2,
@@ -53,18 +54,14 @@ enum _NSDragOperation {
   NSDragOperationEvery = UINT_MAX  
 };
 
-typedef NSUInteger NSDragOperation;
-
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
-typedef NSInteger NSDraggingContext;
-enum
+typedef NS_ENUM(NSInteger, NSDraggingContext)
 {
   NSDraggingContextOutsideApplication = 0,
   NSDraggingContextWithinApplication
 };
 
-typedef NSUInteger NSDraggingItemEnumerationOptions;
-enum
+typedef NS_OPTIONS(NSUInteger, NSDraggingItemEnumerationOptions)
 {
   NSDraggingItemEnumerationConcurrent = NSEnumerationConcurrent,
   NSDraggingItemEnumerationClearNonenumeratedImages = (1UL << 16)

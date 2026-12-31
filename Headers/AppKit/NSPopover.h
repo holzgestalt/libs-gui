@@ -50,18 +50,18 @@ APPKIT_EXPORT NSString *NSPopoverWillCloseNotification;
 APPKIT_EXPORT NSString *NSPopoverDidCloseNotification;
 
 /* Constants and enums */
-enum {
+typedef NS_ENUM(NSInteger, NSPopoverAppearance)
+{
    NSPopoverAppearanceMinimal = 0,
    NSPopoverAppearanceHUD = 1
 };
-typedef NSInteger NSPopoverAppearance;
 
-enum {
+typedef NS_ENUM(NSInteger, NSPopoverBehavior)
+{
    NSPopoverBehaviorApplicationDefined = 0,
    NSPopoverBehaviorTransient = 1,
    NSPopoverBehaviorSemitransient = 2
 };
-typedef NSInteger NSPopoverBehavior;
 
 /* Forward declarations */
 @class NSViewController, NSPanel, NSView, NSNotification;

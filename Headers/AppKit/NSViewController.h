@@ -37,7 +37,7 @@ Boston, MA 02110-1301, USA.
 @class NSArray, NSMutableArray, NSBundle, NSPointerArray, NSView, NSMapTable, NSStoryboard;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
-enum
+typedef NS_OPTIONS(NSUInteger, NSViewControllerTransitionOptions)
   {
     NSViewControllerTransitionNone                  =    0x0,
     NSViewControllerTransitionCrossfade             =    0x1,
@@ -49,7 +49,6 @@ enum
     NSViewControllerTransitionSlideBackward         =  0x180,
     NSViewControllerTransitionAllowUserInteraction  = 0x1000,
   };
-typedef NSUInteger NSViewControllerTransitionOptions;
 #endif
 
 APPKIT_EXPORT_CLASS

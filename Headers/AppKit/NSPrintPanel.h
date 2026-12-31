@@ -79,7 +79,8 @@ enum {
 - (NSArray *) localizedSummaryItems;
 @end
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSPrintPanelOptions)
+{
   NSPrintPanelShowsCopies = 0x01,
   NSPrintPanelShowsPageRange = 0x02,
   NSPrintPanelShowsPaperSize = 0x04,
@@ -88,7 +89,6 @@ enum {
   NSPrintPanelShowsPageSetupAccessory = 0x100,
   NSPrintPanelShowsPreview = 0x20000
 };
-typedef NSInteger NSPrintPanelOptions;
 
 APPKIT_EXPORT NSString *NSPrintPanelAccessorySummaryItemNameKey;
 APPKIT_EXPORT NSString *NSPrintPanelAccessorySummaryItemDescriptionKey;

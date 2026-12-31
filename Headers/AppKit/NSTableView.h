@@ -56,13 +56,13 @@ typedef enum _NSTableViewDropOperation {
   NSTableViewDropAbove
 } NSTableViewDropOperation;
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSTableViewGridLineStyle)
+{
     NSTableViewGridNone                        = 0,
     NSTableViewSolidVerticalGridLineMask       = 1 << 0,
     NSTableViewSolidHorizontalGridLineMask     = 1 << 1,
     NSTableViewDashedHorizontalGridLineMask    = 1 << 3
 };
-typedef NSUInteger NSTableViewGridLineStyle;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
 typedef enum _NSTableViewColumnAutoresizingStyle
@@ -97,7 +97,8 @@ typedef NS_ENUM(NSInteger, NSTableViewStyle)
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
-enum _NSTableViewAnimationOptions
+/** Options, as on macOS: an effect, ORed with a slide. */
+typedef NS_OPTIONS(NSUInteger, NSTableViewAnimationOptions)
 {
   NSTableViewAnimationEffectNone = 0x0,
   NSTableViewAnimationEffectFade = 0x1,
@@ -107,8 +108,6 @@ enum _NSTableViewAnimationOptions
   NSTableViewAnimationSlideLeft  = 0x30,
   NSTableViewAnimationSlideRight = 0x40,
 };
-/** Options, as on macOS: an effect, ORed with a slide. */
-typedef NSUInteger NSTableViewAnimationOptions;
 
 typedef enum _NSTableViewRowSizeStyle
 {

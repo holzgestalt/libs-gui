@@ -35,17 +35,18 @@ extern "C" {
 #endif
 
 // Gravity
-enum {
+typedef NS_ENUM(NSInteger, NSStackViewGravity)
+{
     NSStackViewGravityTop = 1,
     NSStackViewGravityLeading = 1,
     NSStackViewGravityCenter = 2,
     NSStackViewGravityBottom = 3,
     NSStackViewGravityTrailing = 3
 };
-typedef NSInteger NSStackViewGravity;
 
 // Distribution
-enum {
+typedef NS_ENUM(NSInteger, NSStackViewDistribution)
+{
     NSStackViewDistributionGravityAreas = -1,
     NSStackViewDistributionFill = 0,
     NSStackViewDistributionFillEqually,
@@ -53,7 +54,6 @@ enum {
     NSStackViewDistributionEqualSpacing,
     NSStackViewDistributionEqualCentering
 };
-typedef NSInteger NSStackViewDistribution;
 
 typedef float NSStackViewVisibilityPriority;
 static const NSStackViewVisibilityPriority NSStackViewVisibilityPriorityMustHold = 1000.0; 

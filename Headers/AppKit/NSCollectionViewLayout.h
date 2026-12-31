@@ -37,14 +37,13 @@
 extern "C" {
 #endif
 
-enum
+typedef NS_ENUM(NSInteger, NSCollectionElementCategory)
 {
  NSCollectionElementCategoryItem,
  NSCollectionElementCategorySupplementaryView,
  NSCollectionElementCategoryDecorationView,
  NSCollectionElementCategoryInterItemGap
 };
-typedef NSInteger NSCollectionElementCategory;
 
 
 typedef NSString *NSCollectionViewDecorationElementKind;
@@ -236,7 +235,7 @@ APPKIT_EXPORT_CLASS
 
 @end
 
-enum
+typedef NS_ENUM(NSInteger, NSCollectionUpdateAction)
 {
  NSCollectionUpdateActionInsert,
  NSCollectionUpdateActionDelete,
@@ -244,7 +243,6 @@ enum
  NSCollectionUpdateActionMove,
  NSCollectionUpdateActionNone
 };
-typedef NSInteger NSCollectionUpdateAction;
 
 APPKIT_EXPORT_CLASS
 /**

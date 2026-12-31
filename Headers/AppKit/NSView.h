@@ -83,16 +83,16 @@ typedef NSInteger NSToolTipTag;
    <item>NSGrooveBorder</item>
   </list>
 */
-enum _NSBorderType {
+typedef NS_ENUM(NSUInteger, NSBorderType)
+{
   NSNoBorder,
   NSLineBorder,
   NSBezelBorder,
   NSGrooveBorder
 };
-typedef NSUInteger NSBorderType;
 
-typedef NSInteger NSViewLayerContentsRedrawPolicy;
-enum {
+typedef NS_ENUM(NSInteger, NSViewLayerContentsRedrawPolicy)
+{
   NSViewLayerContentsRedrawNever = 0,
   NSViewLayerContentsRedrawOnSetNeedsDisplay = 1,
   NSViewLayerContentsRedrawDuringViewResize = 2,
@@ -100,8 +100,8 @@ enum {
   NSViewLayerContentsRedrawCrossfade = 4
 };
 
-typedef NSInteger NSViewLayerContentsPlacement;
-enum {
+typedef NS_ENUM(NSInteger, NSViewLayerContentsPlacement)
+{
   NSViewLayerContentsPlacementScaleAxesIndependently = 0,
   NSViewLayerContentsPlacementScaleProportionallyToFit = 1,
   NSViewLayerContentsPlacementScaleProportionallyToFill = 2,
@@ -121,7 +121,8 @@ enum {
  * determining the parts of a view which are
  * resized when the view's superview is resized
  */
-enum {
+typedef NS_OPTIONS(NSUInteger, NSAutoresizingMaskOptions)
+{
   NSViewNotSizable	= 0,	// view does not resize with its superview
   NSViewMinXMargin	= 1,	// left margin between views can stretch
   NSViewWidthSizable	= 2,	// view's width can stretch
@@ -130,7 +131,6 @@ enum {
   NSViewHeightSizable	= 16,	// view's height can stretch
   NSViewMaxYMargin	= 32 	// top margin between views can stretch
 };
-typedef NSUInteger NSAutoresizingMaskOptions;
 
 /*
  * constants defining if and how a view (or cell) should draw a focus ring

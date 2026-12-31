@@ -92,12 +92,12 @@ enum {
 * NSTerminateLater.
 * </example>
 */
-enum {
+typedef NS_ENUM(NSUInteger, NSApplicationTerminateReply)
+{
   NSTerminateCancel = NO,
   NSTerminateNow = YES, 
   NSTerminateLater
 };
-typedef NSUInteger NSApplicationTerminateReply;
 
 /** 
 * Type used by -requestUserAttention: when an applications opened.  Possible values are:
@@ -106,11 +106,11 @@ typedef NSUInteger NSApplicationTerminateReply;
 * NSInformationalRequest;
 * </example>
 */
-enum {
+typedef NS_ENUM(NSUInteger, NSRequestUserAttentionType)
+{
   NSCriticalRequest = 0,
   NSInformationalRequest = 10
 };
-typedef NSUInteger NSRequestUserAttentionType;
 
 #define NSAppKitVersionNumber10_0      577
 #define NSAppKitVersionNumber10_1      620
@@ -165,22 +165,20 @@ APPKIT_EXPORT const double NSAppKitVersionNumber;
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
-enum _NSApplicationDelegateReply
+typedef NS_ENUM(NSUInteger, NSApplicationDelegateReply)
 {
   NSApplicationDelegateReplySuccess = 0,
   NSApplicationDelegateReplyCancel  = 1,
   NSApplicationDelegateReplyFailure = 2
 };
-typedef NSUInteger NSApplicationDelegateReply;
 
-enum _NSApplicationPrintReply
+typedef NS_ENUM(NSUInteger, NSApplicationPrintReply)
 {
   NSPrintingCancelled = NO,
   NSPrintingSuccess = YES,
   NSPrintingFailure,
   NSPrintingReplyLater
 };
-typedef NSUInteger NSApplicationPrintReply;
 #endif
 
 

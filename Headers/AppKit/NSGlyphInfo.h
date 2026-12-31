@@ -37,7 +37,8 @@ extern "C" {
 
 typedef unsigned short CGGlyph;
 
-enum {
+typedef NS_ENUM(NSUInteger, NSCharacterCollection)
+{
   NSIdentityMappingCharacterCollection = 0,
   NSAdobeCNS1CharacterCollection,
   NSAdobeGB1CharacterCollection,
@@ -45,7 +46,6 @@ enum {
   NSAdobeJapan2CharacterCollection,
   NSAdobeKorea1CharacterCollection
 };
-typedef NSUInteger NSCharacterCollection;
 
 @class NSFont, NSString;
   

@@ -77,22 +77,22 @@ whenever this happens.
 @class NSLayoutManager;
 @class NSTextView;
 
-enum {
+typedef NS_ENUM(NSUInteger, NSLineSweepDirection)
+{
   NSLineSweepLeft,
   NSLineSweepRight,
   NSLineSweepDown,
   NSLineSweepUp
 };
-typedef NSUInteger NSLineSweepDirection;
 
-enum {
+typedef NS_ENUM(NSUInteger, NSLineMovementDirection)
+{
   NSLineDoesntMove,
   NSLineMovesLeft,
   NSLineMovesRight,
   NSLineMovesDown,
   NSLineMovesUp
 };
-typedef NSUInteger NSLineMovementDirection;
 
 APPKIT_EXPORT_CLASS
 @interface NSTextContainer : NSObject

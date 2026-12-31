@@ -56,7 +56,8 @@ typedef NSString *NSWorkspaceLaunchConfigurationKey;
 
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_3, GS_API_LATEST)
-enum {
+typedef NS_OPTIONS(NSUInteger, NSWorkspaceLaunchOptions)
+{
   NSWorkspaceLaunchAndPrint                  = 0x2,
   NSWorkspaceLaunchInhibitingBackgroundOnly  = 0x80,
   NSWorkspaceLaunchWithoutAddingToRecents    = 0x100,
@@ -69,17 +70,14 @@ enum {
   NSWorkspaceLaunchAndHideOthers             = 0x200000,
   NSWorkspaceLaunchDefault                   = NSWorkspaceLaunchAsync | NSWorkspaceLaunchAllowingClassicStartup
 };
-
-typedef NSUInteger NSWorkspaceLaunchOptions;
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
-enum {
+typedef NS_OPTIONS(NSUInteger, NSWorkspaceIconCreationOptions)
+{
   NSExcludeQuickDrawElementsIconCreationOption = 1 << 1,
   NSExclude10_4ElementsIconCreationOption = 1 << 2
 };
-
-typedef NSUInteger NSWorkspaceIconCreationOptions;
 #endif
 
 APPKIT_EXPORT_CLASS

@@ -35,13 +35,12 @@
 #import <AppKit/NSView.h>
 #import <AppKit/NSScroller.h>
 
-enum
+typedef NS_ENUM(NSInteger, NSScrollElasticity)
 {
   NSScrollElasticityAutomatic = 0,
   NSScrollElasticityNone      = 1,
   NSScrollElasticityAllowed   = 2
 };
-typedef NSInteger NSScrollElasticity;
 
 
 @class NSClipView;

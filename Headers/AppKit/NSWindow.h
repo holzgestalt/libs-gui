@@ -112,7 +112,8 @@ enum {
   DEFINE_BLOCK_TYPE(GSNSWindowDidEndSheetCallbackBlock, void, NSModalResponse returnCode);
 #endif
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSWindowStyleMask)
+{
   NSBorderlessWindowMask = 0,
   NSTitledWindowMask = 1,
   NSClosableWindowMask = 1 << 1,
@@ -152,50 +153,40 @@ enum {
   NSIconWindowMask = 64,	/* GNUstep extension - app icon window	*/
   NSMiniWindowMask = 128	/* GNUstep extension - miniwindows	*/
 };
-typedef NSUInteger NSWindowStyleMask;
 
-#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
-enum {
+typedef NS_OPTIONS(NSUInteger, NSWindowCollectionBehavior)
+{
   NSWindowCollectionBehaviorDefault = 0,
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
   NSWindowCollectionBehaviorCanJoinAllSpaces = 1 << 0,
-  NSWindowCollectionBehaviorMoveToActiveSpace = 1 << 1
-};
+  NSWindowCollectionBehaviorMoveToActiveSpace = 1 << 1,
 #endif
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
-enum {
   NSWindowCollectionBehaviorManaged = 1 << 2,
   NSWindowCollectionBehaviorTransient = 1 << 3,
   NSWindowCollectionBehaviorStationary = 1 << 4,
-};
-enum {
   NSWindowCollectionBehaviorParticipatesInCycle = 1 << 5,
-  NSWindowCollectionBehaviorIgnoresCycle = 1 << 6
-};
+  NSWindowCollectionBehaviorIgnoresCycle = 1 << 6,
 #endif
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
-enum {
   NSWindowCollectionBehaviorFullScreenPrimary = 1 << 7,
-  NSWindowCollectionBehaviorFullScreenAuxiliary = 1 << 8
-};
+  NSWindowCollectionBehaviorFullScreenAuxiliary = 1 << 8,
 #endif
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_11, GS_API_LATEST)
-enum
-{
   NSWindowCollectionBehaviorFullScreenAllowsTiling = 1 << 11,
-  NSWindowCollectionBehaviorFullScreenDisallowsTiling = 1 << 12
-};
+  NSWindowCollectionBehaviorFullScreenDisallowsTiling = 1 << 12,
 #endif
-typedef NSUInteger NSWindowCollectionBehavior;
+};
 
-enum _NSSelectionDirection {
+typedef NS_ENUM(NSUInteger, NSSelectionDirection)
+{
   NSDirectSelection,
   NSSelectingNext,
   NSSelectingPrevious
 };
-typedef NSUInteger NSSelectionDirection;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_2, GS_API_LATEST)
-enum _NSWindowButton
+typedef NS_ENUM(NSUInteger, NSWindowButton)
 {
   NSWindowCloseButton = 0,
   NSWindowMiniaturizeButton,
@@ -203,7 +194,6 @@ enum _NSWindowButton
   NSWindowToolbarButton,
   NSWindowDocumentIconButton
 };
-typedef NSUInteger NSWindowButton;
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_10, GS_API_LATEST)
@@ -276,7 +266,7 @@ APPKIT_EXPORT_CLASS
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_7, GS_API_LATEST)
 /** How a window animates as it comes on screen, on systems whose window
  * managers animate windows. */
-enum
+typedef NS_ENUM(NSInteger, NSWindowAnimationBehavior)
 {
   NSWindowAnimationBehaviorDefault = 0,
   NSWindowAnimationBehaviorNone = 2,
@@ -284,13 +274,12 @@ enum
   NSWindowAnimationBehaviorUtilityWindow = 4,
   NSWindowAnimationBehaviorAlertPanel = 5
 };
-typedef NSInteger NSWindowAnimationBehavior;
 #endif
 
 #ifndef GS_NSTitlebarSeparatorStyle_DEFINED
 #define GS_NSTitlebarSeparatorStyle_DEFINED
 /** Describes the separator drawn below a window titlebar. */
-enum
+typedef NS_ENUM(NSInteger, NSTitlebarSeparatorStyle)
 {
  /** Uses the default separator style for the window and item role. */
  NSTitlebarSeparatorStyleAutomatic,
@@ -301,7 +290,6 @@ enum
  /** Draws a shadow separator. */
  NSTitlebarSeparatorStyleShadow
 };
-typedef NSInteger NSTitlebarSeparatorStyle;
 #endif
 
 @interface NSWindow : NSResponder <NSCoding, NSAppearanceCustomization, NSUserInterfaceItemIdentification>

@@ -33,12 +33,12 @@
 extern "C" {
 #endif
 
-enum {
+typedef NS_ENUM(NSInteger, NSPathStyle)
+{
   NSPathStyleStandard,
   NSPathStyleNavigationBar,  // deprecated
   NSPathStylePopUp
 };
-typedef NSUInteger NSPathStyle;
 
 @protocol NSPathCellDelegate;
 

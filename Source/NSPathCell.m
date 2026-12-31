@@ -306,7 +306,7 @@ static Class pathComponentCellClass;
     }
   else
     {
-      decode_NSUInteger(coder, &_pathStyle);
+      decode_NSUInteger(coder, (NSUInteger *)&_pathStyle);
       [self setPathComponentCells: [coder decodeObject]];
     }
 
@@ -325,7 +325,7 @@ static Class pathComponentCellClass;
     }
   else
     {
-      encode_NSUInteger(coder, &_pathStyle);
+      encode_NSUInteger(coder, (NSUInteger *)&_pathStyle);
       [coder encodeObject: [self pathComponentCells]];
     }
 }

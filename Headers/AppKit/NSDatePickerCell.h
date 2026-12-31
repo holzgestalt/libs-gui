@@ -36,20 +36,21 @@
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_4, GS_API_LATEST)
 
-enum {
+typedef NS_ENUM(NSUInteger, NSDatePickerStyle)
+{
       NSTextFieldAndStepperDatePickerStyle    = 0,
       NSClockAndCalendarDatePickerStyle       = 1,
       NSTextFieldDatePickerStyle              = 2
 };
-typedef NSUInteger NSDatePickerStyle;
 
-enum {
+typedef NS_ENUM(NSUInteger, NSDatePickerMode)
+{
       NSSingleDateMode = 0,
       NSRangeDateMode = 1
 };
-typedef NSUInteger NSDatePickerMode;
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSDatePickerElementFlags)
+{
       NSHourMinuteDatePickerElementFlag       = 0x000c,
       NSHourMinuteSecondDatePickerElementFlag = 0x000e,
       NSTimeZoneDatePickerElementFlag         = 0x0010,
@@ -58,7 +59,6 @@ enum {
       NSYearMonthDayDatePickerElementFlag     = 0x00e0,
       NSEraDatePickerElementFlag              = 0x0100,
 };
-typedef NSUInteger NSDatePickerElementFlags;
 
 @class NSColor, NSDate, NSCalendar, NSLocale, NSTimeZone;
 

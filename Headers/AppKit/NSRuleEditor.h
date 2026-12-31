@@ -38,19 +38,19 @@ typedef NSString *NSRuleEditorPredicatePartKey;
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
 
-enum {
+typedef NS_ENUM(NSUInteger, NSRuleEditorNestingMode)
+{
 	NSRuleEditorNestingModeSingle,
 	NSRuleEditorNestingModeList,
 	NSRuleEditorNestingModeCompound,
 	NSRuleEditorNestingModeSimple
 };
-typedef NSUInteger NSRuleEditorNestingMode;
 
-enum {
+typedef NS_ENUM(NSUInteger, NSRuleEditorRowType)
+{
 	NSRuleEditorRowTypeSimple,
 	NSRuleEditorRowTypeCompound
 };
-typedef NSUInteger NSRuleEditorRowType;
 
 extern NSString * const NSRuleEditorPredicateLeftExpression;
 extern NSString * const NSRuleEditorPredicateRightExpression;

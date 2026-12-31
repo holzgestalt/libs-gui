@@ -53,15 +53,13 @@
  * NSTextStorageEditedAttributes | NSTextStorageEditedCharacters if both
  * characters and attributes were edited.
  */
-enum
+typedef NS_OPTIONS(NSUInteger, NSTextStorageEditActions)
 {
   NSTextStorageEditedAttributes = 1,
   NSTextStorageEditedCharacters = 2
 };
-
+/** The name macOS used for the edited mask before 10.11. */
 typedef NSUInteger NSTextStorageEditedOptions;
-/** The name macOS uses for the edited mask since 10.11. */
-typedef NSUInteger NSTextStorageEditActions;
 
 @class NSTextStorage;
 
@@ -75,7 +73,7 @@ APPKIT_EXPORT_CLASS
   NSInteger		_editedDelta;
   NSMutableArray	*_layoutManagers;
   id			_delegate;
-  NSTextStorageEditedOptions _editedMask;
+  NSTextStorageEditActions _editedMask;
   NSUInteger		_editCount;
 }
 
@@ -105,7 +103,7 @@ APPKIT_EXPORT_CLASS
  *
  * the changeInLength is, well, positive if you added characters, negative
  * if you removed characters.  */
-- (void) edited: (NSTextStorageEditedOptions)mask range: (NSRange)old changeInLength: (NSInteger)delta;
+- (void) edited: (NSTextStorageEditActions)mask range: (NSRange)old changeInLength: (NSInteger)delta;
 
 /*
  * This method is called to process the editing once it's finished.
@@ -145,7 +143,7 @@ APPKIT_EXPORT_CLASS
  * The delegate can use the following methods when it receives a
  * notification that a change was made.  The methods tell him what
  * kind of change was made.  */
-- (NSTextStorageEditedOptions) editedMask;
+- (NSTextStorageEditActions) editedMask;
 - (NSRange) editedRange;
 - (NSInteger) changeInLength;
 

@@ -141,7 +141,7 @@ static NSNotificationCenter *nc = nil;
  *	The range argument to edited:... is the range in the original string
  *	(before the edit).
  */
-- (void) edited: (NSTextStorageEditedOptions)mask range: (NSRange)old changeInLength: (NSInteger)delta
+- (void) edited: (NSTextStorageEditActions)mask range: (NSRange)old changeInLength: (NSInteger)delta
 {
 
   NSDebugLLog(@"NSText", @"edited:range:changeInLength: called");
@@ -275,7 +275,7 @@ static NSNotificationCenter *nc = nil;
    */
   NSRange editedRange = _editedRange;
   NSInteger editedDelta = _editedDelta;
-  NSTextStorageEditedOptions editedMask = _editedMask;
+  NSTextStorageEditActions editedMask = _editedMask;
 
   /*
    * edited values reset to be used again in the next pass.
@@ -305,7 +305,7 @@ static NSNotificationCenter *nc = nil;
  *	during processEditing... editedRange.location will be NSNotFound if
  *	nothing has been edited.
  */       
-- (NSTextStorageEditedOptions) editedMask
+- (NSTextStorageEditActions) editedMask
 {
   return _editedMask;
 }

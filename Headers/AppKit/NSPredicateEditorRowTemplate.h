@@ -37,7 +37,8 @@
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
 
 /* CoreData Framework */
-enum {
+typedef NS_ENUM(NSUInteger, NSAttributeType)
+{
       NSUndefinedAttributeType     = 0,
       NSInteger16AttributeType     = 100,
       NSInteger32AttributeType     = 200,
@@ -52,7 +53,6 @@ enum {
       NSTransformableAttributeType = 1800,
       NSObjectIDAttributeType      = 2000
 };
-typedef NSUInteger NSAttributeType;
 
 APPKIT_EXPORT_CLASS
 @interface NSPredicateEditorRowTemplate : NSObject <NSCoding, NSCopying> {

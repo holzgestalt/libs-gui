@@ -173,8 +173,7 @@ APPKIT_EXPORT NSString *const NSAccessibilityFocusedWindowAttribute;
 APPKIT_EXPORT NSString *const NSAccessibilityFocusedUIElementAttribute;
 APPKIT_EXPORT NSString *const NSAccessibilityExtrasMenuBarAttribute;
 
-typedef NSInteger NSAccessibilityOrientation;
-enum
+typedef NS_ENUM(NSInteger, NSAccessibilityOrientation)
 {
   NSAccessibilityOrientationUnknown = 0,
   NSAccessibilityOrientationVertical = 1,
@@ -226,8 +225,7 @@ APPKIT_EXPORT NSString *const NSAccessibilityAscendingSortDirectionValue;
 APPKIT_EXPORT NSString *const NSAccessibilityDescendingSortDirectionValue;
 APPKIT_EXPORT NSString *const NSAccessibilityUnknownSortDirectionValue;
 
-typedef NSInteger NSAccessibilitySortDirection;
-enum
+typedef NS_ENUM(NSInteger, NSAccessibilitySortDirection)
 {
   NSAccessibilitySortDirectionUnknown = 0,
   NSAccessibilitySortDirectionAscending = 1,
@@ -265,8 +263,7 @@ APPKIT_EXPORT NSString *const NSAccessibilityTailIndentMarkerTypeValue;
 APPKIT_EXPORT NSString *const NSAccessibilityFirstLineIndentMarkerTypeValue;
 APPKIT_EXPORT NSString *const NSAccessibilityUnknownMarkerTypeValue;
 
-typedef NSInteger NSAccessibilityRulerMarkerType;
-enum
+typedef NS_ENUM(NSInteger, NSAccessibilityRulerMarkerType)
 {
   NSAccessibilityRulerMarkerTypeUnknown = 0,
   NSAccessibilityRulerMarkerTypeTabStopLeft = 1,
@@ -284,8 +281,7 @@ APPKIT_EXPORT NSString *const NSAccessibilityPointsUnitValue;
 APPKIT_EXPORT NSString *const NSAccessibilityPicasUnitValue;
 APPKIT_EXPORT NSString *const NSAccessibilityUnknownUnitValue;
 
-typedef NSInteger NSAccessibilityUnits;
-enum
+typedef NS_ENUM(NSInteger, NSAccessibilityUnits)
 {
   NSAccessibilityUnitsUnknown = 0,
   NSAccessibilityUnitsInches = 1,
@@ -442,8 +438,7 @@ APPKIT_EXPORT NSString *const NSAccessibilityUIElementsKey;
 APPKIT_EXPORT NSString *const NSAccessibilityPriorityKey;
 APPKIT_EXPORT NSString *const NSAccessibilityAnnouncementKey;
 
-typedef NSInteger NSAccessibilityPriorityLevel;
-enum
+typedef NS_ENUM(NSInteger, NSAccessibilityPriorityLevel)
 {
   NSAccessibilityPriorityLow = 10,
   NSAccessibilityPriorityMedium = 50,

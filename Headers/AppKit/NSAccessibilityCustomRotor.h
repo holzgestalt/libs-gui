@@ -47,14 +47,13 @@ extern "C" {
 @class NSString;
 @class NSAccessibilityElement;
   
-enum
+typedef NS_ENUM(NSInteger, NSAccessibilityCustomRotorSearchDirection)
   {
    NSAccessibilityCustomRotorSearchDirectionPrevious,
    NSAccessibilityCustomRotorSearchDirectionNext,
 };
-typedef NSInteger NSAccessibilityCustomRotorSearchDirection;
   
-enum
+typedef NS_ENUM(NSInteger, NSAccessibilityCustomRotorType)
   {
    NSAccessibilityCustomRotorTypeCustom = 0,
    NSAccessibilityCustomRotorTypeAny = 1,
@@ -78,7 +77,6 @@ enum
    NSAccessibilityCustomRotorTypeUnderlinedText,
    NSAccessibilityCustomRotorTypeVisitedLink,
 }; 
-typedef NSInteger NSAccessibilityCustomRotorType;
 
 // Rotor...
 APPKIT_EXPORT_CLASS

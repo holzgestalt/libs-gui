@@ -59,14 +59,13 @@ typedef struct CGContext *CGContextRef;
 /*
  * Backing Store Types
  */
-enum _NSBackingStoreType
+typedef NS_ENUM(NSUInteger, NSBackingStoreType)
 {
   NSBackingStoreRetained,
   NSBackingStoreNonretained,
   NSBackingStoreBuffered
 
 };
-typedef NSUInteger NSBackingStoreType;
 
 /** NSCompositingOperation defines how an image is drawn or composited onto another.
  * <list>
@@ -88,7 +87,7 @@ typedef NSUInteger NSBackingStoreType;
  *  PDF. Backends that can't blend draw them as NSCompositeSourceOver</item>
  * </list>
  */
-enum _NSCompositingOperation
+typedef NS_ENUM(NSUInteger, NSCompositingOperation)
 {
  
   NSCompositeClear,
@@ -160,7 +159,6 @@ enum _NSCompositingOperation
   , GSCompositeHighlight = 100
 #endif
 };
-typedef NSUInteger NSCompositingOperation;
 
 typedef int NSWindowDepth;
 

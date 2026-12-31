@@ -1829,7 +1829,7 @@ static NSColor *dtxtCol;
     }
 }
 
-- (NSUInteger) hitTestForEvent: (NSEvent*)event
+- (NSCellHitResult) hitTestForEvent: (NSEvent*)event
                        inRect: (NSRect)cellFrame
                        ofView: (NSView*)controlView
 {

@@ -41,7 +41,7 @@ extern "C" {
 @class NSArray, NSView; 
 @protocol NSTextFinderClient, NSTextFinderBarContainer;
   
-enum
+typedef NS_ENUM(NSInteger, NSTextFinderAction)
 {
  NSTextFinderActionShowFindInterface = 1,
  NSTextFinderActionNextMatch,
@@ -57,16 +57,14 @@ enum
  NSTextFinderActionShowReplaceInterface,
  NSTextFinderActionHideReplaceInterface
 };
-typedef NSInteger NSTextFinderAction;
 
-enum
+typedef NS_ENUM(NSInteger, NSTextFinderMatchingType)
 {
  NSTextFinderMatchingTypeContains = 0,
  NSTextFinderMatchingTypeStartsWith,
  NSTextFinderMatchingTypeFullWord,
  NSTextFinderMatchingTypeEndsWith
 };
-typedef NSInteger NSTextFinderMatchingType;
 
 typedef NSString* NSPasteboardTypeTextFinderOptionKey;
 

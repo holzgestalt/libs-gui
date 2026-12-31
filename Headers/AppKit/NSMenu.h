@@ -393,8 +393,7 @@
 APPKIT_EXPORT_CLASS
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
 /** The properties of menu items that -[NSMenu propertiesToUpdate] names. */
-typedef NSUInteger NSMenuProperties;
-enum
+typedef NS_OPTIONS(NSUInteger, NSMenuProperties)
 {
   NSMenuPropertyItemTitle = 1 << 0,
   NSMenuPropertyItemAttributedTitle = 1 << 1,

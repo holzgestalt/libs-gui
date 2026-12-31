@@ -46,8 +46,7 @@
 
 typedef NSString *NSTextCheckingOptionKey;
 
-typedef NSInteger NSCorrectionIndicatorType;
-enum
+typedef NS_ENUM(NSInteger, NSCorrectionIndicatorType)
 {
   NSCorrectionIndicatorTypeDefault = 0,
   NSCorrectionIndicatorTypeReversion,
@@ -169,8 +168,7 @@ APPKIT_EXPORT_CLASS
 
 @end
 
-typedef NSInteger NSCorrectionResponse;
-enum
+typedef NS_ENUM(NSInteger, NSCorrectionResponse)
 {
   NSCorrectionResponseNone,
   NSCorrectionResponseAccepted,

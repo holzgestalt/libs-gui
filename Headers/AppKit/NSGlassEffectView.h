@@ -36,8 +36,8 @@
    over their whole bounds and draw nothing themselves, so that code
    written for macOS 26 shows its content. */
 
-typedef NSInteger NSGlassEffectViewStyle;
-enum {
+typedef NS_ENUM(NSInteger, NSGlassEffectViewStyle)
+{
   NSGlassEffectViewStyleRegular = 0,
   NSGlassEffectViewStyleClear = 1
 };

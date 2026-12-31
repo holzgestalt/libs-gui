@@ -41,7 +41,8 @@ extern "C" {
  * These flags determine where font collections are visible and accessible
  * within the system hierarchy.
  */
-enum {
+typedef NS_OPTIONS(NSUInteger, NSFontCollectionVisibility)
+{
     /** Font collection is visible only within the current process */
     NSFontCollectionVisibilityProcess = (1UL << 0),
     /** Font collection is visible to the current user across all applications */
@@ -49,7 +50,6 @@ enum {
     /** Font collection is visible system-wide to all users */
     NSFontCollectionVisibilityComputer = (1UL << 2)
 };
-typedef NSUInteger NSFontCollectionVisibility;
 
 /**
  * Type for font collection matching option keys.
