@@ -434,6 +434,8 @@ CIImage.h \
 CIVector.h
 
 UNIFORMTYPEIDENTIFIERS_HEADERS = \
+module.modulemap \
+UniformTypeIdentifiers.apinotes \
 UniformTypeIdentifiers.h \
 UTCoreTypes.h \
 UTType.h

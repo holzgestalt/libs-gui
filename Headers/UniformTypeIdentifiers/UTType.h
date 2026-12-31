@@ -94,19 +94,28 @@ APPKIT_EXPORT_CLASS
 + (instancetype) importedTypeWithIdentifier: (NSString *)identifier
                            conformingToType: (UTType *)parentType;
 
+#if GS_HAS_DECLARED_PROPERTIES
+@property (readonly, copy) NSString *identifier;
+@property (readonly, copy) NSString *preferredFilenameExtension;
+@property (readonly, copy) NSString *preferredMIMEType;
+@property (readonly, copy) NSString *localizedDescription;
+/** The filename extensions and MIME types, by tag class. */
+@property (readonly, copy) GS_GENERIC_CLASS(NSDictionary, NSString *,
+  GS_GENERIC_CLASS(NSArray, NSString *) *) *tags;
+@property (readonly, copy) GS_GENERIC_CLASS(NSSet, UTType *) *supertypes;
+#else
 - (NSString *) identifier;
 - (NSString *) preferredFilenameExtension;
 - (NSString *) preferredMIMEType;
 - (NSString *) localizedDescription;
-
-/** The filename extensions and MIME types, by tag class. */
 - (NSDictionary *) tags;
+- (NSSet *) supertypes;
+#endif
 
 /** Returns YES for the type itself too. */
 - (BOOL) conformsToType: (UTType *)type;
 - (BOOL) isSubtypeOfType: (UTType *)type;
 - (BOOL) isSupertypeOfType: (UTType *)type;
-- (NSSet *) supertypes;
 
 #if GS_HAS_DECLARED_PROPERTIES
 @property (readonly, getter=isDynamic) BOOL dynamic;

@@ -1,0 +1,90 @@
+# Apple's Swift names and nullability for UTType, after Apple's Swift
+# interface of UniformTypeIdentifiers. The UTType constants, which are
+# macros here, are in Swift/UniformTypeIdentifiers.
+---
+Name: UniformTypeIdentifiers
+Classes:
+- Name: UTType
+  Methods:
+  - Selector: 'typeWithIdentifier:'
+    MethodKind: Class
+    SwiftName: 'init(_:)'
+    NullabilityOfRet: O
+    Nullability: [N]
+  - Selector: 'typeWithFilenameExtension:'
+    MethodKind: Class
+    SwiftName: 'init(filenameExtension:)'
+    NullabilityOfRet: O
+    Nullability: [N]
+  - Selector: 'typeWithFilenameExtension:conformingToType:'
+    MethodKind: Class
+    SwiftName: 'init(filenameExtension:conformingTo:)'
+    NullabilityOfRet: O
+    Nullability: [N, N]
+  - Selector: 'typeWithMIMEType:'
+    MethodKind: Class
+    SwiftName: 'init(mimeType:)'
+    NullabilityOfRet: O
+    Nullability: [N]
+  - Selector: 'typeWithMIMEType:conformingToType:'
+    MethodKind: Class
+    SwiftName: 'init(mimeType:conformingTo:)'
+    NullabilityOfRet: O
+    Nullability: [N, N]
+  - Selector: 'typeWithTag:tagClass:conformingToType:'
+    MethodKind: Class
+    SwiftName: 'init(tag:tagClass:conformingTo:)'
+    NullabilityOfRet: O
+    Nullability: [N, N, O]
+  - Selector: 'typesWithTag:tagClass:conformingToType:'
+    MethodKind: Class
+    SwiftName: 'types(tag:tagClass:conformingTo:)'
+    ResultType: 'NSArray<UTType *> * _Nonnull'
+    Nullability: [N, N, O]
+  - Selector: 'exportedTypeWithIdentifier:'
+    MethodKind: Class
+    SwiftName: 'init(exportedAs:)'
+    NullabilityOfRet: N
+    Nullability: [N]
+  - Selector: 'exportedTypeWithIdentifier:conformingToType:'
+    MethodKind: Class
+    SwiftName: 'init(exportedAs:conformingTo:)'
+    NullabilityOfRet: N
+    Nullability: [N, O]
+  - Selector: 'importedTypeWithIdentifier:'
+    MethodKind: Class
+    SwiftName: 'init(importedAs:)'
+    NullabilityOfRet: N
+    Nullability: [N]
+  - Selector: 'importedTypeWithIdentifier:conformingToType:'
+    MethodKind: Class
+    SwiftName: 'init(importedAs:conformingTo:)'
+    NullabilityOfRet: N
+    Nullability: [N, O]
+  - Selector: 'conformsToType:'
+    MethodKind: Instance
+    SwiftName: 'conforms(to:)'
+    Nullability: [N]
+  - Selector: 'isSubtypeOfType:'
+    MethodKind: Instance
+    SwiftName: 'isSubtype(of:)'
+    Nullability: [N]
+  - Selector: 'isSupertypeOfType:'
+    MethodKind: Instance
+    SwiftName: 'isSupertype(of:)'
+    Nullability: [N]
+  Properties:
+  - Name: identifier
+    Nullability: N
+  - Name: preferredFilenameExtension
+    Nullability: O
+  - Name: preferredMIMEType
+    Nullability: O
+  - Name: localizedDescription
+    Nullability: O
+  - Name: tags
+    Nullability: N
+  - Name: supertypes
+    Nullability: N
+  - Name: publicType
+    SwiftName: isPublic

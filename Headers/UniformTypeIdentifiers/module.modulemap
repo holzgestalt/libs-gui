@@ -1,0 +1,6 @@
+module UniformTypeIdentifiers [system] {
+  requires objc
+  header "UniformTypeIdentifiers.h"
+  export *
+  link "gnustep-gui"
+}

@@ -27,6 +27,7 @@
 #ifndef _GNUstep_H_UNIFORMTYPEIDENTIFIERS
 #define _GNUstep_H_UNIFORMTYPEIDENTIFIERS
 
+#import <Foundation/Foundation.h>
 #import <UniformTypeIdentifiers/UTType.h>
 #import <UniformTypeIdentifiers/UTCoreTypes.h>
 
