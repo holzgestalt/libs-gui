@@ -502,9 +502,26 @@ inSuperlayer(CALayer *layer, NSRect r)
                       NSMinY(frame) - NSMinY(bounds));
 }
 
-/* What a layer and its sublayers can cover, in its own coordinates. */
+static NSRect layerExtent(CALayer *layer);
+
+/* Whether a layer casts a shadow.  A layer that masks to its bounds
+   clips its shadow away, as in Core Animation. */
+static BOOL
+castsShadow(CALayer *shown)
+{
+  return [shown shadowOpacity] > 0 && ![shown masksToBounds];
+}
+
+/* How far a shadow's blur reaches beyond what casts it. */
+static CGFloat
+shadowSpread(CALayer *shown)
+{
+  return ceil(1.5 * MAX(0, [shown shadowRadius])) + 1;
+}
+
+/* What a layer and its sublayers draw, in its own coordinates. */
 static NSRect
-layerExtent(CALayer *layer)
+contentExtent(CALayer *layer)
 {
   CALayer *shown = [layer presentationLayer];
   NSRect extent = [shown bounds];
@@ -522,6 +539,25 @@ layerExtent(CALayer *layer)
                 inSuperlayer(sublayer, layerExtent(sublayer)));
             }
         }
+    }
+  return extent;
+}
+
+/* What a layer and its sublayers can cover, in its own coordinates: what
+   they draw and the shadow of it. */
+static NSRect
+layerExtent(CALayer *layer)
+{
+  CALayer *shown = [layer presentationLayer];
+  NSRect extent = contentExtent(layer);
+
+  if (castsShadow(shown))
+    {
+      CGFloat spread = shadowSpread(shown);
+      NSSize offset = [shown shadowOffset];
+
+      extent = NSUnionRect(extent, NSOffsetRect(NSInsetRect(extent,
+        -spread, -spread), offset.width, offset.height));
     }
   return extent;
 }
@@ -705,6 +741,218 @@ drawLayerContent(CALayer *layer)
                              shown: (CALayer *)shown;
 @end
 
+/* Draws a layer, its sublayers and its border, in the current context,
+   whose user space is the layer's own. */
+static void
+drawLayer(CALayer *sublayer, CALayer *shown, NSRect localDirty,
+          NSRect localVisible, CGFloat fraction, BOOL cache)
+{
+  NSRect bounds = [shown bounds];
+
+  if ([shown masksToBounds])
+    {
+      [boundsPath(shown, bounds, 0) addClip];
+      localDirty = NSIntersectionRect(localDirty, bounds);
+      localVisible = NSIntersectionRect(localVisible, bounds);
+    }
+  GSDrawLayerBackground(shown, bounds, fraction);
+  [sublayer _gsCompositeContentInRect: localDirty
+                              visible: localVisible
+                             fraction: fraction
+                                cache: cache
+                                shown: shown];
+  GSCompositeSublayers(sublayer, localDirty, localVisible, fraction, cache);
+  GSDrawLayerBorder(shown, bounds, fraction);
+}
+
+/* A box blur of a row or column of n values, step apart, with a box
+   radius wide, into out. */
+static void
+boxBlur(const float *in, float *out, int n, int step, int radius)
+{
+  double sum = 0;
+  int i, width = 2 * radius + 1;
+
+  for (i = -radius; i <= radius; i++)
+    {
+      sum += (i >= 0 && i < n) ? in[i * step] : 0;
+    }
+  for (i = 0; i < n; i++)
+    {
+      int add = i + radius + 1, drop = i - radius;
+
+      out[i * step] = sum / width;
+      sum += (add < n ? in[add * step] : 0) - (drop >= 0 ? in[drop * step] : 0);
+    }
+}
+
+/* Blurs a coverage map of w by h, three box blurs being close to a
+   Gaussian one of sigma. */
+static void
+blurCoverage(float *a, int w, int h, double sigma)
+{
+  float *tmp = malloc(sizeof(float) * w * h);
+  int pass, x, y;
+  /* The widths of three boxes that blur as a Gaussian of sigma does. */
+  double ideal = sqrt(12 * sigma * sigma / 3 + 1);
+  int lower = (int)floor(ideal);
+  int radii[3];
+
+  if (lower % 2 == 0)
+    {
+      lower--;
+    }
+  for (pass = 0; pass < 3; pass++)
+    {
+      int upper = lower + 2;
+      int m = (int)lround((12 * sigma * sigma - 3 * lower * lower
+                           - 12 * lower - 9) / (-4 * lower - 4));
+
+      radii[pass] = ((pass < m ? lower : upper) - 1) / 2;
+    }
+  for (pass = 0; pass < 3; pass++)
+    {
+      if (radii[pass] <= 0)
+        {
+          continue;
+        }
+      for (y = 0; y < h; y++)
+        {
+          boxBlur(a + y * w, tmp + y * w, w, 1, radii[pass]);
+        }
+      for (x = 0; x < w; x++)
+        {
+          boxBlur(tmp + x, a + x, h, w, radii[pass]);
+        }
+    }
+  free(tmp);
+}
+
+/* Draws the shadow a layer casts, in the current context, whose user space
+   is its superlayer's: what the layer and its sublayers draw, blurred, in
+   the shadow's color, moved by its offset.  It is drawn at device pixels,
+   so a layer that is turned casts none. */
+static void
+drawShadow(CALayer *sublayer, CALayer *shown, NSAffineTransform *transform,
+           CGFloat fraction, BOOL cache)
+{
+  NSGraphicsContext *ctxt = [NSGraphicsContext currentContext];
+  GSDeviceCache *silhouette = AUTORELEASE([GSDeviceCache new]);
+  NSColor *color = colorFromCGColor([shown shadowColor]);
+  CGFloat spread = shadowSpread(shown);
+  NSSize offset = [shown shadowOffset];
+  NSRect area = NSInsetRect(contentExtent(sublayer), -spread, -spread);
+  NSAffineTransformStruct m;
+  NSBitmapImageRep *rep;
+  unsigned char *data;
+  NSInteger w, h, bpr, spp, x, y;
+  BOOL premultiplied;
+  CGFloat r, g, b, alpha;
+  float *coverage;
+
+  color = [(color ? color : [NSColor blackColor])
+            colorUsingColorSpaceName: NSDeviceRGBColorSpace];
+  [color getRed: &r green: &g blue: &b alpha: &alpha];
+  alpha *= [shown shadowOpacity];
+  if (alpha <= 0)
+    {
+      return;
+    }
+  [NSGraphicsContext saveGraphicsState];
+  @try
+    {
+      [transform concat];
+      if ([silhouette coverArea: area inContext: ctxt] != GSCacheEmpty)
+        {
+          return;
+        }
+      /* What casts the shadow, opaque as it is. */
+      {
+        NSGraphicsContext *previous;
+
+        previous = [silhouette beginDrawingInRect: [silhouette rect]
+                                        focusView: nil
+                                        inContext: ctxt];
+        @try
+          {
+            drawLayer(sublayer, shown, [silhouette rect], [silhouette rect],
+                      1.0, cache);
+          }
+        @finally
+          {
+            [silhouette endDrawing: previous];
+          }
+      }
+      rep = silhouette->_rep;
+      [silhouette->_context flushGraphics];
+      data = [rep bitmapData];
+      w = [rep pixelsWide];
+      h = [rep pixelsHigh];
+      bpr = [rep bytesPerRow];
+      spp = [rep samplesPerPixel];
+      premultiplied = !([rep bitmapFormat] & NSAlphaNonpremultipliedBitmapFormat);
+      coverage = malloc(sizeof(float) * w * h);
+      for (y = 0; y < h; y++)
+        {
+          for (x = 0; x < w; x++)
+            {
+              coverage[y * w + x] = data[y * bpr + x * spp + 3] / 255.0;
+            }
+        }
+      /* Core Animation's shadow radius blurs about as a Gaussian of half
+         of it. */
+      m = [[ctxt GSCurrentCTM] transformStruct];
+      blurCoverage(coverage, (int)w, (int)h,
+                   MAX(0, [shown shadowRadius]) / 2
+                   * sqrt(fabs(m.m11 * m.m22 - m.m12 * m.m21)));
+      for (y = 0; y < h; y++)
+        {
+          for (x = 0; x < w; x++)
+            {
+              unsigned char *p = data + y * bpr + x * spp;
+              CGFloat a = MIN(1, coverage[y * w + x]) * alpha;
+              CGFloat k = premultiplied ? a : 1;
+
+              p[0] = (unsigned char)lround(r * k * 255);
+              p[1] = (unsigned char)lround(g * k * 255);
+              p[2] = (unsigned char)lround(b * k * 255);
+              p[3] = (unsigned char)lround(a * 255);
+            }
+        }
+      free(coverage);
+    }
+  @finally
+    {
+      [NSGraphicsContext restoreGraphicsState];
+    }
+
+  /* The shadow, where the offset moves it in the superlayer. */
+  [NSGraphicsContext saveGraphicsState];
+  @try
+    {
+      NSAffineTransform *moved = [NSAffineTransform transform];
+
+      NSRect device;
+
+      [moved translateXBy: offset.width yBy: offset.height];
+      [moved concat];
+      [transform concat];
+      device = [silhouette deviceRectInContext: ctxt];
+      /* From the bitmap's bytes, which now hold the shadow. */
+      [ctxt GSSetCTM: [NSAffineTransform transform]];
+      [rep drawInRect: device
+             fromRect: NSZeroRect
+            operation: NSCompositeSourceOver
+             fraction: MIN(1, fraction)
+       respectFlipped: NO
+                hints: nil];
+    }
+  @finally
+    {
+      [NSGraphicsContext restoreGraphicsState];
+    }
+}
+
 void
 GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
                      CGFloat opacity, BOOL cache)
@@ -763,22 +1011,13 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
       [NSGraphicsContext saveGraphicsState];
       @try
         {
-          [transform concat];
-          if ([shown masksToBounds])
+          if (castsShadow(shown))
             {
-              [boundsPath(shown, bounds, 0) addClip];
-              localDirty = NSIntersectionRect(localDirty, bounds);
-              localVisible = NSIntersectionRect(localVisible, bounds);
+              drawShadow(sublayer, shown, transform, fraction, cache);
             }
-          GSDrawLayerBackground(shown, bounds, fraction);
-          [sublayer _gsCompositeContentInRect: localDirty
-                                      visible: localVisible
-                                     fraction: fraction
-                                        cache: cache
-                                        shown: shown];
-          GSCompositeSublayers(sublayer, localDirty, localVisible,
-                               fraction, cache);
-          GSDrawLayerBorder(shown, bounds, fraction);
+          [transform concat];
+          drawLayer(sublayer, shown, localDirty, localVisible, fraction,
+                    cache);
         }
       @finally
         {
@@ -806,6 +1045,12 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
       _opacity = 1.0;
       _shadowOffset = NSMakeSize(0.0, -3.0);
       _shadowRadius = 3.0;
+      {
+        NSColor *black = [NSColor blackColor];
+        CGColorRef cg = [black CGColor];
+
+        setColor(&_shadowColor, cg != NULL ? cg : (CGColorRef)black);
+      }
       _contentsScale = 1.0;
     }
   return self;
@@ -1108,7 +1353,10 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
 
 - (void) setShadowColor: (CGColorRef)color
 {
-  setColor(&_shadowColor, color);
+  if (color != _shadowColor && ![(id)color isEqual: (id)_shadowColor])
+    {
+      MOVE(setColor(&_shadowColor, color));
+    }
 }
 
 - (float) shadowOpacity
@@ -1116,9 +1364,14 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
   return _shadowOpacity;
 }
 
+/* A shadow covers more than the layer: these redraw what it covered and
+   what it covers now. */
 - (void) setShadowOpacity: (float)opacity
 {
-  _shadowOpacity = opacity;
+  if (opacity != _shadowOpacity)
+    {
+      MOVE(_shadowOpacity = opacity);
+    }
 }
 
 - (CGSize) shadowOffset
@@ -1128,7 +1381,10 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
 
 - (void) setShadowOffset: (CGSize)offset
 {
-  _shadowOffset = offset;
+  if (!NSEqualSizes(offset, _shadowOffset))
+    {
+      MOVE(_shadowOffset = offset);
+    }
 }
 
 - (CGFloat) shadowRadius
@@ -1138,7 +1394,10 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
 
 - (void) setShadowRadius: (CGFloat)radius
 {
-  _shadowRadius = radius;
+  if (radius != _shadowRadius)
+    {
+      MOVE(_shadowRadius = radius);
+    }
 }
 
 - (id) contents
