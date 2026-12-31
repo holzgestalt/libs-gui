@@ -2198,6 +2198,55 @@ static void computeNewSelection
   return YES;
 }
 
+/* While the content binding is not observed, the cached row count can be
+   behind the controller's. Selecting rows checks against it, so take the
+   current count first; the rows are rebuilt once the table shows. */
+- (void) _updateSuspendedRowCount
+{
+  GSKeyValueBinding *content = [GSKeyValueBinding getBinding: NSContentBinding
+                                                  forObject: self];
+
+  if (content != nil && ![content isObserving])
+    {
+      _numberOfRows = [self _numRows];
+    }
+}
+
+/* Resume all the column observations before rebuilding the rows. */
+- (void) _updateTableBindingObservation
+{
+  GSKeyValueBinding *content = [GSKeyValueBinding getBinding: NSContentBinding
+                                                  forObject: self];
+  BOOL reload = [content updateObservationForBinding: NSContentBinding];
+  NSTableColumn *column;
+
+  for (column in _tableColumns)
+    {
+      GSKeyValueBinding *value = [GSKeyValueBinding getBinding: NSValueBinding
+                                                     forObject: column];
+      if ([value updateObservationForBinding: NSValueBinding])
+        {
+          reload = YES;
+        }
+    }
+  if (reload)
+    {
+      [self reloadData];
+    }
+}
+
+- (void) viewDidHide
+{
+  [super viewDidHide];
+  [self _updateTableBindingObservation];
+}
+
+- (void) viewDidUnhide
+{
+  [super viewDidUnhide];
+  [self _updateTableBindingObservation];
+}
+
 - (void) viewWillMoveToWindow:(NSWindow *) newWindow
 {
   if ([self window] != newWindow)
@@ -2223,6 +2272,7 @@ static void computeNewSelection
 - (void) viewDidMoveToWindow
 {
   [super viewDidMoveToWindow];
+  [self _updateTableBindingObservation];
 
   // Add observer for the new window if view-based
   if ([self window] != nil && _viewBased)
@@ -2924,6 +2974,7 @@ static void computeNewSelection
 - (void) selectRow: (NSInteger)rowIndex
 byExtendingSelection: (BOOL)flag
 {
+  [self _updateSuspendedRowCount];
   if (rowIndex < 0 || rowIndex >= _numberOfRows)
     {
       NSDebugLLog(@"NSTableView", @"Row index %d out of table in selectRow", (int)rowIndex);
@@ -3090,6 +3141,7 @@ byExtendingSelection: (BOOL)flag
   BOOL changed = NO;
   NSUInteger row;
 
+  [self _updateSuspendedRowCount];
   if (_selectingColumns)
     {
       _selectingColumns = NO;
@@ -3326,6 +3378,8 @@ byExtendingSelection: (BOOL)flag
 {
   if (_allowsMultipleSelection == NO)
     return;
+
+  [self _updateSuspendedRowCount];
 
   /* Ask the delegate if we can select all columns or rows */
   if (_selectingColumns == YES)
@@ -7244,8 +7298,7 @@ For a more detailed explanation, -setSortDescriptors:. */
 				   forObject: tb];
   if (theBinding != nil)
     {
-      result = [(NSArray *)[theBinding destinationValue]
-		    objectAtIndex: index];
+      result = [theBinding destinationValueForRow: index];
     }
   else if ([_dataSource respondsToSelector:
 		       @selector(tableView:objectValueForTableColumn:row:)])

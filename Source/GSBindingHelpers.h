@@ -42,6 +42,7 @@
   NSDictionary *info;
   id src;
   BOOL inReverseSet;
+  BOOL observing;
 }
 
 + (void) exposeBinding: (NSString *)binding forClass: (Class)clazz;
@@ -63,8 +64,11 @@
 - (void) reverseSetValue: (id)value;
 - (void) reverseSetValueFor: (NSString *)binding;
 - (id) destinationValue;
+- (id) destinationValueForRow: (NSInteger)row;
 - (id) sourceValueFor: (NSString *)binding;
 - (id) observedObject;
+- (BOOL) updateObservationForBinding: (NSString *)binding;
+- (BOOL) isObserving;
 
 /* Transforms the value with a value transformer, if specified and available,
  * and takes care of any placeholders

@@ -225,6 +225,8 @@
   // On the contrary, aTableView is supposed to RETAIN us.
   _tableView = aTableView;
   [self _bindTableViewContent];
+  [[GSKeyValueBinding getBinding: NSValueBinding forObject: self]
+    updateObservationForBinding: NSValueBinding];
 }
 
 - (void) bind: (NSString *)binding
@@ -741,8 +743,7 @@ to YES. */
       id result = nil;
       BOOL flag = NO;
       
-      result = [(NSArray *)[theBinding destinationValue]
-		   objectAtIndex: index];
+      result = [theBinding destinationValueForRow: index];
       flag = [result boolValue];
       [cell setEnabled: flag];
     }
@@ -756,8 +757,7 @@ to YES. */
 				   forObject: self];
   if (theBinding != nil)
     {
-      font = [(NSArray *)[theBinding destinationValue]
-		 objectAtIndex: index];
+      font = [theBinding destinationValueForRow: index];
     }
   else
     {
@@ -768,8 +768,7 @@ to YES. */
 				       forObject: self];
       if (theBinding != nil)
 	{
-	  fontName = [(NSArray *)[theBinding destinationValue]
-			 objectAtIndex: index];
+	  fontName = [theBinding destinationValueForRow: index];
 	}
 
       if (fontName != nil)
@@ -778,8 +777,7 @@ to YES. */
 					   forObject: self];
 	  if (theBinding != nil)
 	    {
-	      id num = [(NSArray *)[theBinding destinationValue]
-			   objectAtIndex: index];
+	      id num = [theBinding destinationValueForRow: index];
 	      fontSize = [num doubleValue];
 	    }
 

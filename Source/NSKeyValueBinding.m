@@ -43,7 +43,11 @@
 #import <Foundation/NSValueTransformer.h>
 #import <Foundation/NSLock.h>
 
+#import "AppKit/NSArrayController.h"
 #import "AppKit/NSKeyValueBinding.h"
+#import "AppKit/NSOutlineView.h"
+#import "AppKit/NSTableColumn.h"
+#import "AppKit/NSTableView.h"
 #import "GSBindingHelpers.h"
 #import "GSFastEnumeration.h"
 
@@ -286,8 +290,6 @@ void GSBindingInvokeAction(NSString *targetKey, NSString *argumentKey,
       forObject: (id)anObject
 {
   NSMutableDictionary *bindings;
-  id observedObject;
-  NSString *keyPath;
   GSKeyValueBinding *theBinding;
 
   if (!objectTable)
@@ -300,9 +302,12 @@ void GSBindingInvokeAction(NSString *targetKey, NSString *argumentKey,
       theBinding = (GSKeyValueBinding*)[bindings objectForKey: binding];
       if (theBinding != nil)
         {
-          observedObject = [theBinding->info objectForKey: NSObservedObjectKey];
-          keyPath = [theBinding->info objectForKey: NSObservedKeyPathKey];
-          [observedObject removeObserver: theBinding forKeyPath: keyPath];
+          if (theBinding->observing)
+            {
+              [[theBinding observedObject] removeObserver: theBinding
+                forKeyPath: [theBinding->info objectForKey: NSObservedKeyPathKey]];
+              theBinding->observing = NO;
+            }
           [bindings setValue: nil forKey: binding];
         }
     }
@@ -360,10 +365,7 @@ void GSBindingInvokeAction(NSString *targetKey, NSString *argumentKey,
         nil];
     }
     
-  [dest addObserver: self
-        forKeyPath: keyPath
-        options: NSKeyValueObservingOptionNew
-        context: binding];
+  [self updateObservationForBinding: binding];
 
   [bindingLock lock];
   bindings = (NSMutableDictionary *)NSMapGet(objectTable, (void *)source);
@@ -376,7 +378,10 @@ void GSBindingInvokeAction(NSString *targetKey, NSString *argumentKey,
   [bindings setObject: self forKey: name];
   [bindingLock unlock];
 
-  [self setValueFor: binding];
+  if (observing)
+    {
+      [self setValueFor: binding];
+    }
 
   return self;
 }
@@ -393,6 +398,70 @@ void GSBindingInvokeAction(NSString *targetKey, NSString *argumentKey,
   return [info objectForKey: NSObservedObjectKey];
 }
 
+/* An array controller's arrangedObjects.<key> observes every object in the
+   array. A table outside a window has no rows to display, even if its
+   visibleRect is unbounded. Keep the binding itself for queries and edits.
+   The selection stays observed, as it is one key: a hidden table and its
+   controller keep the same selection both ways, as in AppKit. */
+- (BOOL) _shouldObserveBinding: (NSString *)binding
+{
+  NSTableView *table;
+  NSString *path = [info objectForKey: NSObservedKeyPathKey];
+
+  if (![[self observedObject] isKindOfClass: [NSArrayController class]])
+    {
+      return YES;
+    }
+  if ([src isKindOfClass: [NSTableColumn class]]
+      && [binding isEqual: NSValueBinding]
+      && [path hasPrefix: @"arrangedObjects."])
+    {
+      table = [src tableView];
+    }
+  else if ([src isKindOfClass: [NSTableView class]]
+           && [binding isEqual: NSContentBinding]
+           && [path isEqual: @"arrangedObjects"])
+    {
+      table = src;
+    }
+  else
+    {
+      return YES;
+    }
+  return [table isKindOfClass: [NSOutlineView class]]
+    || ([table window] != nil && ![table isHiddenOrHasHiddenAncestor]);
+}
+
+/* Return YES only on activation. The table can then refresh all the
+   newly active bindings together, after registering its columns. */
+- (BOOL) updateObservationForBinding: (NSString *)binding
+{
+  BOOL active = [self _shouldObserveBinding: binding];
+  id dest = [self observedObject];
+  NSString *path = [info objectForKey: NSObservedKeyPathKey];
+
+  if (active == observing)
+    {
+      return NO;
+    }
+  if (active)
+    {
+      [dest addObserver: self forKeyPath: path
+                 options: NSKeyValueObservingOptionNew context: binding];
+    }
+  else
+    {
+      [dest removeObserver: self forKeyPath: path];
+    }
+  observing = active;
+  return active;
+}
+
+- (BOOL) isObserving
+{
+  return observing;
+}
+
 - (id) destinationValue
 {
   id newValue;
@@ -405,6 +474,41 @@ void GSBindingInvokeAction(NSString *targetKey, NSString *argumentKey,
   options = [info objectForKey: NSOptionsKey];
   newValue = [dest valueForKeyPath: keyPath];
   return [self transformValue: newValue withOptions: options];
+}
+
+/* A column binding maps the property over the whole array. For a single
+   cell, read the same property on just the requested object. Transform a
+   one-element array so an array-valued property is still one cell value. */
+- (id) destinationValueForRow: (NSInteger)row
+{
+  id controller = [self observedObject];
+  NSString *path = [info objectForKey: NSObservedKeyPathKey];
+  NSString *prefix = @"arrangedObjects.";
+  id value;
+  NSDictionary *options;
+
+  if (![controller isKindOfClass: [NSArrayController class]]
+      || ![path hasPrefix: prefix]
+      || [path rangeOfString: @"@"].location != NSNotFound)
+    {
+      return [[self destinationValue] objectAtIndex: row];
+    }
+
+  value = [[[controller arrangedObjects] objectAtIndex: row]
+    valueForKeyPath: [path substringFromIndex: [prefix length]]];
+  if (value == nil)
+    {
+      value = [NSNull null];
+    }
+  options = [info objectForKey: NSOptionsKey];
+  if ([options objectForKey: NSValueTransformerBindingOption] != nil
+      || [options objectForKey: NSValueTransformerNameBindingOption] != nil)
+    {
+      NSArray *values = [self transformValue: [NSArray arrayWithObject: value]
+                                 withOptions: options];
+      return [values objectAtIndex: 0];
+    }
+  return value;
 }
 
 - (id) sourceValueFor: (NSString *)binding
