@@ -203,6 +203,9 @@ typedef struct _tableViewFlags
 - (CGFloat*) _columnOrigins;
 - (void) _initViewBasedSupport;
 - (NSView*)  _renderedViewForPath: (NSIndexPath*)path;
+- (void) _setObjectValueOfCellView: (NSView *)view
+                       tableColumn: (NSTableColumn *)tb
+                               row: (NSInteger)row;
 - (void) _setRenderedView: (NSView*)view forPath: (NSIndexPath*)path;
 - (void) _layoutViewBasedRows;
 - (void) _removeRowViewsOutsideRect: (NSRect)rect;
@@ -8022,6 +8025,7 @@ GSRowIndexAfterMove(NSInteger row, NSInteger oldIndex, NSInteger newIndex)
 	}
 
       [self _setRenderedView: view forPath: path];
+      [self _setObjectValueOfCellView: view tableColumn: tb row: row];
     }
 
   if (view != nil)
@@ -8034,6 +8038,46 @@ GSRowIndexAfterMove(NSInteger row, NSInteger oldIndex, NSInteger newIndex)
     }
 
   return view;
+}
+
+/* As in AppKit, a new cell view shows its row's value: the column's bound
+   value or the data source's, else the row's object of the bound content.
+   Any view that takes an object value gets it, a text field as well as an
+   NSTableCellView. */
+- (void) _setObjectValueOfCellView: (NSView *)view
+                       tableColumn: (NSTableColumn *)tb
+                               row: (NSInteger)row
+{
+  GSKeyValueBinding *content;
+  id value;
+
+  if (view == nil || ![view respondsToSelector: @selector(setObjectValue:)])
+    {
+      return;
+    }
+  if ([GSKeyValueBinding getBinding: NSValueBinding forObject: tb] != nil
+      || [_dataSource respondsToSelector:
+                        @selector(tableView:objectValueForTableColumn:row:)])
+    {
+      value = [self _objectValueForTableColumn: tb row: row];
+    }
+  else if ((content = [GSKeyValueBinding getBinding: NSContentBinding
+                                          forObject: self]) != nil)
+    {
+      NSArray *objects = [content destinationValue];
+
+      if (![objects isKindOfClass: [NSArray class]]
+          || row >= (NSInteger)[objects count])
+        {
+          return;
+        }
+      value = [objects objectAtIndex: row];
+    }
+  else
+    {
+      return;
+    }
+  [(id)view setObjectValue: value];
 }
 
 - (void) registerNib: (NSNib *)nib
