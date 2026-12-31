@@ -1,0 +1,3 @@
+# The paths and colors of the layers are Opal's, and drawing needs a theme
+# provider in the application.
+ADDITIONAL_TOOL_LIBS += -lopal $(shell pkg-config --libs gnustep-theme-Classic)

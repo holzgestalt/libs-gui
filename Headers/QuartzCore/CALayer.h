@@ -113,10 +113,19 @@ typedef struct CGContext *CGContextRef;
   id _compositingFilter;
   id _backingStore;
   NSMutableArray *_animations;
+  CALayer *_modelLayer;
 }
 
 /** Returns a new autoreleased layer. */
 + (instancetype) layer;
+
+/** Makes a copy of layer's values, for a presentation layer.  A subclass
+ * with values of its own copies them too. */
+- (id) initWithLayer: (id)layer;
+
+/** Whether a change of the value for key needs the layer to be drawn
+ * again: an animation of it draws the layer in each frame. */
++ (BOOL) needsDisplayForKey: (NSString *)key;
 
 /* Geometry.  The frame is worked out from the bounds, position and
  * anchor point, as in Core Animation.

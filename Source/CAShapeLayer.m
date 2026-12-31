@@ -132,6 +132,42 @@ setObject(const void **ivar, const void *value)
   return self;
 }
 
+- (id) initWithLayer: (id)layer
+{
+  if ((self = [super initWithLayer: layer]) != nil
+      && [layer isKindOfClass: [CAShapeLayer class]])
+    {
+      CAShapeLayer *other = layer;
+
+      setObject((const void **)&_path, other->_path);
+      setObject((const void **)&_fillColor, other->_fillColor);
+      setObject((const void **)&_strokeColor, other->_strokeColor);
+      ASSIGNCOPY(_fillRule, other->_fillRule);
+      _strokeStart = other->_strokeStart;
+      _strokeEnd = other->_strokeEnd;
+      _lineWidth = other->_lineWidth;
+      _miterLimit = other->_miterLimit;
+      ASSIGNCOPY(_lineCap, other->_lineCap);
+      ASSIGNCOPY(_lineJoin, other->_lineJoin);
+      _lineDashPhase = other->_lineDashPhase;
+      ASSIGNCOPY(_lineDashPattern, other->_lineDashPattern);
+    }
+  return self;
+}
+
++ (BOOL) needsDisplayForKey: (NSString *)key
+{
+  static NSSet *keys = nil;
+
+  if (keys == nil)
+    {
+      keys = [[NSSet alloc] initWithObjects: @"path", @"fillColor",
+        @"strokeColor", @"strokeStart", @"strokeEnd", @"lineWidth",
+        @"miterLimit", @"lineDashPhase", nil];
+    }
+  return [keys containsObject: key] || [super needsDisplayForKey: key];
+}
+
 - (void) dealloc
 {
   RELEASE((id)_path);

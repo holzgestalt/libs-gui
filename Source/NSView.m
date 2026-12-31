@@ -268,7 +268,9 @@ static void
 drawViewAndLayers(NSView *view, NSRect rect)
 {
   CALayer *layer = [view wantsLayer] ? [view layer] : nil;
-  BOOL appearance = layer != nil && GSLayerDrawsAppearance(layer);
+  /* The layer as its animations show it now. */
+  CALayer *shown = [layer presentationLayer];
+  BOOL appearance = layer != nil && GSLayerDrawsAppearance(shown);
   BOOL cache;
 
   if (layer == nil || (!appearance && [[layer sublayers] count] == 0))
@@ -283,13 +285,13 @@ drawViewAndLayers(NSView *view, NSRect rect)
     }
   if (appearance)
     {
-      GSDrawLayerBackground(layer, [view bounds], 1.0);
+      GSDrawLayerBackground(shown, [view bounds], 1.0);
     }
   cache = drawCachedContent(view, rect);
   GSDrawSublayersOfView(view, rect, cache);
   if (appearance)
     {
-      GSDrawLayerBorder(layer, [view bounds], 1.0);
+      GSDrawLayerBorder(shown, [view bounds], 1.0);
     }
 }
 

@@ -40,6 +40,7 @@
 #import "QuartzCore/CAAnimation.h"
 #include <math.h>
 #include <string.h>
+#include <time.h>
 #include <objc/runtime.h>
 
 unsigned GSLayerDrawingDepth = 0;
@@ -387,13 +388,15 @@ GSDrawLayerBorder(CALayer *layer, NSRect bounds, CGFloat opacity)
   [NSGraphicsContext restoreGraphicsState];
 }
 
-/* The layer tree, and the area of a view a layer covers. */
+/* The layer tree, and the area of a view a layer covers.  That is where
+   the layer is shown: where its animations have it now. */
 
 static NSRect
 inSuperlayer(CALayer *layer, NSRect r)
 {
-  NSRect frame = [layer frame];
-  NSRect bounds = [layer bounds];
+  CALayer *shown = [layer presentationLayer];
+  NSRect frame = [shown frame];
+  NSRect bounds = [shown bounds];
 
   return NSOffsetRect(r, NSMinX(frame) - NSMinX(bounds),
                       NSMinY(frame) - NSMinY(bounds));
@@ -403,16 +406,17 @@ inSuperlayer(CALayer *layer, NSRect r)
 static NSRect
 layerExtent(CALayer *layer)
 {
-  NSRect extent = [layer bounds];
+  CALayer *shown = [layer presentationLayer];
+  NSRect extent = [shown bounds];
 
-  if (![layer masksToBounds])
+  if (![shown masksToBounds])
     {
       NSEnumerator *e = [[layer sublayers] objectEnumerator];
       CALayer *sublayer;
 
       while ((sublayer = [e nextObject]) != nil)
         {
-          if (![sublayer isHidden])
+          if (![[sublayer presentationLayer] isHidden])
             {
               extent = NSUnionRect(extent,
                 inSuperlayer(sublayer, layerExtent(sublayer)));
@@ -432,19 +436,26 @@ layerArea(CALayer *layer, NSRect *area)
   NSRect r = NSZeroRect;
   id view;
 
+  /* A presentation layer is not in a tree. */
+  if ([layer modelLayer] != layer)
+    {
+      return nil;
+    }
   if ([layer superlayer] != nil)
     {
       r = inSuperlayer(layer, layerExtent(layer));
       for (root = [layer superlayer]; [root superlayer] != nil;
            root = [root superlayer])
         {
-          if ([root isHidden])
+          CALayer *shown = [root presentationLayer];
+
+          if ([shown isHidden])
             {
               return nil;
             }
-          if ([root masksToBounds])
+          if ([shown masksToBounds])
             {
-              r = NSIntersectionRect(r, [root bounds]);
+              r = NSIntersectionRect(r, [shown bounds]);
             }
           r = inSuperlayer(root, r);
         }
@@ -512,6 +523,26 @@ layerChangedFrom(CALayer *layer, NSView *before, NSRect beforeArea)
   invalidate(view, area, NO);
 }
 
+void
+GSLayerAnimationDraw(CALayer *layer, GSLayerAnimation *entry)
+{
+  NSRect area = NSZeroRect;
+  NSView *view = layerArea(layer, &area);
+  NSRect shown = view != nil ? area : NSZeroRect;
+
+  if (entry->_drawnView != nil && entry->_drawnView == view)
+    {
+      area = NSUnionRect(area, entry->_drawnArea);
+    }
+  else if (entry->_drawnView != nil)
+    {
+      invalidate(entry->_drawnView, entry->_drawnArea, NO);
+    }
+  invalidate(view, area, NO);
+  ASSIGN(entry->_drawnView, view);
+  entry->_drawnArea = shown;
+}
+
 #define CHANGE(ivar, value) \
   do { if ((ivar) != (value)) { (ivar) = (value); layerChanged(self); } } while (0)
 
@@ -570,7 +601,8 @@ drawLayerContent(CALayer *layer)
 - (void) _gsCompositeContentInRect: (NSRect)dirty
                            visible: (NSRect)visible
                           fraction: (CGFloat)fraction
-                             cache: (BOOL)useCache;
+                             cache: (BOOL)useCache
+                             shown: (CALayer *)shown;
 @end
 
 void
@@ -586,8 +618,8 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
       CALayer *sublayer = [sublayers objectAtIndex: i];
       NSUInteger j = i;
 
-      while (j > 0 && [[sublayers objectAtIndex: j - 1] zPosition]
-                        > [sublayer zPosition])
+      while (j > 0 && [[[sublayers objectAtIndex: j - 1] presentationLayer]
+                         zPosition] > [[sublayer presentationLayer] zPosition])
         {
           j--;
         }
@@ -602,14 +634,16 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
   for (i = 0; i < [sublayers count]; i++)
     {
       CALayer *sublayer = [sublayers objectAtIndex: i];
-      NSRect frame = [sublayer frame];
-      NSRect bounds = [sublayer bounds];
-      CGFloat fraction = opacity * [sublayer opacity];
+      /* The layer as its animations show it now. */
+      CALayer *shown = [sublayer presentationLayer];
+      NSRect frame = [shown frame];
+      NSRect bounds = [shown bounds];
+      CGFloat fraction = opacity * [shown opacity];
       NSRect localDirty, localVisible;
       NSAffineTransform *transform;
       NSPoint offset;
 
-      if ([sublayer isHidden] || fraction <= 0 || NSIsEmptyRect(frame)
+      if ([shown isHidden] || fraction <= 0 || NSIsEmptyRect(frame)
           || !NSIntersectsRect(inSuperlayer(sublayer, layerExtent(sublayer)),
                                dirty))
         {
@@ -625,20 +659,21 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
           transform = [NSAffineTransform transform];
           [transform translateXBy: -offset.x yBy: -offset.y];
           [transform concat];
-          if ([sublayer masksToBounds])
+          if ([shown masksToBounds])
             {
-              [boundsPath(sublayer, bounds, 0) addClip];
+              [boundsPath(shown, bounds, 0) addClip];
               localDirty = NSIntersectionRect(localDirty, bounds);
               localVisible = NSIntersectionRect(localVisible, bounds);
             }
-          GSDrawLayerBackground(sublayer, bounds, fraction);
+          GSDrawLayerBackground(shown, bounds, fraction);
           [sublayer _gsCompositeContentInRect: localDirty
                                       visible: localVisible
                                      fraction: fraction
-                                        cache: cache];
+                                        cache: cache
+                                        shown: shown];
           GSCompositeSublayers(sublayer, localDirty, localVisible,
                                fraction, cache);
-          GSDrawLayerBorder(sublayer, bounds, fraction);
+          GSDrawLayerBorder(shown, bounds, fraction);
         }
       @finally
         {
@@ -665,6 +700,40 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
       _shadowOffset = NSMakeSize(0.0, -3.0);
       _shadowRadius = 3.0;
       _contentsScale = 1.0;
+    }
+  return self;
+}
+
+- (id) initWithLayer: (id)layer
+{
+  CALayer *other = layer;
+
+  if ((self = [self init]) != nil && other != nil)
+    {
+      _bounds = other->_bounds;
+      _position = other->_position;
+      _anchorPoint = other->_anchorPoint;
+      _zPosition = other->_zPosition;
+      setColor(&_backgroundColor, other->_backgroundColor);
+      setColor(&_borderColor, other->_borderColor);
+      _borderWidth = other->_borderWidth;
+      _cornerRadius = other->_cornerRadius;
+      _masksToBounds = other->_masksToBounds;
+      _opacity = other->_opacity;
+      _hidden = other->_hidden;
+      _opaque = other->_opaque;
+      _needsDisplayOnBoundsChange = other->_needsDisplayOnBoundsChange;
+      setColor(&_shadowColor, other->_shadowColor);
+      _shadowOpacity = other->_shadowOpacity;
+      _shadowOffset = other->_shadowOffset;
+      _shadowRadius = other->_shadowRadius;
+      ASSIGN(_contents, other->_contents);
+      _contentsScale = other->_contentsScale;
+      ASSIGNCOPY(_name, other->_name);
+      _delegate = other->_delegate;
+      ASSIGN(_filters, other->_filters);
+      ASSIGN(_backgroundFilters, other->_backgroundFilters);
+      ASSIGN(_compositingFilter, other->_compositingFilter);
     }
   return self;
 }
@@ -696,6 +765,7 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
   RELEASE(_backgroundFilters);
   RELEASE(_compositingFilter);
   RELEASE(_backingStore);
+  RELEASE(_modelLayer);
   [super dealloc];
 }
 
@@ -1222,14 +1292,270 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
   [_animations removeObjectIdenticalTo: entry];
 }
 
+/* A copy of the layer with the values its animations give it now, or the
+   layer itself when they give none.  It has no superlayer or sublayers. */
 - (instancetype) presentationLayer
 {
-  return self;
+  NSEnumerator *e;
+  GSLayerAnimation *entry;
+  CALayer *shown;
+  struct timespec time;
+  double now;
+  BOOL applied = NO;
+
+  if (_modelLayer != nil || [_animations count] == 0)
+    {
+      return self;
+    }
+  shown = [[[self class] alloc] initWithLayer: self];
+  shown->_modelLayer = RETAIN(self);
+  clock_gettime(CLOCK_MONOTONIC, &time);
+  now = time.tv_sec + time.tv_nsec / 1e9;
+  e = [_animations objectEnumerator];
+  while ((entry = [e nextObject]) != nil)
+    {
+      applied |= [entry applyTo: shown model: self at: now];
+    }
+  if (!applied)
+    {
+      RELEASE(shown);
+      return self;
+    }
+  return AUTORELEASE(shown);
 }
 
 - (instancetype) modelLayer
 {
-  return self;
+  return _modelLayer != nil ? _modelLayer : self;
+}
+
+- (BOOL) _gsAnimatesContent
+{
+  NSEnumerator *e = [_animations objectEnumerator];
+  GSLayerAnimation *entry;
+
+  while ((entry = [e nextObject]) != nil)
+    {
+      if ([entry changesContentOf: self])
+        {
+          return YES;
+        }
+    }
+  return NO;
+}
+
++ (BOOL) needsDisplayForKey: (NSString *)key
+{
+  return NO;
+}
+
+/* Opal's colors and paths are objects, but their properties are pointers
+   to structures, which key-value coding doesn't handle: as in Core
+   Animation, they are values for keys too. */
+static SEL
+objectPointerGetter(id object, NSString *key)
+{
+  SEL getter = NSSelectorFromString(key);
+  NSMethodSignature *signature;
+  const char *type;
+
+  if (getter == NULL || ![object respondsToSelector: getter])
+    {
+      return NULL;
+    }
+  signature = [object methodSignatureForSelector: getter];
+  if ([signature numberOfArguments] != 2)
+    {
+      return NULL;
+    }
+  type = [signature methodReturnType];
+  while (*type != '\0' && strchr("rnNoORV", *type) != NULL)
+    {
+      type++;
+    }
+  return (type[0] == '^' && type[1] == '{') ? getter : NULL;
+}
+
+- (id) valueForKey: (NSString *)key
+{
+  SEL getter = objectPointerGetter(self, key);
+
+  if (getter != NULL)
+    {
+      id (*get)(id, SEL) = (id (*)(id, SEL))[self methodForSelector: getter];
+
+      return get(self, getter);
+    }
+  return [super valueForKey: key];
+}
+
+- (void) setValue: (id)value forKey: (NSString *)key
+{
+  if ([key length] > 0 && objectPointerGetter(self, key) != NULL)
+    {
+      SEL setter = NSSelectorFromString([NSString stringWithFormat:
+        @"set%@%@:", [[key substringToIndex: 1] uppercaseString],
+        [key substringFromIndex: 1]]);
+
+      if ([self respondsToSelector: setter])
+        {
+          void (*set)(id, SEL, id)
+            = (void (*)(id, SEL, id))[self methodForSelector: setter];
+
+          set(self, setter, value);
+          return;
+        }
+    }
+  [super setValue: value forKey: key];
+}
+
+/* Key paths into a layer's structures, such as position.x or
+   bounds.size.width, as Core Animation has them. */
+static BOOL
+structPath(NSString *path, NSString **key, NSString **field)
+{
+  NSRange dot = [path rangeOfString: @"."];
+
+  if (dot.location == NSNotFound)
+    {
+      return NO;
+    }
+  *key = [path substringToIndex: dot.location];
+  *field = [path substringFromIndex: NSMaxRange(dot)];
+  return YES;
+}
+
+/* The address of a field of a point, size or rectangle, or NULL. */
+static CGFloat *
+structField(const char *type, void *bytes, NSString *field)
+{
+  NSArray *parts = [field componentsSeparatedByString: @"."];
+  NSString *first = [parts objectAtIndex: 0];
+  NSString *rest = [parts count] > 1
+    ? [[parts subarrayWithRange: NSMakeRange(1, [parts count] - 1)]
+        componentsJoinedByString: @"."] : nil;
+
+  if (strcmp(type, @encode(NSPoint)) == 0 && rest == nil)
+    {
+      NSPoint *p = bytes;
+
+      return [first isEqualToString: @"x"] ? &p->x
+        : [first isEqualToString: @"y"] ? &p->y : NULL;
+    }
+  if (strcmp(type, @encode(NSSize)) == 0 && rest == nil)
+    {
+      NSSize *size = bytes;
+
+      return [first isEqualToString: @"width"] ? &size->width
+        : [first isEqualToString: @"height"] ? &size->height : NULL;
+    }
+  if (strcmp(type, @encode(NSRect)) == 0)
+    {
+      NSRect *r = bytes;
+
+      if (rest == nil)
+        {
+          return NULL;
+        }
+      if ([first isEqualToString: @"origin"])
+        {
+          return structField(@encode(NSPoint), &r->origin, rest);
+        }
+      if ([first isEqualToString: @"size"])
+        {
+          return structField(@encode(NSSize), &r->size, rest);
+        }
+    }
+  return NULL;
+}
+
+- (id) valueForKeyPath: (NSString *)path
+{
+  NSString *key, *field;
+  id value;
+
+  if (structPath(path, &key, &field)
+      && [(value = [self valueForKey: key]) isKindOfClass: [NSValue class]]
+      && ![value isKindOfClass: [NSNumber class]])
+    {
+      NSRect bytes;
+      const char *type = [value objCType];
+      CGFloat *f;
+
+      if (strcmp(type, @encode(NSRect)) == 0
+          && [field rangeOfString: @"."].location == NSNotFound)
+        {
+          NSRect r = [value rectValue];
+
+          if ([field isEqualToString: @"origin"])
+            {
+              return [NSValue valueWithPoint: r.origin];
+            }
+          if ([field isEqualToString: @"size"])
+            {
+              return [NSValue valueWithSize: r.size];
+            }
+        }
+      if (strcmp(type, @encode(NSRect)) == 0
+          || strcmp(type, @encode(NSPoint)) == 0
+          || strcmp(type, @encode(NSSize)) == 0)
+        {
+          [value getValue: &bytes];
+          if ((f = structField(type, &bytes, field)) != NULL)
+            {
+              return [NSNumber numberWithDouble: *f];
+            }
+        }
+    }
+  return [super valueForKeyPath: path];
+}
+
+- (void) setValue: (id)object forKeyPath: (NSString *)path
+{
+  NSString *key, *field;
+  id value;
+
+  if (structPath(path, &key, &field)
+      && [(value = [self valueForKey: key]) isKindOfClass: [NSValue class]]
+      && ![value isKindOfClass: [NSNumber class]])
+    {
+      const char *type = [value objCType];
+      NSRect bytes;
+      CGFloat *f;
+
+      if (strcmp(type, @encode(NSRect)) == 0
+          && [field rangeOfString: @"."].location == NSNotFound
+          && ([field isEqualToString: @"origin"]
+              || [field isEqualToString: @"size"]))
+        {
+          NSRect r = [value rectValue];
+
+          if ([field isEqualToString: @"origin"])
+            {
+              r.origin = [object pointValue];
+            }
+          else
+            {
+              r.size = [object sizeValue];
+            }
+          [self setValue: [NSValue valueWithRect: r] forKey: key];
+          return;
+        }
+      if (strcmp(type, @encode(NSRect)) == 0
+          || strcmp(type, @encode(NSPoint)) == 0
+          || strcmp(type, @encode(NSSize)) == 0)
+        {
+          [value getValue: &bytes];
+          if ((f = structField(type, &bytes, field)) != NULL)
+            {
+              *f = [object doubleValue];
+              [self setValue: [NSValue valueWithBytes: &bytes objCType: type]
+                      forKey: key];
+              return;
+            }
+        }
+    }
+  [super setValue: object forKeyPath: path];
 }
 
 @end
@@ -1243,6 +1569,7 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
                            visible: (NSRect)visible
                           fraction: (CGFloat)fraction
                              cache: (BOOL)useCache
+                             shown: (CALayer *)shown
 {
   NSGraphicsContext *ctxt = [NSGraphicsContext currentContext];
   GSDeviceCache *store;
@@ -1252,6 +1579,13 @@ GSCompositeSublayers(CALayer *layer, NSRect dirty, NSRect visible,
   if (!layerHasContent(self))
     {
       DESTROY(_backingStore);
+      return;
+    }
+  /* What an animation changes is drawn as it is now, each time. */
+  if (shown != self && [self _gsAnimatesContent])
+    {
+      DESTROY(_backingStore);
+      drawLayerContent(shown);
       return;
     }
   area = NSIntersectionRect(_bounds, visible);

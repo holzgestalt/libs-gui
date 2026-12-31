@@ -30,8 +30,13 @@
 #import "QuartzCore/CAAnimation.h"
 #import "QuartzCore/CATransaction.h"
 #import "GSLayerAnimation.h"
+#import "AppKit/NSColor.h"
+#import "AppKit/NSColorSpace.h"
+#import "AppKit/NSGraphics.h"
 #include <math.h>
 #include <time.h>
+#include <stdlib.h>
+#include <string.h>
 
 CAMediaTimingFillMode const kCAFillModeForwards = @"forwards";
 CAMediaTimingFillMode const kCAFillModeBackwards = @"backwards";
@@ -343,7 +348,339 @@ static NSRecursiveLock *transactionLock = nil;
 
 @end
 
+/* Where an animation is at a time of its parent: CACurrentMediaTime() for
+   one added to a layer, a group's own time for one in it.  begin is when it
+   begins if its beginTime is 0, and inherited how long it lasts if its
+   duration is 0: an animation in a group lasts as long as the group.  Gives its progress through the current
+   pass, from 0 to 1 and with its timing function, and which pass that is;
+   NO when it gives no value then. */
+static BOOL
+animationProgress(CAAnimation *animation, double time, double begin,
+                  CFTimeInterval inherited, double *progress, NSInteger *pass)
+{
+  CFTimeInterval duration = [animation duration];
+  CFTimeInterval span, total, local;
+  NSString *fill = [animation fillMode];
+  CAMediaTimingFunction *timing = [animation timingFunction];
+  NSInteger n;
+  double p;
+
+  if (duration <= 0)
+    {
+      duration = inherited > 0 ? inherited : 0.25;
+    }
+  if ([animation beginTime] != 0)
+    {
+      begin = [animation beginTime];
+    }
+  local = (time - begin) * [animation speed] + [animation timeOffset];
+  span = [animation autoreverses] ? 2 * duration : duration;
+  if ([animation repeatDuration] > 0)
+    {
+      total = [animation repeatDuration];
+    }
+  else
+    {
+      float count = [animation repeatCount];
+
+      total = isinf(count) ? INFINITY : span * (count > 0 ? count : 1);
+    }
+  if (local < 0)
+    {
+      if (![fill isEqualToString: kCAFillModeBackwards]
+          && ![fill isEqualToString: kCAFillModeBoth])
+        {
+          return NO;
+        }
+      local = 0;
+    }
+  else if (local >= total)
+    {
+      if (![fill isEqualToString: kCAFillModeForwards]
+          && ![fill isEqualToString: kCAFillModeBoth])
+        {
+          return NO;
+        }
+      local = total;
+    }
+  n = (NSInteger)floor(local / span);
+  /* At the end of the last pass, not the start of the next. */
+  if (n > 0 && local >= total && n * span >= local - 1e-9)
+    {
+      n--;
+    }
+  p = (local - n * span) / duration;
+  if (p > 1)
+    {
+      p = 2 - p;
+    }
+  p = MAX(0, MIN(1, p));
+  if (timing != nil)
+    {
+      p = [timing _gsValueAt: p];
+    }
+  *progress = p;
+  *pass = n;
+  return YES;
+}
+
+/* Values animations interpolate, as numbers: an NSNumber, an NSValue of a
+   structure of floating point numbers (a point, a size, a rectangle, a
+   transform) or a color. */
+enum { GSValueNumber = 1, GSValueStruct, GSValueColor };
+#define GSValueMaximum 16
+
+typedef struct
+{
+  int kind;
+  NSValue *like;                /* A structure, for its encoding. */
+  NSUInteger count;
+  double v[GSValueMaximum];
+  NSUInteger offset[GSValueMaximum];
+  char field[GSValueMaximum];
+} GSAnimatedValue;
+
+/* The fields of a structure's encoding, if they are all floating point. */
+static BOOL
+structFields(const char *type, GSAnimatedValue *out)
+{
+  NSUInteger offset = 0, size = 0;
+  const char *c;
+
+  out->count = 0;
+  for (c = type; *c != '\0'; c++)
+    {
+      if (*c == '{')
+        {
+          while (*c != '\0' && *c != '=' && *c != '}')
+            {
+              c++;
+            }
+          if (*c != '=')
+            {
+              return NO;
+            }
+        }
+      else if (*c == '}')
+        {
+          continue;
+        }
+      else if (*c == 'd' || *c == 'f')
+        {
+          NSUInteger width = *c == 'd' ? sizeof(double) : sizeof(float);
+
+          if (out->count == GSValueMaximum)
+            {
+              return NO;
+            }
+          offset = (offset + width - 1) / width * width;
+          out->offset[out->count] = offset;
+          out->field[out->count] = *c;
+          out->count++;
+          offset += width;
+        }
+      else
+        {
+          return NO;
+        }
+    }
+  NSGetSizeAndAlignment(type, &size, NULL);
+  return out->count > 0 && size >= offset && size <= offset + sizeof(double);
+}
+
+static NSColor *
+colorOf(id object)
+{
+  NSColor *color = nil;
+
+  if ([object isKindOfClass: [NSColor class]])
+    {
+      color = object;
+    }
+  else if (object != nil
+           && [object isKindOfClass: NSClassFromString(@"CGColor")])
+    {
+      color = [NSColor colorWithCGColor: (CGColorRef)object];
+    }
+  return [color colorUsingColorSpaceName: NSCalibratedRGBColorSpace];
+}
+
+static BOOL
+readValue(id object, GSAnimatedValue *out)
+{
+  NSColor *color;
+
+  memset(out, 0, sizeof(*out));
+  if ([object isKindOfClass: [NSNumber class]])
+    {
+      char type = *[object objCType];
+
+      if (type == 'c' || type == 'C' || type == 'B')
+        {
+          return NO;            /* A BOOL: no values between. */
+        }
+      out->kind = GSValueNumber;
+      out->count = 1;
+      out->v[0] = [object doubleValue];
+      return YES;
+    }
+  if ([object isKindOfClass: [NSValue class]])
+    {
+      const char *type = [object objCType];
+      NSUInteger size = 0, i;
+      char *bytes;
+
+      if (!structFields(type, out))
+        {
+          return NO;
+        }
+      NSGetSizeAndAlignment(type, &size, NULL);
+      bytes = malloc(size);
+      [object getValue: bytes];
+      for (i = 0; i < out->count; i++)
+        {
+          out->v[i] = out->field[i] == 'd'
+            ? *(double *)(bytes + out->offset[i])
+            : *(float *)(bytes + out->offset[i]);
+        }
+      free(bytes);
+      out->kind = GSValueStruct;
+      out->like = object;
+      return YES;
+    }
+  if ((color = colorOf(object)) != nil)
+    {
+      out->kind = GSValueColor;
+      out->count = 4;
+      [color getRed: &out->v[0] green: &out->v[1] blue: &out->v[2]
+              alpha: &out->v[3]];
+      return YES;
+    }
+  return NO;
+}
+
+static id
+valueObject(GSAnimatedValue *value)
+{
+  if (value->kind == GSValueNumber)
+    {
+      /* @0 and @1 are integers, but what lies between them isn't: setting
+         the value converts it to the property's type. */
+      return [NSNumber numberWithDouble: value->v[0]];
+    }
+  if (value->kind == GSValueStruct)
+    {
+      const char *type = [value->like objCType];
+      NSUInteger size = 0, i;
+      char *bytes;
+      NSValue *result;
+
+      NSGetSizeAndAlignment(type, &size, NULL);
+      bytes = calloc(1, size);
+      for (i = 0; i < value->count; i++)
+        {
+          if (value->field[i] == 'd')
+            {
+              *(double *)(bytes + value->offset[i]) = value->v[i];
+            }
+          else
+            {
+              *(float *)(bytes + value->offset[i]) = value->v[i];
+            }
+        }
+      result = [NSValue valueWithBytes: bytes objCType: type];
+      free(bytes);
+      return result;
+    }
+  if (value->kind == GSValueColor)
+    {
+      NSColor *color = [NSColor colorWithCalibratedRed: value->v[0]
+                                                 green: value->v[1]
+                                                  blue: value->v[2]
+                                                 alpha: value->v[3]];
+      id cg = (id)[color CGColor];
+
+      /* Without Opal, a layer takes the NSColor itself. */
+      return cg != nil ? cg : (id)color;
+    }
+  return nil;
+}
+
+static BOOL
+sameKind(GSAnimatedValue *a, GSAnimatedValue *b)
+{
+  return a->kind == b->kind && a->count == b->count;
+}
+
+/* a + factor * b, into a. */
+static void
+addValue(GSAnimatedValue *a, GSAnimatedValue *b, double factor)
+{
+  NSUInteger i;
+
+  for (i = 0; i < a->count; i++)
+    {
+      a->v[i] += factor * b->v[i];
+    }
+}
+
+/* from + factor * by, or nil. */
+static id
+offsetObject(id from, id by, double factor)
+{
+  GSAnimatedValue a, b;
+
+  if (!readValue(from, &a) || !readValue(by, &b) || !sameKind(&a, &b))
+    {
+      return nil;
+    }
+  addValue(&a, &b, factor);
+  return valueObject(&a);
+}
+
+/* The value progress of the way from one to the other.  Values that have
+   none between them change halfway.  A missing color is the other one,
+   transparent. */
+static id
+interpolate(id from, id to, double progress)
+{
+  GSAnimatedValue a, b;
+  BOOL hasA = readValue(from, &a), hasB = readValue(to, &b);
+  NSUInteger i;
+
+  if (hasA && !hasB && to == nil && a.kind == GSValueColor)
+    {
+      b = a;
+      b.v[3] = 0;
+      hasB = YES;
+    }
+  else if (hasB && !hasA && from == nil && b.kind == GSValueColor)
+    {
+      a = b;
+      a.v[3] = 0;
+      hasA = YES;
+    }
+  if (!hasA || !hasB || !sameKind(&a, &b))
+    {
+      return progress < 0.5 ? from : to;
+    }
+  for (i = 0; i < a.count; i++)
+    {
+      a.v[i] += (b.v[i] - a.v[i]) * progress;
+    }
+  return valueObject(&a);
+}
+
 /* Animations on layers */
+
+@interface CAAnimation (GSApplying)
+/* Sets the value the animation gives at a time of its parent on a
+   presentation layer, a copy of model.  Returns whether it set one. */
+- (BOOL) _gsApplyTo: (CALayer *)presentation model: (CALayer *)model
+               time: (double)time begin: (double)begin
+          inherited: (CFTimeInterval)inherited;
+- (BOOL) _gsChangesContentOf: (CALayer *)layer;
+@end
 
 @implementation GSLayerAnimation
 
@@ -368,6 +705,7 @@ static NSRecursiveLock *transactionLock = nil;
   RELEASE(_key);
   RELEASE(_animation);
   RELEASE(_transactions);
+  RELEASE(_drawnView);
   [super dealloc];
 }
 
@@ -381,6 +719,22 @@ static NSRecursiveLock *transactionLock = nil;
   while ((t = [e nextObject]) != nil)
     {
       t->_pending++;
+    }
+  _addedAt = mediaTime();
+  if (_layer != nil)
+    {
+      NSEnumerator *modes = [animationModes() objectEnumerator];
+      NSString *mode;
+
+      _timer = RETAIN([NSTimer timerWithTimeInterval: 1.0 / 60
+                                              target: self
+                                            selector: @selector(tick:)
+                                            userInfo: nil
+                                             repeats: YES]);
+      while ((mode = [modes nextObject]) != nil)
+        {
+          [[NSRunLoop currentRunLoop] addTimer: _timer forMode: mode];
+        }
     }
   if ([_animation beginTime] > 0)
     {
@@ -414,12 +768,52 @@ static NSRecursiveLock *transactionLock = nil;
     }
 }
 
+- (void) tick: (NSTimer *)timer
+{
+  if (_layer != nil && (_drawnView != nil || [self appliesAt: mediaTime()]))
+    {
+      GSLayerAnimationDraw(_layer, self);
+    }
+}
+
+- (BOOL) appliesAt: (double)now
+{
+  double progress;
+  NSInteger pass;
+
+  return animationProgress(_animation, now, _addedAt, 0, &progress, &pass);
+}
+
+- (BOOL) applyTo: (CALayer *)presentation model: (CALayer *)model
+              at: (double)now
+{
+  return [_animation _gsApplyTo: presentation model: model
+                           time: now begin: _addedAt inherited: 0];
+}
+
+- (BOOL) changesContentOf: (CALayer *)layer
+{
+  return [_animation _gsChangesContentOf: layer];
+}
+
+/* Draws the layer as it is without the animation. */
+- (void) drawLast
+{
+  if (_layer != nil && _drawnView != nil)
+    {
+      GSLayerAnimationDraw(_layer, self);
+    }
+  DESTROY(_drawnView);
+}
+
 - (void) stop
 {
   NSEnumerator *e = [_transactions objectEnumerator];
   GSTransaction *t;
 
   _stopped = YES;
+  [_timer invalidate];
+  DESTROY(_timer);
   [NSObject cancelPreviousPerformRequestsWithTarget: self
                                            selector: @selector(begin)
                                              object: nil];
@@ -456,6 +850,7 @@ static NSRecursiveLock *transactionLock = nil;
     {
       [_layer _gsForgetAnimation: self];
     }
+  [self drawLast];
   [self notifyStop: [NSNumber numberWithBool: YES]];
   RELEASE(self);
 }
@@ -467,6 +862,7 @@ static NSRecursiveLock *transactionLock = nil;
       return;
     }
   [self stop];
+  [self drawLast];
   if (notify)
     {
       [self performSelector: @selector(notifyStop:)
@@ -485,6 +881,18 @@ static NSRecursiveLock *transactionLock = nil;
 + (instancetype) animation
 {
   return AUTORELEASE([[self alloc] init]);
+}
+
+- (BOOL) _gsApplyTo: (CALayer *)presentation model: (CALayer *)model
+               time: (double)time begin: (double)begin
+          inherited: (CFTimeInterval)inherited
+{
+  return NO;
+}
+
+- (BOOL) _gsChangesContentOf: (CALayer *)layer
+{
+  return NO;
 }
 
 + (id) defaultValueForKey: (NSString *)key
@@ -667,6 +1075,14 @@ static NSRecursiveLock *transactionLock = nil;
 
 - (NSString *) keyPath { return _keyPath; }
 - (void) setKeyPath: (NSString *)path { ASSIGNCOPY(_keyPath, path); }
+
+- (BOOL) _gsChangesContentOf: (CALayer *)layer
+{
+  NSString *key = [[_keyPath componentsSeparatedByString: @"."] objectAtIndex: 0];
+
+  return _keyPath != nil && ([key isEqualToString: @"contents"]
+                             || [[layer class] needsDisplayForKey: key]);
+}
 - (BOOL) isAdditive { return _additive; }
 - (void) setAdditive: (BOOL)flag { _additive = flag; }
 - (BOOL) isCumulative { return _cumulative; }
@@ -720,6 +1136,81 @@ static NSRecursiveLock *transactionLock = nil;
 - (id) byValue { return _byValue; }
 - (void) setByValue: (id)value { ASSIGN(_byValue, value); }
 
+- (BOOL) _gsApplyTo: (CALayer *)presentation model: (CALayer *)model
+               time: (double)time begin: (double)begin
+          inherited: (CFTimeInterval)inherited
+{
+  NSString *path = [self keyPath];
+  double progress;
+  NSInteger pass;
+  id current, from, to, value;
+
+  if (path == nil
+      || !animationProgress(self, time, begin, inherited, &progress, &pass))
+    {
+      return NO;
+    }
+  /* Missing ends are the layer's own value. */
+  current = [model valueForKeyPath: path];
+  if (_fromValue != nil && _toValue != nil)
+    {
+      from = _fromValue;
+      to = _toValue;
+    }
+  else if (_fromValue != nil && _byValue != nil)
+    {
+      from = _fromValue;
+      to = offsetObject(_fromValue, _byValue, 1);
+    }
+  else if (_toValue != nil && _byValue != nil)
+    {
+      from = offsetObject(_toValue, _byValue, -1);
+      to = _toValue;
+    }
+  else if (_fromValue != nil)
+    {
+      from = _fromValue;
+      to = current;
+    }
+  else if (_toValue != nil)
+    {
+      from = current;
+      to = _toValue;
+    }
+  else if (_byValue != nil)
+    {
+      from = current;
+      to = offsetObject(current, _byValue, 1);
+    }
+  else
+    {
+      return NO;
+    }
+  value = interpolate(from, to, progress);
+  /* Each pass of a cumulative animation goes on from where the last one
+     ended. */
+  if ([self isCumulative] && pass > 0 && to != nil)
+    {
+      id moved = offsetObject(value, to, pass);
+
+      if (moved != nil)
+        {
+          value = moved;
+        }
+    }
+  if ([self isAdditive])
+    {
+      id sum = offsetObject([presentation valueForKeyPath: path], value, 1);
+
+      if (sum != nil)
+        {
+          value = sum;
+        }
+    }
+  [presentation setValue: value forKeyPath: path];
+  return YES;
+}
+
 @end
 
 @implementation CAAnimationGroup
@@ -755,5 +1246,47 @@ static NSRecursiveLock *transactionLock = nil;
 
 - (NSArray *) animations { return _animations; }
 - (void) setAnimations: (NSArray *)animations { ASSIGNCOPY(_animations, animations); }
+
+/* The animations in a group run in the group's time, which its timing
+   function shapes. */
+- (BOOL) _gsApplyTo: (CALayer *)presentation model: (CALayer *)model
+               time: (double)time begin: (double)begin
+          inherited: (CFTimeInterval)inherited
+{
+  NSEnumerator *e = [_animations objectEnumerator];
+  CAAnimation *animation;
+  CFTimeInterval duration = [self duration] > 0 ? [self duration]
+    : (inherited > 0 ? inherited : 0.25);
+  double progress;
+  NSInteger pass;
+  BOOL applied = NO;
+
+  if (!animationProgress(self, time, begin, inherited, &progress, &pass))
+    {
+      return NO;
+    }
+  while ((animation = [e nextObject]) != nil)
+    {
+      applied |= [animation _gsApplyTo: presentation model: model
+                                  time: progress * duration begin: 0
+                             inherited: duration];
+    }
+  return applied;
+}
+
+- (BOOL) _gsChangesContentOf: (CALayer *)layer
+{
+  NSEnumerator *e = [_animations objectEnumerator];
+  CAAnimation *animation;
+
+  while ((animation = [e nextObject]) != nil)
+    {
+      if ([animation _gsChangesContentOf: layer])
+        {
+          return YES;
+        }
+    }
+  return NO;
+}
 
 @end

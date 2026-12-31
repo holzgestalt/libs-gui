@@ -7,6 +7,9 @@
 */
 
 #import "QuartzCore/CAMediaTimingFunction.h"
+#import "QuartzCore/CALayer.h"
+#import "GSLayerAnimation.h"
+#include <math.h>
 #if !defined(__APPLE__)
 #import <Foundation/NSCoder.h>
 #import <Foundation/NSException.h>
@@ -75,6 +78,57 @@ CAMediaTimingFunctionName const kCAMediaTimingFunctionDefault = @"default";
       values[0] = _controlPoints[2 * (index - 1)];
       values[1] = _controlPoints[2 * (index - 1) + 1];
     }
+}
+
+/* The curve is a cubic Bézier from 0,0 to 1,1: find the parameter where
+   its x is x, by Newton's method, or by bisection where that fails. */
+- (double) _gsValueAt: (double)x
+{
+  double ax, bx, cx, ay, by, cy, t, lo = 0, hi = 1;
+  int i;
+
+  if (x <= 0 || x >= 1)
+    {
+      return x <= 0 ? 0 : 1;
+    }
+  cx = 3 * _controlPoints[0];
+  bx = 3 * (_controlPoints[2] - _controlPoints[0]) - cx;
+  ax = 1 - cx - bx;
+  cy = 3 * _controlPoints[1];
+  by = 3 * (_controlPoints[3] - _controlPoints[1]) - cy;
+  ay = 1 - cy - by;
+  t = x;
+  for (i = 0; i < 8; i++)
+    {
+      double err = ((ax * t + bx) * t + cx) * t - x;
+      double slope = (3 * ax * t + 2 * bx) * t + cx;
+
+      if (fabs(err) < 1e-7)
+        {
+          return ((ay * t + by) * t + cy) * t;
+        }
+      if (fabs(slope) < 1e-6)
+        {
+          break;
+        }
+      t -= err / slope;
+    }
+  t = x;
+  for (i = 0; i < 60 && hi - lo > 1e-7; i++)
+    {
+      double v = ((ax * t + bx) * t + cx) * t;
+
+      if (v < x)
+        {
+          lo = t;
+        }
+      else
+        {
+          hi = t;
+        }
+      t = (lo + hi) / 2;
+    }
+  return ((ay * t + by) * t + cy) * t;
 }
 
 + (BOOL) supportsSecureCoding
