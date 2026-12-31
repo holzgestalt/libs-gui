@@ -211,6 +211,24 @@ int main(int argc, const char **argv)
     "an animation in a group lasts as long as the group");
   [layer removeAllAnimations];
 
+  /* As TextMate's highlight: a fade that ends with its group, which holds
+     its end. */
+  group = [CAAnimationGroup animation];
+  a = [CABasicAnimation animationWithKeyPath: @"opacity"];
+  a.fromValue = @1;
+  a.toValue = @0;
+  a.beginTime = 0.35;
+  a.duration = 0.35;
+  group.animations = @[a];
+  group.duration = 0.7;
+  group.fillMode = kCAFillModeForwards;
+  group.speed = 0;
+  group.timeOffset = 2;
+  [layer addAnimation: group forKey: @"held"];
+  PASS(near([[layer presentationLayer] opacity], 0),
+    "a group that holds its end holds that of an animation ending with it");
+  [layer removeAllAnimations];
+
   PASS([CAShapeLayer needsDisplayForKey: @"strokeEnd"]
     && ![CALayer needsDisplayForKey: @"opacity"],
     "a shape layer draws again for a change of its stroke");

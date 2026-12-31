@@ -397,7 +397,10 @@ animationProgress(CAAnimation *animation, double time, double begin,
     }
   else if (local >= total)
     {
-      if (![fill isEqualToString: kCAFillModeForwards]
+      /* Its end is part of it: a group that holds its end holds those of
+         the animations that end with it. */
+      if (local > total + 1e-9
+          && ![fill isEqualToString: kCAFillModeForwards]
           && ![fill isEqualToString: kCAFillModeBoth])
         {
           return NO;
