@@ -2877,6 +2877,15 @@ typedef struct CGColorSpace *GSCGColorSpaceRef;
 typedef struct CGDataProvider *GSCGDataProviderRef;
 extern GSCGColorSpaceRef CGColorSpaceCreateDeviceRGB(void) __attribute__((weak));
 extern void CGColorSpaceRelease(GSCGColorSpaceRef space) __attribute__((weak));
+extern size_t CGImageGetWidth(CGImageRef image) __attribute__((weak));
+extern size_t CGImageGetHeight(CGImageRef image) __attribute__((weak));
+extern CGContextRef CGBitmapContextCreate(void *data, size_t width,
+  size_t height, size_t bitsPerComponent, size_t bytesPerRow,
+  GSCGColorSpaceRef space, uint32_t bitmapInfo) __attribute__((weak));
+extern void CGContextDrawImage(CGContextRef context, NSRect rect,
+  CGImageRef image) __attribute__((weak));
+extern void CGContextRelease(CGContextRef context) __attribute__((weak));
+extern void *CGBitmapContextGetData(CGContextRef context) __attribute__((weak));
 extern GSCGDataProviderRef CGDataProviderCreateWithData(void *info,
   const void *data, size_t size,
   void (*releaseData)(void *info, const void *data, size_t size))
@@ -2905,6 +2914,58 @@ releaseImageData(void *info, const void *data, size_t size)
 }
 
 @implementation NSBitmapImageRep (GSQuartz)
+
+- (id) initWithCGImage: (CGImageRef)cgImage
+{
+  size_t wide;
+  size_t high;
+  GSCGColorSpaceRef space;
+  CGContextRef context;
+
+  if (cgImage == NULL || CGImageGetWidth == NULL || CGImageGetHeight == NULL
+      || CGBitmapContextCreate == NULL || CGContextDrawImage == NULL
+      || CGContextRelease == NULL || CGBitmapContextGetData == NULL
+      || CGColorSpaceCreateDeviceRGB == NULL)
+    {
+      DESTROY(self);
+      return nil;
+    }
+  wide = CGImageGetWidth(cgImage);
+  high = CGImageGetHeight(cgImage);
+  self = [self initWithBitmapDataPlanes: NULL
+                             pixelsWide: wide
+                             pixelsHigh: high
+                          bitsPerSample: 8
+                        samplesPerPixel: 4
+                               hasAlpha: YES
+                               isPlanar: NO
+                         colorSpaceName: NSDeviceRGBColorSpace
+                            bytesPerRow: 0
+                           bitsPerPixel: 0];
+  if (self == nil)
+    {
+      return nil;
+    }
+  memset([self bitmapData], 0, [self bytesPerRow] * high);
+
+  /* Core Graphics draws the image into the receiver's pixels. */
+  space = CGColorSpaceCreateDeviceRGB();
+  context = CGBitmapContextCreate([self bitmapData], wide, high, 8,
+    [self bytesPerRow], space, GSCGImageAlphaPremultipliedLast);
+  CGColorSpaceRelease(space);
+  if (context == NULL)
+    {
+      DESTROY(self);
+      return nil;
+    }
+  CGContextDrawImage(context, NSMakeRect(0, 0, wide, high), cgImage);
+  /* Opal draws RGBA through a buffer of its own, which it copies into the
+   * receiver's pixels when asked for them.
+   */
+  CGBitmapContextGetData(context);
+  CGContextRelease(context);
+  return self;
+}
 
 /* Eight bit RGB data, with alpha or without, makes the image as it is;
    other bitmaps are drawn into such data first. */

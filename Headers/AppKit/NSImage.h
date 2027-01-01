@@ -591,9 +591,14 @@ APPKIT_EXPORT_CLASS
 
 @interface NSImage (GSQuartz)
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
-- (CGImageRef)CGImageForProposedRect: (NSRect *)proposedDestRect 
+/** Initialises the receiver with a bitmap of a Core Graphics image, drawn
+ * at size, or at its size in pixels for NSZeroSize.
+ */
+- (id) initWithCGImage: (CGImageRef)cgImage size: (NSSize)size;
+- (CGImageRef _Nullable)CGImageForProposedRect: (NSRect *)proposedDestRect 
                          context: (NSGraphicsContext *)referenceContext 
-                           hints: (NSDictionary *)hints;
+                           hints: (NSDictionary *)hints
+  GS_CG_RETURNS_NOT_RETAINED;
 #endif
 @end
 

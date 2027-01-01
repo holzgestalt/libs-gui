@@ -191,11 +191,25 @@ APPKIT_EXPORT_CLASS
 @end
 
 typedef struct CGImage *CGImageRef;
+
+/* The caller doesn't own a CGImageRef that AppKit returns: Swift sees a
+ * CGImage it manages, as on macOS, rather than an Unmanaged one.
+ */
+#if defined(__has_attribute)
+#  if __has_attribute(cf_returns_not_retained)
+#    define GS_CG_RETURNS_NOT_RETAINED __attribute__((cf_returns_not_retained))
+#  endif
+#endif
+#ifndef GS_CG_RETURNS_NOT_RETAINED
+#  define GS_CG_RETURNS_NOT_RETAINED
+#endif
+
 @interface NSImageRep (GSQuartz)
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
-- (CGImageRef)CGImageForProposedRect: (NSRect *)proposedDestRect 
+- (CGImageRef _Nullable)CGImageForProposedRect: (NSRect *)proposedDestRect 
                          context: (NSGraphicsContext *)referenceContext 
-                           hints: (NSDictionary *)hints;
+                           hints: (NSDictionary *)hints
+  GS_CG_RETURNS_NOT_RETAINED;
 #endif
 @end
 

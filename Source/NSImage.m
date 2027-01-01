@@ -3329,6 +3329,29 @@ iterate_reps_for_types(NSArray* imageReps, SEL method)
 
 @implementation NSImage (GSQuartz)
 
+- (id) initWithCGImage: (CGImageRef)cgImage size: (NSSize)size
+{
+  NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage: cgImage];
+
+  if (rep == nil)
+    {
+      DESTROY(self);
+      return nil;
+    }
+  if (NSEqualSizes(size, NSZeroSize))
+    {
+      size = NSMakeSize([rep pixelsWide], [rep pixelsHigh]);
+    }
+  [rep setSize: size];
+  self = [self initWithSize: size];
+  if (self != nil)
+    {
+      [self addRepresentation: rep];
+    }
+  RELEASE(rep);
+  return self;
+}
+
 - (CGImageRef) CGImageForProposedRect: (NSRect *)proposedDestRect
                               context: (NSGraphicsContext *)referenceContext
                                 hints: (NSDictionary *)hints

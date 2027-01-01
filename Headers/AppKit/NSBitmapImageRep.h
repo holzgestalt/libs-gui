@@ -286,4 +286,14 @@ APPKIT_EXPORT_CLASS
 + (NSArray*) imageRepsWithFile: (NSString *)filename;
 @end
 
+@interface NSBitmapImageRep (GSQuartz)
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_5, GS_API_LATEST)
+/** Initialises the receiver with the pixels of a Core Graphics image, as
+ * 8-bit RGBA with premultiplied alpha.  Returns nil without CoreGraphics
+ * (opal) in the process.
+ */
+- (id) initWithCGImage: (CGImageRef)cgImage;
+#endif
+@end
+
 #endif // _GNUstep_H_NSBitmapImageRep

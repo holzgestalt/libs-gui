@@ -38,7 +38,7 @@
 #import <Foundation/NSObject.h>
 #import <AppKit/NSGraphics.h>
 
-@class NSArray;
+@class GS_GENERIC_CLASS(NSArray, ElementT);
 @class NSDictionary;
 
 APPKIT_EXPORT_CLASS
@@ -57,7 +57,7 @@ APPKIT_EXPORT_CLASS
  */
 + (NSScreen*) mainScreen;
 + (NSScreen*) deepestScreen;
-+ (NSArray*) screens;
++ (GS_GENERIC_CLASS(NSArray, NSScreen*)*) screens;
 + (void) resetScreens;
 
 /*
